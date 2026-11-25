@@ -1,0 +1,462 @@
+[
+  {
+    "id": "home_active",
+    "group": "home",
+    "label": "Awakened",
+    "mode": "active",
+    "route": "long",
+    "depth": 65,
+    "image": "design/screens/home/home_active.png"
+  },
+  {
+    "id": "home_off",
+    "group": "home",
+    "label": "Dormant",
+    "mode": "off",
+    "route": "long",
+    "depth": 65,
+    "image": "design/screens/home/home_off.png"
+  },
+  {
+    "id": "home_starting",
+    "group": "home",
+    "label": "Awakening",
+    "mode": "starting",
+    "route": "long",
+    "depth": 65,
+    "image": "design/screens/home/home_starting.png"
+  },
+  {
+    "id": "home_waiting",
+    "group": "home",
+    "label": "Waiting",
+    "mode": "waiting",
+    "route": "long",
+    "depth": 65,
+    "image": "design/screens/home/home_waiting.png"
+  },
+  {
+    "id": "home_blocked",
+    "group": "home",
+    "label": "Unavailable",
+    "mode": "blocked",
+    "route": "long",
+    "depth": 65,
+    "image": "design/screens/home/home_blocked.png"
+  },
+  {
+    "id": "home_interrupted",
+    "group": "home",
+    "label": "Interrupted",
+    "mode": "interrupted",
+    "route": "long",
+    "depth": 65,
+    "image": "design/screens/home/home_interrupted.png"
+  },
+  {
+    "id": "home_route_bt_speaker",
+    "group": "home",
+    "label": "Home / JBL Flip 6",
+    "mode": "active",
+    "route": "bt_speaker",
+    "depth": 65,
+    "image": "design/screens/home/home_route_bt_speaker.png"
+  },
+  {
+    "id": "home_route_unknown",
+    "group": "home",
+    "label": "Home / Output unknown",
+    "mode": "active",
+    "route": "unknown",
+    "depth": 65,
+    "image": "design/screens/home/home_route_unknown.png"
+  },
+  {
+    "id": "home_route_multiple",
+    "group": "home",
+    "label": "Home / Multiple audio outputs",
+    "mode": "active",
+    "route": "multiple",
+    "depth": 65,
+    "image": "design/screens/home/home_route_multiple.png"
+  },
+  {
+    "id": "depth_0",
+    "group": "depth",
+    "label": "Depth / 0%",
+    "depth": 0,
+    "mode": "active",
+    "image": "design/components/depth/depth_0.png"
+  },
+  {
+    "id": "depth_25",
+    "group": "depth",
+    "label": "Depth / 25%",
+    "depth": 25,
+    "mode": "active",
+    "image": "design/components/depth/depth_25.png"
+  },
+  {
+    "id": "depth_65",
+    "group": "depth",
+    "label": "Depth / 65%",
+    "depth": 65,
+    "mode": "active",
+    "image": "design/components/depth/depth_65.png"
+  },
+  {
+    "id": "depth_100",
+    "group": "depth",
+    "label": "Depth / 100%",
+    "depth": 100,
+    "mode": "active",
+    "image": "design/components/depth/depth_100.png"
+  },
+  {
+    "id": "depth_dormant",
+    "group": "depth",
+    "label": "Depth / dormant",
+    "depth": 65,
+    "mode": "off",
+    "image": "design/components/depth/depth_dormant.png"
+  },
+  {
+    "id": "depth_fixed",
+    "group": "depth",
+    "label": "Depth / fixed strength",
+    "depth": 65,
+    "mode": "active",
+    "fixed": true,
+    "image": "design/components/depth/depth_fixed.png"
+  },
+  {
+    "id": "route_speaker",
+    "group": "route",
+    "label": "Signal Path / Phone speaker",
+    "route": "speaker",
+    "image": "design/components/route/route_speaker.png"
+  },
+  {
+    "id": "route_headphones",
+    "group": "route",
+    "label": "Signal Path / Sony WH-1000XM5",
+    "route": "headphones",
+    "image": "design/components/route/route_headphones.png"
+  },
+  {
+    "id": "route_earbuds",
+    "group": "route",
+    "label": "Signal Path / Galaxy Buds3 Pro",
+    "route": "earbuds",
+    "image": "design/components/route/route_earbuds.png"
+  },
+  {
+    "id": "route_bt_speaker",
+    "group": "route",
+    "label": "Signal Path / JBL Flip 6",
+    "route": "bt_speaker",
+    "image": "design/components/route/route_bt_speaker.png"
+  },
+  {
+    "id": "route_wired",
+    "group": "route",
+    "label": "Signal Path / Wired headphones",
+    "route": "wired",
+    "image": "design/components/route/route_wired.png"
+  },
+  {
+    "id": "route_usb",
+    "group": "route",
+    "label": "Signal Path / USB audio device",
+    "route": "usb",
+    "image": "design/components/route/route_usb.png"
+  },
+  {
+    "id": "route_bt_generic",
+    "group": "route",
+    "label": "Signal Path / Bluetooth audio",
+    "route": "bt_generic",
+    "image": "design/components/route/route_bt_generic.png"
+  },
+  {
+    "id": "route_long",
+    "group": "route",
+    "label": "Signal Path / Bose QuietComfort Ultra Headphones",
+    "route": "long",
+    "image": "design/components/route/route_long.png"
+  },
+  {
+    "id": "route_unknown",
+    "group": "route",
+    "label": "Signal Path / Output unknown",
+    "route": "unknown",
+    "image": "design/components/route/route_unknown.png"
+  },
+  {
+    "id": "route_multiple",
+    "group": "route",
+    "label": "Signal Path / Multiple audio outputs",
+    "route": "multiple",
+    "image": "design/components/route/route_multiple.png"
+  },
+  {
+    "id": "route_other",
+    "group": "route",
+    "label": "Signal Path / External audio",
+    "route": "other",
+    "image": "design/components/route/route_other.png"
+  },
+  {
+    "id": "onboard_welcome",
+    "group": "onboard",
+    "label": "Welcome",
+    "variant": "welcome",
+    "image": "design/screens/onboard/onboard_welcome.png"
+  },
+  {
+    "id": "onboard_compatibility",
+    "group": "onboard",
+    "label": "Compatibility expectations",
+    "variant": "compatibility",
+    "image": "design/screens/onboard/onboard_compatibility.png"
+  },
+  {
+    "id": "onboard_permissions",
+    "group": "onboard",
+    "label": "Permissions / explanation",
+    "variant": "permissions",
+    "image": "design/screens/onboard/onboard_permissions.png"
+  },
+  {
+    "id": "onboard_permission_prompt",
+    "group": "onboard",
+    "label": "Notification permission / OS prompt",
+    "variant": "permission_prompt",
+    "image": "design/screens/onboard/onboard_permission_prompt.png"
+  },
+  {
+    "id": "onboard_permission_denied",
+    "group": "onboard",
+    "label": "Notification permission / denied",
+    "variant": "permission_denied",
+    "image": "design/screens/onboard/onboard_permission_denied.png"
+  },
+  {
+    "id": "onboard_permission_granted",
+    "group": "onboard",
+    "label": "Notification permission / granted",
+    "variant": "permission_granted",
+    "image": "design/screens/onboard/onboard_permission_granted.png"
+  },
+  {
+    "id": "onboard_permission_legacy",
+    "group": "onboard",
+    "label": "Notification permission / not required",
+    "variant": "permission_legacy",
+    "image": "design/screens/onboard/onboard_permission_legacy.png"
+  },
+  {
+    "id": "onboard_ready",
+    "group": "onboard",
+    "label": "Ready to start",
+    "variant": "ready",
+    "image": "design/screens/onboard/onboard_ready.png"
+  },
+  {
+    "id": "settings_default",
+    "group": "settings",
+    "label": "Settings / default",
+    "variant": "default",
+    "image": "design/screens/settings/settings_default.png"
+  },
+  {
+    "id": "settings_preferences_off",
+    "group": "settings",
+    "label": "Settings / preferences off",
+    "variant": "preferences_off",
+    "image": "design/screens/settings/settings_preferences_off.png"
+  },
+  {
+    "id": "settings_limited",
+    "group": "settings",
+    "label": "Settings / restricted capabilities",
+    "variant": "limited",
+    "image": "design/screens/settings/settings_limited.png"
+  },
+  {
+    "id": "settings_notifications",
+    "group": "settings",
+    "label": "Notification preferences",
+    "variant": "notifications",
+    "image": "design/screens/settings/settings_notifications.png"
+  },
+  {
+    "id": "settings_tile",
+    "group": "settings",
+    "label": "Quick Settings setup",
+    "variant": "tile",
+    "image": "design/screens/settings/settings_tile.png"
+  },
+  {
+    "id": "compat_overview",
+    "group": "compat",
+    "label": "Audio compatibility",
+    "variant": "overview",
+    "image": "design/screens/compat/compat_overview.png"
+  },
+  {
+    "id": "compat_verified",
+    "group": "compat",
+    "label": "Compatibility / effect available",
+    "variant": "verified",
+    "image": "design/screens/compat/compat_verified.png"
+  },
+  {
+    "id": "compat_unknown",
+    "group": "compat",
+    "label": "Compatibility / not yet verified",
+    "variant": "unknown",
+    "image": "design/screens/compat/compat_unknown.png"
+  },
+  {
+    "id": "compat_unsupported",
+    "group": "compat",
+    "label": "Compatibility / unavailable",
+    "variant": "unsupported",
+    "image": "design/screens/compat/compat_unsupported.png"
+  },
+  {
+    "id": "status_active",
+    "group": "status",
+    "label": "Service status / Active",
+    "mode": "active",
+    "image": "design/screens/status/status_active.png"
+  },
+  {
+    "id": "status_off",
+    "group": "status",
+    "label": "Service status / Off",
+    "mode": "off",
+    "image": "design/screens/status/status_off.png"
+  },
+  {
+    "id": "status_starting",
+    "group": "status",
+    "label": "Service status / Starting",
+    "mode": "starting",
+    "image": "design/screens/status/status_starting.png"
+  },
+  {
+    "id": "status_waiting",
+    "group": "status",
+    "label": "Service status / Waiting",
+    "mode": "waiting",
+    "image": "design/screens/status/status_waiting.png"
+  },
+  {
+    "id": "status_blocked",
+    "group": "status",
+    "label": "Service status / Unavailable",
+    "mode": "blocked",
+    "image": "design/screens/status/status_blocked.png"
+  },
+  {
+    "id": "status_interrupted",
+    "group": "status",
+    "label": "Service status / Interrupted",
+    "mode": "interrupted",
+    "image": "design/screens/status/status_interrupted.png"
+  },
+  {
+    "id": "notification_active",
+    "group": "notification",
+    "label": "Notification / Active",
+    "mode": "active",
+    "image": "design/screens/notification/notification_active.png"
+  },
+  {
+    "id": "notification_waiting",
+    "group": "notification",
+    "label": "Notification / Waiting",
+    "mode": "waiting",
+    "image": "design/screens/notification/notification_waiting.png"
+  },
+  {
+    "id": "notification_blocked",
+    "group": "notification",
+    "label": "Notification / Unavailable",
+    "mode": "blocked",
+    "image": "design/screens/notification/notification_blocked.png"
+  },
+  {
+    "id": "notification_interrupted",
+    "group": "notification",
+    "label": "Notification / Interrupted",
+    "mode": "interrupted",
+    "image": "design/screens/notification/notification_interrupted.png"
+  },
+  {
+    "id": "notification_starting",
+    "group": "notification",
+    "label": "Notification / Starting",
+    "mode": "starting",
+    "image": "design/screens/notification/notification_starting.png"
+  },
+  {
+    "id": "notification_off",
+    "group": "notification",
+    "label": "Notification / Off",
+    "mode": "off",
+    "image": "design/screens/notification/notification_off.png"
+  },
+  {
+    "id": "notification_denied",
+    "group": "notification",
+    "label": "Notification / permission denied",
+    "mode": "denied",
+    "image": "design/screens/notification/notification_denied.png"
+  },
+  {
+    "id": "tile_active",
+    "group": "tile",
+    "label": "Quick Settings tile / Active",
+    "mode": "active",
+    "image": "design/screens/tile/tile_active.png"
+  },
+  {
+    "id": "tile_off",
+    "group": "tile",
+    "label": "Quick Settings tile / Off",
+    "mode": "off",
+    "image": "design/screens/tile/tile_off.png"
+  },
+  {
+    "id": "tile_waiting",
+    "group": "tile",
+    "label": "Quick Settings tile / Waiting",
+    "mode": "waiting",
+    "image": "design/screens/tile/tile_waiting.png"
+  },
+  {
+    "id": "tile_blocked",
+    "group": "tile",
+    "label": "Quick Settings tile / Unavailable",
+    "mode": "blocked",
+    "image": "design/screens/tile/tile_blocked.png"
+  },
+  {
+    "id": "about",
+    "group": "about",
+    "label": "About Bass Noir",
+    "image": "design/screens/about/about.png"
+  },
+  {
+    "id": "home_menu",
+    "group": "menu",
+    "label": "Home / overflow menu",
+    "mode": "active",
+    "route": "long",
+    "depth": 65,
+    "image": "design/screens/menu/home_menu.png"
+  }
+]

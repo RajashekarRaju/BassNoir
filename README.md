@@ -1,0 +1,40 @@
+# Bass Noir — v2 replacement design and implementation handoff
+
+**25 November 2026 · Design baseline for Android / Kotlin / Jetpack Compose**
+
+Start here. This package supersedes the earlier visual and product handoff; it is not a replacement
+for an existing Android source tree. Review the new decisions and keep any working source code until
+migrated. No APK or tested audio engine is included.
+
+## Read in this order
+
+1. [AGENTS.md](AGENTS.md) — instructions for implementation agents.
+2. [Product and navigation](docs/01-product.md) — scope, screens, and flows.
+3. [Design system](docs/02-design-system.md) — reusable visual language, layout, animation and
+   accessibility.
+4. [State contract](docs/03-state-contract.md) — independent state axes and transitions.
+5. [Android implementation](docs/04-android.md) — technical gates and platform API sources.
+6. [Acceptance tests](docs/05-acceptance.md) — implementation and device verification checklist.
+7. [Visual state atlas](docs/06-visual-index.md) — every PNG with state ID and link.
+8. [Decisions and open issues](docs/07-decisions.md) — explicit assumptions, removed/deferred items
+   and blockers.
+
+## Visual files
+
+- `design/screens/`: 45 full-screen state examples, 1170 × 2532 px (390 × 844 logical units, 3x).
+- `design/components/`: 17 independent Depth and Signal Path state images.
+- `design/state-index.json`: machine-readable mapping between states and images.
+- `design/reference/original-string-reference.png`: original user-provided style reference, not the
+  approved final layout; do not restore its subtitle or focus border.
+- `design/assets/`: reusable SVG strings/icons, design tokens; see design system.
+- `prototype/index.html`: local, self-contained directory-based browser prototype. Open after
+  extracting, keep CSS/JS next to it. Choose any state from the catalog, tap hero, adjust Depth and
+  explore screens. This is a visual demo, not an actual Android engine or persistence
+  implementation.
+- `implementation/`: preview renderer and Kotlin state/geometry reference (not a compiled Android
+  module).
+
+All product names and status-bar/system settings in the visuals are illustrative, not actual device
+data. The approved home is reconstructed from the transcript's interactive design rather than a
+pixel-identical export from its original runtime. Other screens are proposed v2 designs, ready for
+review. Native system surfaces vary by Android version and OEM.
