@@ -145,7 +145,7 @@ internal class ExternalAttachment(
         val current = state.value
         if (current.finishing || current.lease == null || revision != current.labProbe.measurementRevision || failed) return
         event("EXTERNAL_ATTACHMENT_CHECKPOINT", "checkpoint=${++checkpoint} session=${current.lease.sessionId} " +
-            "awakened=${current.labProbe.awakened} depth=0 revision=$revision $details")
+            "awakened=${current.labProbe.awakened} depth=${current.labProbe.depth} revision=$revision $details")
     }
 
     fun observationEnded(reason: String) {

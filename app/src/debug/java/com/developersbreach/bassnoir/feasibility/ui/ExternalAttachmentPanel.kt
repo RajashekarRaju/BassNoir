@@ -147,7 +147,7 @@ internal fun ExternalAttachmentPanel(runtime: ExternalAttachmentRuntime, granted
     val run = state.runId
     val probe = state.labProbe
     val average = spectrum.bassAverages?.takeIf { it.revision == probe.measurementRevision }?.global
-    val settled = average?.levelDb != null && average.sampleSpanMs >= 2_500
+    val settled = (average?.sampleSpanMs ?: 0) >= 2_500
     LaunchedEffect(run, permission) {
         if (run == null || !permission) return@LaunchedEffect
         runtime.beginCapture(run)
@@ -218,11 +218,13 @@ internal fun ExternalAttachmentPanel(runtime: ExternalAttachmentRuntime, granted
         }
         Text(when {
             !permission -> "Mix measurement permission unavailable"
-            settled -> "Global bass ${average.levelDb} dB relative"
+            settled && average?.levelDb != null -> "Global bass ${average.levelDb} dB relative"
+            settled -> "Settled FFT is below the tap resolution"
             else -> spectrum.message ?: "Waiting for a settled measurement"
         })
         OutlinedButton(enabled = settled && !state.finishing, onClick = {
-            attachment.recordCheckpoint(probe.measurementRevision, average.describe("global"))
+            val fft = if (average?.levelDb == null) "below_resolution" else "measured"
+            attachment.recordCheckpoint(probe.measurementRevision, "global_fft=$fft ${average.describe("global")}")
         }) { Text("Record measurement checkpoint") }
     }
     probe.reading?.dynamics?.let { DynamicsDetails(it) }

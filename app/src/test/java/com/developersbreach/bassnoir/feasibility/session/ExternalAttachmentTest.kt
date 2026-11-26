@@ -142,6 +142,8 @@ class ExternalAttachmentTest {
         h.lab.depth(100)
         h.lab.recordCheckpoint(previous, "stale")
         assertFalse(h.events.any { it.first == "EXTERNAL_ATTACHMENT_CHECKPOINT" })
+        h.lab.recordCheckpoint(h.lab.state.value.labProbe.measurementRevision, "current")
+        assertTrue(h.events.single { it.first == "EXTERNAL_ATTACHMENT_CHECKPOINT" }.second.contains("depth=100"))
         val close = open.copy(action = AnnouncementAction.CLOSE, result = AnnouncementResult.CLOSED)
         h.lab.onAnnouncement(close.copy(senderUid = 32))
         assertTrue(h.lab.state.value.labProbe.awakened)
