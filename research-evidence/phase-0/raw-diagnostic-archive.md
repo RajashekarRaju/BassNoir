@@ -50,6 +50,9 @@ private archive and record reviewed conclusions in the research docs. The verifi
 post-consolidation speaker and Bluetooth runs are described in the
 [consolidation record](../../docs/phase-0/06-consolidation.md#post-consolidation-physical-verification).
 
+Phase 0.7 external observations use the same private hierarchy with their own observation IDs
+and metadata. See the [discovery workflow](../../docs/phase-0.7/README.md#reproduce).
+
 ## Historical excerpt
 
 The previously

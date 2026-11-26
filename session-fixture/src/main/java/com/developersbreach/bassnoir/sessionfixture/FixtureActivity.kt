@@ -1,0 +1,205 @@
+package com.developersbreach.bassnoir.sessionfixture
+
+import android.app.Activity
+import android.app.BroadcastOptions
+import android.content.Intent
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import android.media.audiofx.AudioEffect
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.widget.Button
+import android.widget.CheckBox
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import kotlin.math.PI
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+private const val RECEIVER_PACKAGE = "com.developersbreach.bassnoir"
+private const val OPEN = AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION
+private const val CLOSE = AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION
+
+class FixtureActivity : Activity() {
+    private val handler = Handler(Looper.getMainLooper())
+    private var track: AudioTrack? = null
+    private lateinit var status: TextView
+    private lateinit var targeted: CheckBox
+    private lateinit var shareIdentity: CheckBox
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val padding = (16 * resources.displayMetrics.density).toInt()
+            setPadding(padding, padding, padding, padding)
+        }
+        status = TextView(this).apply { text = "Playback stopped" }
+        targeted = CheckBox(this).apply { text = "Target Bass Noir package"; isChecked = true }
+        shareIdentity = CheckBox(this).apply {
+            text = "Share sender identity (API 34+)"
+            isEnabled = Build.VERSION.SDK_INT >= 34
+            isChecked = isEnabled
+        }
+        controls.addView(status)
+        controls.addView(targeted)
+        controls.addView(shareIdentity)
+        controls.button("Start playback") { startTone() }
+        controls.button("Stop playback") { handler.removeCallbacksAndMessages(null); stopTone() }
+        controls.button("Announce OPEN") { announceCurrent(OPEN) }
+        controls.button("Announce CLOSE") { announceCurrent(CLOSE) }
+        controls.button("Recreate session and announce") { recreateTone() }
+        controls.button("Send invalid session") { send(OPEN, 0, packageName, direct = true) }
+        controls.button("Send missing session") { send(OPEN, null, packageName, direct = true) }
+        setContentView(ScrollView(this).apply { addView(controls) })
+        runScenario(intent.getStringExtra("scenario"))
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        runScenario(intent.getStringExtra("scenario"))
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        stopTone()
+        super.onDestroy()
+    }
+
+    private fun LinearLayout.button(label: String, action: () -> Unit) {
+        addView(Button(this@FixtureActivity).apply {
+            text = label
+            setOnClickListener { action() }
+        })
+    }
+
+    private fun startTone() {
+        if (track != null) return
+        val pcm = fixtureTone()
+        val audio = AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+            )
+            .setAudioFormat(
+                AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(48_000).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build()
+            )
+            .setTransferMode(AudioTrack.MODE_STATIC)
+            .setBufferSizeInBytes(pcm.size * 2)
+            .build()
+        try {
+            check(audio.write(pcm, 0, pcm.size) == pcm.size)
+            check(audio.setLoopPoints(0, pcm.size, -1) == AudioTrack.SUCCESS)
+            check(audio.audioSessionId > 0)
+            audio.play()
+            check(audio.playState == AudioTrack.PLAYSTATE_PLAYING)
+            track = audio
+            status.text = "Playing · session ${audio.audioSessionId}"
+            record("playback_started", audio.audioSessionId)
+            handler.postDelayed({
+                if (track === audio) record("playback_route", audio.audioSessionId, "route_type=${audio.routedDevice?.type ?: "-"}")
+            }, 400)
+        } catch (error: RuntimeException) {
+            audio.release()
+            status.text = "Playback unavailable · ${error.javaClass.simpleName}"
+            record("playback_error", null, "error=${error.javaClass.simpleName}")
+        }
+    }
+
+    private fun stopTone() {
+        val audio = track ?: return
+        val session = audio.audioSessionId
+        track = null
+        try {
+            audio.stop()
+        } finally {
+            audio.release()
+            status.text = "Playback stopped · last session $session"
+            record("playback_stopped", session)
+        }
+    }
+
+    private fun recreateTone() {
+        announceCurrent(CLOSE)
+        stopTone()
+        startTone()
+        announceCurrent(OPEN)
+    }
+
+    private fun announceCurrent(action: String) {
+        val session = track?.audioSessionId
+        if (session == null) {
+            status.text = "Start playback to obtain a native session"
+            return
+        }
+        send(action, session, packageName, targeted.isChecked)
+    }
+
+    private fun send(action: String, session: Int?, reportedPackage: String, direct: Boolean) {
+        val announcement = Intent(action).putExtra(AudioEffect.EXTRA_PACKAGE_NAME, reportedPackage)
+            .putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
+        if (session != null) announcement.putExtra(AudioEffect.EXTRA_AUDIO_SESSION, session)
+        if (direct) announcement.setPackage(RECEIVER_PACKAGE)
+        val share = Build.VERSION.SDK_INT >= 34 && shareIdentity.isChecked
+        if (Build.VERSION.SDK_INT >= 34 && share) {
+            sendBroadcast(announcement, null, BroadcastOptions.makeBasic().setShareIdentityEnabled(true).toBundle())
+        } else {
+            sendBroadcast(announcement)
+        }
+        val target = if (direct) "package_targeted" else "implicit"
+        record("announcement_sent", track?.audioSessionId,
+            "action=$action sent_session=${session ?: "-"} target=$target share_identity=$share reported_package=$reportedPackage")
+    }
+
+    // Bounded device test cases allow the observer to stay visible without a background service.
+    private fun runScenario(scenario: String?) {
+        if (scenario !in setOf("A", "A_BEFORE", "B", "B_PRIVATE", "C", "D", "E")) return
+        handler.removeCallbacksAndMessages(null)
+        stopTone()
+        targeted.isChecked = scenario != "C"
+        shareIdentity.isChecked = Build.VERSION.SDK_INT >= 34 && scenario != "B_PRIVATE"
+        record("scenario_selected", null, "scenario=$scenario")
+        val start = if (scenario == "A_BEFORE") 0L else 6_000L
+        handler.postDelayed({ startTone() }, start)
+        if (scenario in setOf("B", "B_PRIVATE", "C", "D")) {
+            handler.postDelayed({ announceCurrent(OPEN) }, start + 1_000)
+            if (scenario == "D") handler.postDelayed({ recreateTone() }, start + 4_000)
+            handler.postDelayed({ announceCurrent(CLOSE) }, start + 8_000)
+        }
+        if (scenario == "E") {
+            handler.postDelayed({
+                announceCurrent(CLOSE)
+                send(OPEN, null, packageName, direct = true)
+                send(OPEN, 0, packageName, direct = true)
+                announceCurrent(OPEN)
+                announceCurrent(OPEN)
+                send(OPEN, track?.audioSessionId, "example.unverified", direct = true)
+                announceCurrent(CLOSE)
+                announceCurrent(CLOSE)
+            }, start + 1_000)
+        }
+        handler.postDelayed({ stopTone() }, start + 10_000)
+    }
+
+    private fun record(action: String, session: Int?, details: String = "") {
+        Log.d(
+            "BassNoirDiag",
+            "event=EXTERNAL_FIXTURE ts_ms=${System.currentTimeMillis()} fixture_action=$action " +
+                "fixture_session=${session ?: "-"} $details"
+        )
+    }
+}
+
+// Full-amplitude Phase 0.6 fixture specification. The original generator is unchanged.
+private fun fixtureTone(): ShortArray = ShortArray(1024 * 48) { index ->
+    val phase = 2 * PI * (index % 1024) / 1024
+    val sample = 0.08 * sin(phase) + 0.09 * sin(2 * phase) +
+        0.06 * sin(4 * phase) + 0.03 * sin(20 * phase)
+    (sample * Short.MAX_VALUE).roundToInt().toShort()
+}

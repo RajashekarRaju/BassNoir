@@ -23,6 +23,9 @@ The [Phase 0 research record](docs/phase-0/README.md) documents the feasibility 
 after this handoff. It includes engine evaluations, measured results, reproduction instructions,
 and the diagnostic evidence index.
 
+The [Phase 0.7 discovery research](docs/phase-0.7/README.md) covers public Android signals for
+observing external playback and audio effect session announcements.
+
 ## Visual files
 
 - `design/screens/`: 45 full-screen state examples, 1170 × 2532 px (390 × 844 logical units, 3x).

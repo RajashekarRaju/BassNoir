@@ -41,8 +41,21 @@ elif args == ["shell", "date '+%Y-%m-%d %z'"]:
 elif args == ["shell", "dumpsys", "-t", "4", "audio"]:
     print("- STREAM_MUSIC:\\n   Muted: false\\n   Min: 0\\n   Max: 25\\n   streamVolume:16\\n"
           "   Current: 2 (speaker): 16\\n   Devices: speaker(2)")
+elif args == ["shell", "dumpsys", "package", "com.example.player"]:
+    print("    versionName=3.4")
 elif args == ["logcat", "-v", "threadtime", "-T", "1", "-s", "BassNoirDiag:D"]:
     sys.stdout.buffer.write(b"--------- beginning of main\\r\\n")
+    if mode == "external":
+        def external(event, fields):
+            emit(event, f"observation_id={run} {fields}", run_id="-")
+        emit("AUTO_RUN_START", "")
+        external("EXTERNAL_OBSERVER_START", "route=expected:speaker:type=2:id=3")
+        external("EXTERNAL_PLAYBACK_CHANGED", "active_count=0")
+        external("EXTERNAL_PLAYBACK_CHANGED", "active_count=1")
+        external("EXTERNAL_PLAYBACK_CHANGED", "active_count=1")
+        external("EXTERNAL_SESSION_OPEN", "session_id=353 identity=VERIFIED_MATCH")
+        external("EXTERNAL_OBSERVER_STOP", "terminal=true duration_ms=12000 status=completed resources_released=true")
+        sys.exit(0)
     if mode == "not_started":
         sys.exit(0)
     emit("AUTO_RUN_START", "route=expected:speaker:type=2:id=3")
@@ -87,7 +100,7 @@ class CollectorTest(unittest.TestCase):
         self.archive = self.root / "research-evidence/phase-0/runs"
 
     def invoke(self, capture, number, *, route="track:speaker:type=2:id=3",
-               device="device-a", mode="complete", expected_route=None):
+               device="device-a", mode="complete", expected_route=None, extra_args=()):
         run_id = str(UUID(int=number)) if number else None
         env = {**os.environ, "PATH": f"{self.root}:{os.environ['PATH']}", "FAKE_MODE": mode,
                "FAKE_RUN": run_id or "-", "FAKE_ROUTE": route}
@@ -97,6 +110,7 @@ class CollectorTest(unittest.TestCase):
         ]
         if expected_route:
             command.extend(("--expected-route", expected_route))
+        command.extend(extra_args)
         result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=10)
         return result, run_id
 
@@ -194,6 +208,25 @@ class CollectorTest(unittest.TestCase):
         data = self.verified("mobile-speaker", run_id, capture)
         self.assertFalse(data["route_expectation_met"])
         self.assertEqual(data["completed_steps"], 20)
+
+    def test_external_observation_has_its_own_events_archive_and_completion_contract(self):
+        capture = self.root / "external"
+        result, run_id = self.invoke(
+            capture, 9, mode="external",
+            extra_args=("--kind", "external-session", "--experiment", "B", "--playback-app", "com.example.player")
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = self.verified("mobile-speaker", run_id, capture)
+        self.assertEqual(data["observation_id"], run_id)
+        self.assertEqual(data["observation_duration_ms"], 12_000)
+        self.assertEqual(data["experiment"], "B")
+        self.assertEqual(data["playback_app_version"], "3.4")
+        self.assertEqual(data["observation_events"]["EXTERNAL_SESSION_OPEN"], 1)
+        self.assertNotIn("AUTO_RUN_START", data["observation_events"])
+        self.assertNotIn("completed_steps", data)
+        self.assertIsNone(data["actual_output_route"])
+        self.assertEqual(data["archive_route_source"], "observer_expected_media_route")
+        self.assertEqual(len(list(capture.glob("*.txt"))), 2)
 
 
 if __name__ == "__main__":

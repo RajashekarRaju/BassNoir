@@ -48,7 +48,8 @@ import kotlinx.coroutines.flow.StateFlow
 internal fun AudioProbeScreen(
     controller: AudioProbeController,
     spectrum: StateFlow<SpectrumReading>? = null,
-    diagnostics: AutomatedDiagnostics? = null
+    diagnostics: AutomatedDiagnostics? = null,
+    additionalPanel: @Composable () -> Unit = {}
 ) {
     val state by controller.state.collectAsState()
     val reading = state.reading
@@ -78,6 +79,7 @@ internal fun AudioProbeScreen(
                     run, state, onStart = diagnostics::start, onStop = { diagnostics.cancel() }
                 )
             }
+            additionalPanel()
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ProbeEngine.entries.forEach { engine ->
                     FilterChip(

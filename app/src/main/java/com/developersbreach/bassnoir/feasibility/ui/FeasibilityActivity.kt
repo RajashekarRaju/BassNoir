@@ -69,7 +69,9 @@ open class FeasibilityActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             BassNoirTheme(darkTheme = true, dynamicColor = false) {
-                AudioProbeScreen(audioProbe, spectrumMonitor.state, automatedDiagnostics)
+                AudioProbeScreen(audioProbe, spectrumMonitor.state, automatedDiagnostics) {
+                    ExternalSessionDiscoveryLab(lifecycle)
+                }
             }
         }
         lifecycleScope.launch {

@@ -47,6 +47,11 @@ def archive_route(route):
 
 
 class DiagnosticRun:
+    id_field = "run_id"
+    start_event = "AUTO_RUN_START"
+    terminal_events = TERMINAL_EVENTS
+    ready_label = "automated run"
+
     def __init__(self):
         self.start = {}
         self.terminal = {}
@@ -56,7 +61,7 @@ class DiagnosticRun:
 
     @property
     def run_id(self):
-        return self.start.get("run_id")
+        return self.start.get(self.id_field)
 
     @property
     def route(self):
@@ -64,15 +69,15 @@ class DiagnosticRun:
 
     def observe(self, marker):
         event = marker.get("event")
-        if not self.run_id and event == "AUTO_RUN_START":
-            candidate = marker.get("run_id", "")
+        if not self.run_id and event == self.start_event:
+            candidate = marker.get(self.id_field, "")
             try:
                 if str(UUID(candidate)) != candidate:
                     return False
             except ValueError:
                 return False
             self.start = marker
-        if not self.run_id or marker.get("run_id") != self.run_id:
+        if not self.run_id or marker.get(self.id_field) != self.run_id:
             return False
         for field in ("route", "observed_route"):
             route = marker.get(field, "")
@@ -80,9 +85,23 @@ class DiagnosticRun:
                 self.routes.append(route)
         if event == "STEP_END":
             self.steps[(marker.get("experiment_id"), marker.get("step_id"))] = marker.get("status")
-        if event in TERMINAL_EVENTS and marker.get("terminal") == "true":
+        if event in self.terminal_events and marker.get("terminal") == "true":
             self.terminal = marker
         return True
+
+    def snapshot_request(self, marker):
+        if (marker.get("event"), marker.get("depth"), marker.get("awakened")) != (
+            "STEP_START", "100", "true"
+        ) or marker.get("experiment_id") not in DUMP_EXPERIMENTS:
+            return None
+        fields = [marker.get(key) for key in ("run_id", "route", "experiment_id", "step_id")]
+        if not all(fields):
+            return None
+        return "_".join(safe_component(value) for value in fields)
+
+    def completed(self, metadata):
+        count = metadata["completed_steps"]
+        return count > 0 and metadata["valid_steps"] == count
 
     def summary(self, device):
         try:
@@ -116,6 +135,50 @@ class DiagnosticRun:
             "completed_steps_source": "terminal_marker" if count.isdecimal() else "valid_step_end_markers",
             "resources_released": released == "true" if released in ("true", "false") else None,
         }
+
+
+class ExternalObservationRun(DiagnosticRun):
+    id_field = "observation_id"
+    start_event = "EXTERNAL_OBSERVER_START"
+    terminal_events = {"EXTERNAL_OBSERVER_STOP"}
+    ready_label = "external observation"
+
+    def __init__(self):
+        super().__init__()
+        self.events = {}
+        self.expected_media_route = None
+
+    def observe(self, marker):
+        category = marker.get("event", "")
+        if not category.startswith("EXTERNAL_") or not super().observe(marker):
+            return False
+        self.events[category] = self.events.get(category, 0) + 1
+        if marker.get("route", "").startswith("expected:"):
+            self.expected_media_route = self.expected_media_route or marker["route"]
+        return True
+
+    def snapshot_request(self, marker):
+        active = marker.get("active_count", "")
+        if marker.get("event") == "EXTERNAL_PLAYBACK_CHANGED" and active.isdecimal() and int(active) > 0:
+            return f"{self.run_id}_external_first_active"
+        return None
+
+    def summary(self, device):
+        data = super().summary(device)
+        for key in ("step_end_count", "valid_steps", "completed_steps", "completed_steps_source"):
+            del data[key]
+        duration = self.terminal.get("duration_ms", "")
+        return {
+            **data,
+            "observation_id": self.run_id,
+            "observation_duration_ms": int(duration) if duration.isdecimal() else None,
+            "observation_events": self.events,
+            "stop_reason": self.terminal.get("reason"),
+            "observer_expected_media_route": self.expected_media_route,
+        }
+
+    def completed(self, metadata):
+        return metadata["observation_duration_ms"] is not None
 
 
 def reserve_capture(path):
@@ -211,7 +274,7 @@ def collect(adb, capture, log, run, errors):
             with tempfile.TemporaryFile() as stderr, subprocess.Popen(
                 command, stdout=subprocess.PIPE, stderr=stderr
             ) as process:
-                print(f"Ready. Start one automated run. Capture: {capture}", flush=True)
+                print(f"Ready. Start one {run.ready_label}. Capture: {capture}", flush=True)
                 try:
                     for raw_line in process.stdout:
                         log.write(raw_line)
@@ -220,18 +283,15 @@ def collect(adb, capture, log, run, errors):
                             continue
                         if run.terminal:
                             break
-                        if (marker.get("event"), marker.get("depth"), marker.get("awakened")) != (
-                            "STEP_START", "100", "true"
-                        ) or marker.get("experiment_id") not in DUMP_EXPERIMENTS:
-                            continue
-                        fields = [marker.get(key) for key in ("run_id", "route", "experiment_id", "step_id")]
-                        if not all(fields):
-                            continue
-                        prefix = "_".join(safe_component(value) for value in fields)
-                        if prefix in seen:
+                        prefix = run.snapshot_request(marker)
+                        if not prefix or prefix in seen:
                             continue
                         seen.add(prefix)
-                        print(f"Collecting dumps for {marker['experiment_id']}, step {marker['step_id']}", flush=True)
+                        stage = (
+                            "first public playback snapshot" if isinstance(run, ExternalObservationRun)
+                            else f"{marker['experiment_id']}, step {marker['step_id']}"
+                        )
+                        print(f"Collecting dumps for {stage}", flush=True)
                         pending.extend(
                             executor.submit(dump_service, adb, service, capture / f"{prefix}_{service}.txt")
                             for service in SERVICES
@@ -272,7 +332,7 @@ def digest(path):
 
 
 def archive_run(capture, metadata, archive_root=ARCHIVE):
-    route = archive_route(metadata["actual_output_route"])
+    route = metadata.get("archive_route") or archive_route(metadata["actual_output_route"])
     date = metadata["device_log_date"]
     destination = archive_root / route / date / metadata["archive_id"]
     destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -297,6 +357,33 @@ def archive_run(capture, metadata, archive_root=ARCHIVE):
     return destination
 
 
+def external_metadata(run, experiment, package, adb, before, errors):
+    package_data = (
+        command_text([*adb, "shell", "dumpsys", "package", package], "playback_app_version", errors)
+        if package else ""
+    )
+    version = re.search(r"(?m)^\s*versionName=(.+)$", package_data)
+    media_route = before.get("Devices", "")
+    device_type = re.fullmatch(r"([A-Za-z_0-9]+)\([0-9a-fA-F]+\)", media_route)
+    # Stream routing is context, not the actual route of any anonymized participant.
+    route = run.expected_media_route
+    if not route and device_type:
+        kind = {"bt_a2dp": "bluetooth_a2dp"}.get(device_type[1], device_type[1])
+        route = f"expected:{kind}"
+    return {
+        "kind": "external-session",
+        "experiment": experiment,
+        "playback_app": package,
+        "playback_app_version": version[1] if version else None,
+        "archive_route": archive_route(route),
+        "archive_route_source": (
+            "observer_expected_media_route" if run.expected_media_route
+            else "system_media_stream_before" if device_type else "unknown"
+        ),
+        "native_snapshot_trigger": "first non-empty public playback snapshot",
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output_dir", type=Path, nargs="?", help="new or empty staging directory")
@@ -307,7 +394,17 @@ def main():
     parser.add_argument("--variant", default="debug", help="variant of the installed APK")
     parser.add_argument("--apk", type=Path, help="installed APK file for a reproducible SHA-256")
     parser.add_argument("--expected-route", help="expected archive route, e.g. mobile-speaker")
+    parser.add_argument("--kind", choices=("automated", "external-session"), default="automated")
+    parser.add_argument("--experiment", help="label for an external observation experiment")
+    parser.add_argument("--playback-app", help="package intentionally used for an external observation")
     args = parser.parse_args()
+    external = args.kind == "external-session"
+    if external and not args.experiment:
+        parser.error("--kind external-session requires --experiment")
+    if not external and (args.experiment or args.playback_app):
+        parser.error("--experiment and --playback-app require --kind external-session")
+    if args.playback_app and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*", args.playback_app):
+        parser.error("--playback-app must be an Android package name")
     adb = ["adb", "-s", args.serial] if args.serial else ["adb"]
     errors = []
     os.umask(0o077)
@@ -317,7 +414,7 @@ def main():
         log = (capture / LOG_NAME).open("xb", buffering=0)
     except (OSError, ValueError) as error:
         parser.error(str(error))
-    run = DiagnosticRun()
+    run = ExternalObservationRun() if external else DiagnosticRun()
     device = {}
     before = after = {}
     commit = args.commit
@@ -330,8 +427,11 @@ def main():
             after = media_volume(adb, "media_volume_after", errors)
     except KeyboardInterrupt:
         errors.append({"operation": "collector", "message": "Interrupted during metadata collection."})
+    extra = external_metadata(run, args.experiment, args.playback_app, adb, before, errors) if external else {}
+    route = extra.get("archive_route") if external else archive_route(run.route)
     metadata = {
         **run.summary(device),
+        **extra,
         "phase": args.phase,
         "purpose": args.purpose,
         "git_commit": commit or None,
@@ -340,7 +440,7 @@ def main():
         "device": {key: value for key, value in device.items() if key != "offset"},
         "expected_output_route": args.expected_route,
         "route_expectation_met": (
-            archive_route(run.route) == args.expected_route if args.expected_route and run.route else None
+            route == args.expected_route if args.expected_route and route != "unknown-route" else None
         ),
         "media_volume_before": before,
         "media_volume_after": after,
@@ -351,13 +451,15 @@ def main():
     except (OSError, ValueError) as error:
         parser.exit(1, f"Archive failed. Raw staging files remain in {capture}. {error}\n")
     print(f"Archived {metadata['completion_status']} run: {destination}", flush=True)
-    print(f"Valid steps: {metadata['valid_steps']}. Collector errors: {len(errors)}.", flush=True)
+    if external:
+        print(f"Observation events: {sum(run.events.values())}. Collector errors: {len(errors)}.", flush=True)
+    else:
+        print(f"Valid steps: {metadata['valid_steps']}. Collector errors: {len(errors)}.", flush=True)
     if args.expected_route and metadata["route_expectation_met"] is not True:
-        print(f"Expected route {args.expected_route}, observed {archive_route(run.route)}.", flush=True)
+        print(f"Expected route {args.expected_route}, observed {route}.", flush=True)
     complete = (
         metadata["completion_status"] == "completed"
-        and metadata["completed_steps"] > 0
-        and metadata["valid_steps"] == metadata["completed_steps"]
+        and run.completed(metadata)
         and metadata["resources_released"] is True
         and (not args.expected_route or metadata["route_expectation_met"] is True)
         and not errors

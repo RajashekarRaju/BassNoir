@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "BassNoir"
 include(":app")
+include(":session-fixture")
