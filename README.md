@@ -19,6 +19,10 @@ migrated. No APK or tested audio engine is included.
 8. [Decisions and open issues](docs/07-decisions.md) — explicit assumptions, removed/deferred items
    and blockers.
 
+The [Phase 0 research record](docs/phase-0/README.md) documents the feasibility work completed
+after this handoff. It includes engine evaluations, measured results, reproduction instructions,
+and the diagnostic evidence index.
+
 ## Visual files
 
 - `design/screens/`: 45 full-screen state examples, 1170 × 2532 px (390 × 844 logical units, 3x).
