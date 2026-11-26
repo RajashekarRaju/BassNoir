@@ -17,6 +17,7 @@ import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import java.util.UUID
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -28,6 +29,8 @@ private const val CLOSE = AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION
 class FixtureActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private var track: AudioTrack? = null
+    private var halfAmplitude = false
+    private var visible = false
     private lateinit var status: TextView
     private lateinit var targeted: CheckBox
     private lateinit var shareIdentity: CheckBox
@@ -56,6 +59,10 @@ class FixtureActivity : Activity() {
         controls.button("Recreate session and announce") { recreateTone() }
         controls.button("Send invalid session") { send(OPEN, 0, packageName, direct = true) }
         controls.button("Send missing session") { send(OPEN, null, packageName, direct = true) }
+        controls.button("Consent and announce current session") { consent() }
+        controls.button("Revoke attachment consent") { revokeConsent() }
+        controls.button("Use full PCM on next start") { if (track == null) chooseAmplitude(false) }
+        controls.button("Use half PCM on next start") { if (track == null) chooseAmplitude(true) }
         setContentView(ScrollView(this).apply { addView(controls) })
         runScenario(intent.getStringExtra("scenario"))
     }
@@ -63,6 +70,40 @@ class FixtureActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         runScenario(intent.getStringExtra("scenario"))
+    }
+
+    override fun onStart() {
+        super.onStart()
+        visible = true
+    }
+
+    override fun onStop() {
+        visible = false
+        revokeConsent()
+        super.onStop()
+    }
+
+    private fun chooseAmplitude(half: Boolean) {
+        halfAmplitude = half
+        status.text = if (half) "Next playback · half PCM" else "Next playback · full PCM"
+    }
+
+    private fun consent() {
+        val audio = track ?: return
+        if (!visible || Build.VERSION.SDK_INT < 34 || !targeted.isChecked || !shareIdentity.isChecked ||
+            audio.playState != AudioTrack.PLAYSTATE_PLAYING || FixtureConsentProvider.current != null) return
+        val value = FixtureConsent(audio.audioSessionId, UUID.randomUUID().toString(),
+            if (halfAmplitude) "HALF" else "FULL")
+        FixtureConsentProvider.current = value
+        announceCurrent(OPEN)
+        record("attachment_consent", value.session, "pcm_amplitude=${value.amplitude}")
+    }
+
+    private fun revokeConsent() {
+        val value = FixtureConsentProvider.current?.takeIf { it.session == track?.audioSessionId } ?: return
+        FixtureConsentProvider.current = null
+        send(CLOSE, value.session, packageName, direct = true, forceIdentity = true)
+        record("attachment_consent_revoked", value.session)
     }
 
     override fun onDestroy() {
@@ -80,7 +121,7 @@ class FixtureActivity : Activity() {
 
     private fun startTone() {
         if (track != null) return
-        val pcm = fixtureTone()
+        val pcm = fixtureTone(if (halfAmplitude) 0.5 else 1.0)
         val audio = AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
@@ -101,7 +142,7 @@ class FixtureActivity : Activity() {
             check(audio.playState == AudioTrack.PLAYSTATE_PLAYING)
             track = audio
             status.text = "Playing · session ${audio.audioSessionId}"
-            record("playback_started", audio.audioSessionId)
+            record("playback_started", audio.audioSessionId, "pcm_amplitude=${if (halfAmplitude) "HALF" else "FULL"}")
             handler.postDelayed({
                 if (track === audio) record("playback_route", audio.audioSessionId, "route_type=${audio.routedDevice?.type ?: "-"}")
             }, 400)
@@ -115,6 +156,7 @@ class FixtureActivity : Activity() {
     private fun stopTone() {
         val audio = track ?: return
         val session = audio.audioSessionId
+        revokeConsent()
         track = null
         try {
             audio.stop()
@@ -126,7 +168,7 @@ class FixtureActivity : Activity() {
     }
 
     private fun recreateTone() {
-        announceCurrent(CLOSE)
+        if (FixtureConsentProvider.current == null) announceCurrent(CLOSE)
         stopTone()
         startTone()
         announceCurrent(OPEN)
@@ -141,12 +183,12 @@ class FixtureActivity : Activity() {
         send(action, session, packageName, targeted.isChecked)
     }
 
-    private fun send(action: String, session: Int?, reportedPackage: String, direct: Boolean) {
+    private fun send(action: String, session: Int?, reportedPackage: String, direct: Boolean, forceIdentity: Boolean = false) {
         val announcement = Intent(action).putExtra(AudioEffect.EXTRA_PACKAGE_NAME, reportedPackage)
             .putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
         if (session != null) announcement.putExtra(AudioEffect.EXTRA_AUDIO_SESSION, session)
         if (direct) announcement.setPackage(RECEIVER_PACKAGE)
-        val share = Build.VERSION.SDK_INT >= 34 && shareIdentity.isChecked
+        val share = Build.VERSION.SDK_INT >= 34 && (forceIdentity || shareIdentity.isChecked)
         if (Build.VERSION.SDK_INT >= 34 && share) {
             sendBroadcast(announcement, null, BroadcastOptions.makeBasic().setShareIdentityEnabled(true).toBundle())
         } else {
@@ -162,6 +204,7 @@ class FixtureActivity : Activity() {
         if (scenario !in setOf("A", "A_BEFORE", "B", "B_PRIVATE", "C", "D", "E")) return
         handler.removeCallbacksAndMessages(null)
         stopTone()
+        halfAmplitude = false
         targeted.isChecked = scenario != "C"
         shareIdentity.isChecked = Build.VERSION.SDK_INT >= 34 && scenario != "B_PRIVATE"
         record("scenario_selected", null, "scenario=$scenario")
@@ -197,9 +240,9 @@ class FixtureActivity : Activity() {
 }
 
 // Full-amplitude Phase 0.6 fixture specification. The original generator is unchanged.
-private fun fixtureTone(): ShortArray = ShortArray(1024 * 48) { index ->
+private fun fixtureTone(scale: Double): ShortArray = ShortArray(1024 * 48) { index ->
     val phase = 2 * PI * (index % 1024) / 1024
     val sample = 0.08 * sin(phase) + 0.09 * sin(2 * phase) +
         0.06 * sin(4 * phase) + 0.03 * sin(20 * phase)
-    (sample * Short.MAX_VALUE).roundToInt().toShort()
+    (sample * Short.MAX_VALUE * scale).roundToInt().toShort()
 }

@@ -10,7 +10,7 @@ internal enum class ProbeMode(val label: String) {
 }
 
 internal fun ProbeEngine.supports(mode: ProbeMode): Boolean =
-    this != ProbeEngine.EQUALIZER || mode != ProbeMode.EXTERNAL
+    mode != ProbeMode.EXTERNAL || this == ProbeEngine.BASS_BOOST
 
 internal data class SpectrumTarget(val sessionId: Int, val compareGlobal: Boolean)
 

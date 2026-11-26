@@ -7,8 +7,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,6 +68,8 @@ class ExternalSessionPlatformTest {
             }
             val history = AnnouncementHistory()
             val open = history.accept(announcements.poll(15, TimeUnit.SECONDS)!!)
+            // Ordinary OPEN delivery from a matching fixture build grants no attachment consent.
+            assertNull(runBlocking { FixtureConsentClient(context).confirm(open) })
             val close = history.accept(announcements.poll(12, TimeUnit.SECONDS)!!)
             assertEquals(FIXTURE_PACKAGE, open.reportedPackage)
             assertEquals(AnnouncementResult.OPENED, open.result)

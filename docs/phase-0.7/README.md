@@ -108,3 +108,5 @@ adb shell am instrument -w com.developersbreach.bassnoir.test/androidx.test.runn
 
 The new tests use public registration and a package-targeted Android delivery, including
 a separate fixture UID. The existing Espresso launcher test remains in the suite.
+
+[Phase 0.7.2 controlled external attachment](external-attachment.md)

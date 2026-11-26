@@ -31,7 +31,8 @@ internal data class ProbeState(
     val message: String? = null,
     val measurementRevision: Long = 0,
     val experiment: DynamicsExperiment = DynamicsExperiment.ORIGINAL,
-    val playingAmplitude: ToneAmplitude? = null
+    val playingAmplitude: ToneAmplitude? = null,
+    val externalLabReserved: Boolean = false
 ) {
     val selectedSessionId: Int?
         get() = when (mode) {

@@ -40,7 +40,8 @@ internal class ExternalSessionObserver(
     private val log: (event: String, runId: String, details: String) -> Unit,
     private val clock: () -> Long = System::currentTimeMillis,
     private val elapsed: () -> Long,
-    private val historyLimit: Int = 24
+    private val historyLimit: Int = 24,
+    private val onAnnouncement: (SessionAnnouncement) -> Unit = {}
 ) {
     private val mutableState = MutableStateFlow(ExternalObservationState())
     val state = mutableState.asStateFlow()
@@ -118,6 +119,7 @@ internal class ExternalSessionObserver(
         val current = state.value
         if (!current.running || current.id != id) return
         val event = announcements.accept(raw)
+        onAnnouncement(event)
         val note = ObservationNote(event.receivedAtMs, announcement = event)
         mutableState.value = current.copy(
             openCount = current.openCount + if (event.action == AnnouncementAction.OPEN) 1 else 0,

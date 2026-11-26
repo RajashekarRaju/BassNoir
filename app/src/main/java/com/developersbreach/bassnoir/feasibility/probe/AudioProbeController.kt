@@ -69,7 +69,19 @@ internal class AudioProbeController(
         }
     }
 
+    fun reserveExternalLab(): Boolean {
+        val current = state.value
+        if (current.externalLabReserved || current.requested || tone != null || diagnostics.auto != null) return false
+        mutableState.update { it.copy(externalLabReserved = true) }
+        return true
+    }
+
+    fun releaseExternalLab() {
+        mutableState.update { it.copy(externalLabReserved = false) }
+    }
+
     fun selectEngine(engine: ProbeEngine) {
+        if (state.value.externalLabReserved) return
         val current = state.value
         if (engine == current.engine) return
         val mode = if (engine.supports(current.mode)) current.mode else ProbeMode.OWNED
@@ -81,6 +93,7 @@ internal class AudioProbeController(
     }
 
     fun selectMode(mode: ProbeMode) {
+        if (state.value.externalLabReserved) return
         val current = state.value
         if (mode == current.mode || current.requested || !current.engine.supports(mode)) return
         mutableState.update { it.copy(message = null) }
@@ -90,11 +103,13 @@ internal class AudioProbeController(
     }
 
     fun setExternalSession(value: String) {
+        if (state.value.externalLabReserved) return
         if (state.value.requested) return
         mutableState.update { it.copy(externalSession = value, message = null) }
     }
 
     fun selectExperiment(experiment: DynamicsExperiment) {
+        if (state.value.externalLabReserved) return
         val current = state.value
         if (!experimentsEnabled || !current.comparesOwnedSessionToGlobal || current.requested ||
             tone != null || experiment == current.experiment
@@ -104,6 +119,7 @@ internal class AudioProbeController(
     }
 
     fun toggleTone() {
+        if (state.value.externalLabReserved) return
         if (state.value.mode != ProbeMode.OWNED) return
         if (tone != null) {
             stop()
@@ -126,6 +142,7 @@ internal class AudioProbeController(
     }
 
     fun requestEnable() {
+        if (state.value.externalLabReserved) return
         val current = state.value
         if (current.requested || current.isPcmControl) return
         val sessionId = current.selectedSessionId?.let {
@@ -217,6 +234,7 @@ internal class AudioProbeController(
     }
 
     fun setDepth(value: Int) {
+        if (state.value.externalLabReserved) return
         val depth = value.coerceIn(0, 100)
         val current = state.value
         if (depth == current.depth) return

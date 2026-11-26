@@ -69,7 +69,7 @@ internal class AutomatedDiagnostics(
     fun start() {
         val original = probe.state.value
         if (!diagnostics.enabled || !probe.experimentsEnabled || status.value.running ||
-            original.requested || original.toneSessionId != null
+            original.externalLabReserved || original.requested || original.toneSessionId != null
         ) return
         mutableStatus.value = AutomatedDiagnosticStatus(running = true)
         job = scope.launch(start = CoroutineStart.UNDISPATCHED) { run(original) }

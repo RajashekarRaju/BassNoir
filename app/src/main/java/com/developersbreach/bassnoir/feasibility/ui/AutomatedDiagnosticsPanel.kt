@@ -64,7 +64,7 @@ internal fun AutomatedDiagnosticsPanel(
                     Text("Estimated duration · 2–3 minutes", style = MaterialTheme.typography.labelMedium)
                 }
             }
-            val available = !probe.requested && probe.toneSessionId == null
+            val available = !probe.externalLabReserved && !probe.requested && probe.toneSessionId == null
             Button(onClick = onStart, enabled = available, modifier = Modifier.fillMaxWidth()) {
                 Text("Run all diagnostics")
             }

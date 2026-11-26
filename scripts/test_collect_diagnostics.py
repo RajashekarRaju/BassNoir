@@ -56,6 +56,15 @@ elif args == ["logcat", "-v", "threadtime", "-T", "1", "-s", "BassNoirDiag:D"]:
         external("EXTERNAL_SESSION_OPEN", "session_id=353 identity=VERIFIED_MATCH")
         external("EXTERNAL_OBSERVER_STOP", "terminal=true duration_ms=12000 status=completed resources_released=true")
         sys.exit(0)
+    if mode == "attachment":
+        def attachment(event, fields):
+            emit(event, f"external_run_id={run} {fields}", run_id="-")
+        attachment("EXTERNAL_ATTACHMENT_START", "authorized_session=353 route=expected:speaker:type=2:id=3")
+        attachment("EXTERNAL_ATTACHMENT_CHECKPOINT", "checkpoint=1 session=353")
+        attachment("EXTERNAL_ATTACHMENT_CHECKPOINT", "checkpoint=1 session=353")
+        attachment("EFFECT_READBACK", "session=353")
+        attachment("EXTERNAL_ATTACHMENT_STOP", "terminal=true checkpoints=1 duration_ms=8000 status=completed resources_released=true")
+        sys.exit(0)
     if mode == "not_started":
         sys.exit(0)
     emit("AUTO_RUN_START", "route=expected:speaker:type=2:id=3")
@@ -227,6 +236,20 @@ class CollectorTest(unittest.TestCase):
         self.assertIsNone(data["actual_output_route"])
         self.assertEqual(data["archive_route_source"], "observer_expected_media_route")
         self.assertEqual(len(list(capture.glob("*.txt"))), 2)
+
+    def test_external_attachment_captures_preflight_and_unique_checkpoints(self):
+        capture = self.root / "attachment"
+        result, run_id = self.invoke(
+            capture, 10, mode="attachment",
+            extra_args=("--kind", "external-attachment", "--experiment", "C", "--playback-app", "com.example.player")
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = self.verified("mobile-speaker", run_id, capture)
+        self.assertEqual(data["external_run_id"], run_id)
+        self.assertEqual(data["recorded_checkpoints"], 1)
+        self.assertEqual(data["observation_events"]["EFFECT_READBACK"], 1)
+        self.assertEqual(len(list(capture.glob("*.txt"))), 4)
+        self.assertNotIn("completed_steps", data)
 
 
 if __name__ == "__main__":

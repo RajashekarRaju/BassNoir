@@ -13,6 +13,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -22,36 +23,49 @@ import com.developersbreach.bassnoir.feasibility.session.AndroidExternalSessionP
 import com.developersbreach.bassnoir.feasibility.session.ExternalSessionObserver
 import com.developersbreach.bassnoir.feasibility.session.ObservationRegistration
 import com.developersbreach.bassnoir.feasibility.session.SenderIdentity
+import com.developersbreach.bassnoir.feasibility.probe.AudioProbeController
+import kotlinx.coroutines.flow.StateFlow
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @Composable
-internal fun ExternalSessionDiscoveryLab(lifecycle: Lifecycle) {
+internal fun ExternalSessionDiscoveryLab(
+    lifecycle: Lifecycle, probe: AudioProbeController, recordAudioGranted: StateFlow<Boolean>,
+    expectedRoute: () -> String
+) {
     val context = LocalContext.current.applicationContext
-    val observer = remember(context, lifecycle) {
+    val scope = rememberCoroutineScope()
+    val runtime = remember(context, lifecycle, probe) { ExternalAttachmentRuntime(context, probe, scope, expectedRoute) }
+    val observer = remember(context, lifecycle, runtime) {
         ExternalSessionObserver(
-            AndroidExternalSessionPlatform(context), ::logExternalSessionEvent, elapsed = SystemClock::elapsedRealtime
+            AndroidExternalSessionPlatform(context), ::logExternalSessionEvent, elapsed = SystemClock::elapsedRealtime,
+            onAnnouncement = runtime.attachment::onAnnouncement
         )
     }
     DisposableEffect(lifecycle, observer) {
         val listener = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) observer.stop("activity_stopped")
+            if (event == Lifecycle.Event.ON_STOP) {
+                runtime.attachment.observationEnded("activity_stopped")
+                observer.stop("activity_stopped")
+            }
         }
         lifecycle.addObserver(listener)
         onDispose {
             lifecycle.removeObserver(listener)
+            runtime.attachment.observationEnded("panel_disposed")
             observer.stop("panel_disposed")
         }
     }
     val state by observer.state.collectAsState()
+    val granted by recordAudioGranted.collectAsState()
     val time = remember { DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault()) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         HorizontalDivider()
         Text("External Session Discovery", style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (state.running) {
-                OutlinedButton(onClick = { observer.stop() }) { Text("Stop observation") }
+                OutlinedButton(onClick = { runtime.attachment.observationEnded("observation_stopped"); observer.stop() }) { Text("Stop observation") }
             } else {
                 OutlinedButton(onClick = observer::start) { Text("Start observation") }
             }
@@ -68,6 +82,7 @@ internal fun ExternalSessionDiscoveryLab(lifecycle: Lifecycle) {
                 style = MaterialTheme.typography.bodySmall
             )
         }
+        if (state.running) ExternalAttachmentPanel(runtime, granted)
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (state.history.isNotEmpty()) {
             Text("Recent events", style = MaterialTheme.typography.titleSmall)

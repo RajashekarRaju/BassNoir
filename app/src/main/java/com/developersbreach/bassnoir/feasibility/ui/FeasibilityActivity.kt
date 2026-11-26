@@ -70,13 +70,13 @@ open class FeasibilityActivity : ComponentActivity() {
         setContent {
             BassNoirTheme(darkTheme = true, dynamicColor = false) {
                 AudioProbeScreen(audioProbe, spectrumMonitor.state, automatedDiagnostics) {
-                    ExternalSessionDiscoveryLab(lifecycle)
+                    ExternalSessionDiscoveryLab(lifecycle, audioProbe, recordAudioGranted, ::expectedMediaRoute)
                 }
             }
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                val targets = audioProbe.state.map { it.mode to it.spectrumTarget }.distinctUntilChanged()
+                val targets = audioProbe.state.map { it.mode to it.spectrumTarget.takeUnless { _ -> it.externalLabReserved } }.distinctUntilChanged()
                 combine(targets, recordAudioGranted) { target, granted -> target to granted }
                     .collectLatest { (target, granted) ->
                         val (mode, spectrumTarget) = target

@@ -75,17 +75,29 @@ class AudioProbeControllerTest {
     fun switchingFromExternalToAnEngineThatDoesNotSupportItStaysDormant() {
         val backend = FakeProbe()
         val controller = AudioProbeController(backend)
-        controller.selectEngine(ProbeEngine.DYNAMICS_PROCESSING)
         controller.selectMode(ProbeMode.EXTERNAL)
         controller.setExternalSession("42")
         controller.requestEnable()
 
         controller.selectEngine(ProbeEngine.EQUALIZER)
 
-        assertEquals(listOf(ProbeEngine.DYNAMICS_PROCESSING), backend.engines)
+        assertEquals(listOf(ProbeEngine.BASS_BOOST), backend.engines)
         assertEquals(listOf(42), backend.sessions)
         assertTrue(backend.effects.single().closed)
         assertFalse(controller.state.value.requested)
+    }
+
+    @Test
+    fun typedExternalIdCannotTargetDynamicsProcessing() {
+        val backend = FakeProbe()
+        val controller = AudioProbeController(backend)
+        controller.selectEngine(ProbeEngine.DYNAMICS_PROCESSING)
+        controller.selectMode(ProbeMode.EXTERNAL)
+        controller.setExternalSession("42")
+        controller.requestEnable()
+
+        assertEquals(ProbeMode.OWNED, controller.state.value.mode)
+        assertTrue(backend.sessions.isEmpty())
     }
 
     @Test

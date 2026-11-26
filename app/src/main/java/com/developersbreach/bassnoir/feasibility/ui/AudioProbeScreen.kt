@@ -54,7 +54,7 @@ internal fun AudioProbeScreen(
     val state by controller.state.collectAsState()
     val reading = state.reading
     val run = diagnostics?.status?.collectAsState()?.value
-    val running = run?.running == true
+    val running = run?.running == true || state.externalLabReserved
     val view = LocalView.current
     if (running) {
         DisposableEffect(view) {
@@ -222,7 +222,7 @@ private fun ConfiguredBassGain(reading: EffectReading?) {
 }
 
 @Composable
-private fun DynamicsDetails(reading: DynamicsReading) {
+internal fun DynamicsDetails(reading: DynamicsReading) {
     val shared = reading.channels.distinct().singleOrNull()
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("DynamicsProcessing", style = MaterialTheme.typography.titleMedium)

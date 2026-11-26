@@ -181,6 +181,41 @@ class ExternalObservationRun(DiagnosticRun):
         return metadata["observation_duration_ms"] is not None
 
 
+class ExternalAttachmentRun(ExternalObservationRun):
+    id_field = "external_run_id"
+    start_event = "EXTERNAL_ATTACHMENT_START"
+    terminal_events = {"EXTERNAL_ATTACHMENT_STOP"}
+    ready_label = "external attachment test"
+
+    def observe(self, marker):
+        if not DiagnosticRun.observe(self, marker):
+            return False
+        category = marker.get("event", "")
+        self.events[category] = self.events.get(category, 0) + 1
+        if marker.get("route", "").startswith("expected:"):
+            self.expected_media_route = self.expected_media_route or marker["route"]
+        return True
+
+    def snapshot_request(self, marker):
+        if marker.get("event") == self.start_event:
+            return f"{self.run_id}_attachment_preflight"
+        if marker.get("event") == "EXTERNAL_ATTACHMENT_CHECKPOINT":
+            checkpoint = marker.get("checkpoint", "")
+            if checkpoint.isdecimal():
+                return f"{self.run_id}_attachment_checkpoint_{checkpoint}"
+        return None
+
+    def summary(self, device):
+        result = super().summary(device)
+        result["external_run_id"] = result.pop("observation_id")
+        count = self.terminal.get("checkpoints", "")
+        result["recorded_checkpoints"] = int(count) if count.isdecimal() else None
+        return result
+
+    def completed(self, metadata):
+        return super().completed(metadata) and bool(metadata["recorded_checkpoints"])
+
+
 def reserve_capture(path):
     if path is None:
         return Path(tempfile.mkdtemp(prefix="bassnoir-"))
@@ -288,7 +323,8 @@ def collect(adb, capture, log, run, errors):
                             continue
                         seen.add(prefix)
                         stage = (
-                            "first public playback snapshot" if isinstance(run, ExternalObservationRun)
+                            "external preflight or measurement checkpoint" if isinstance(run, ExternalAttachmentRun)
+                            else "first public playback snapshot" if isinstance(run, ExternalObservationRun)
                             else f"{marker['experiment_id']}, step {marker['step_id']}"
                         )
                         print(f"Collecting dumps for {stage}", flush=True)
@@ -371,7 +407,7 @@ def external_metadata(run, experiment, package, adb, before, errors):
         kind = {"bt_a2dp": "bluetooth_a2dp"}.get(device_type[1], device_type[1])
         route = f"expected:{kind}"
     return {
-        "kind": "external-session",
+        "kind": "external-attachment" if isinstance(run, ExternalAttachmentRun) else "external-session",
         "experiment": experiment,
         "playback_app": package,
         "playback_app_version": version[1] if version else None,
@@ -380,7 +416,10 @@ def external_metadata(run, experiment, package, adb, before, errors):
             "observer_expected_media_route" if run.expected_media_route
             else "system_media_stream_before" if device_type else "unknown"
         ),
-        "native_snapshot_trigger": "first non-empty public playback snapshot",
+        "native_snapshot_trigger": (
+            "attachment start and user measurement checkpoints" if isinstance(run, ExternalAttachmentRun)
+            else "first non-empty public playback snapshot"
+        ),
     }
 
 
@@ -394,15 +433,15 @@ def main():
     parser.add_argument("--variant", default="debug", help="variant of the installed APK")
     parser.add_argument("--apk", type=Path, help="installed APK file for a reproducible SHA-256")
     parser.add_argument("--expected-route", help="expected archive route, e.g. mobile-speaker")
-    parser.add_argument("--kind", choices=("automated", "external-session"), default="automated")
+    parser.add_argument("--kind", choices=("automated", "external-session", "external-attachment"), default="automated")
     parser.add_argument("--experiment", help="label for an external observation experiment")
     parser.add_argument("--playback-app", help="package intentionally used for an external observation")
     args = parser.parse_args()
-    external = args.kind == "external-session"
+    external = args.kind != "automated"
     if external and not args.experiment:
-        parser.error("--kind external-session requires --experiment")
+        parser.error("External run kinds require --experiment")
     if not external and (args.experiment or args.playback_app):
-        parser.error("--experiment and --playback-app require --kind external-session")
+        parser.error("--experiment and --playback-app require an external run kind")
     if args.playback_app and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*", args.playback_app):
         parser.error("--playback-app must be an Android package name")
     adb = ["adb", "-s", args.serial] if args.serial else ["adb"]
@@ -414,7 +453,11 @@ def main():
         log = (capture / LOG_NAME).open("xb", buffering=0)
     except (OSError, ValueError) as error:
         parser.error(str(error))
-    run = ExternalObservationRun() if external else DiagnosticRun()
+    run = {
+        "automated": DiagnosticRun,
+        "external-session": ExternalObservationRun,
+        "external-attachment": ExternalAttachmentRun,
+    }[args.kind]()
     device = {}
     before = after = {}
     commit = args.commit
