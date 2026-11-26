@@ -83,4 +83,4 @@ The run directory creation fails if the destination already exists. Keep the ori
 and bytes, and add the new date, route, run ID and completion status to the private evidence
 catalog or the shared research record as appropriate. The archive and its checksum file are
 independent of temporary directory cleanup. Follow
-the [raw evidence handling notes](../../research-evidence/phase-0/README.md#privacy-and-retention).
+the [raw evidence handling notes](../../research-evidence/phase-0/raw-diagnostic-archive.md#privacy-and-retention).

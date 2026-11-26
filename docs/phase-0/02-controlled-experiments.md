@@ -7,7 +7,7 @@ Logcat file and six native snapshots each. Bluetooth A2DP completed in 123.634 s
 speaker in 123.568 seconds. Both were recorded on 26 November 2026. At the sampled 100% step the
 AudioFlinger track row recorded 0 dB port volume for Bluetooth and −20 dB for the speaker.
 The two route captures therefore represent different operating
-levels. [Run and file index](../../research-evidence/phase-0/README.md)
+levels. [Run and file index](../../research-evidence/phase-0/raw-diagnostic-archive.md)
 
 The source was the app-owned, mono PCM16 static AudioTrack at 48 kHz. Its repeating 1,024-sample
 period contained tones at 46.875, 93.750, 187.500 and 937.500 Hz with peak amplitudes of 0.08, 0.09,
@@ -86,7 +86,7 @@ speaker. Global native RMS rose +4.097 and +4.067 dB respectively. The waveform-
 937.500 Hz changes were −0.065 and +4.332 dB. The speaker reference already failed the
 effect-disabled PCM control, so its apparent rise falls outside the verified frequency-response
 findings. The three intentional bass tones, especially 93.750 Hz, provide stronger spectral
-evidence. [Run log landmarks](../../research-evidence/phase-0/README.md#automated-runs)
+evidence. [Run log landmarks](../../research-evidence/phase-0/raw-diagnostic-archive.md#automated-runs)
 
 ## Device-verified Session 0 HAL stream power
 
@@ -108,4 +108,4 @@ can precede a fully settled history for that step. This metric is broadband digi
 tested route with the controlled tone. It gives no frequency-resolved downstream spectrum or
 acoustic output level. The difference between original and reversed values is not evidence that
 the insert order changed. [Native chain details](03-android-signal-path.md#native-ordering) ·
-[Archive landmarks](../../research-evidence/phase-0/README.md#automated-runs)
+[Archive landmarks](../../research-evidence/phase-0/raw-diagnostic-archive.md#automated-runs)

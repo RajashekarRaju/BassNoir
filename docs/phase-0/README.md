@@ -13,7 +13,7 @@ third-party playback using public Android APIs. The production designs remain in
 | [03 · Android signal path and measurement](03-android-signal-path.md)            | Effect chains, implementation UUIDs, public API limits, volume delegation, and a reproducible 8-bit checksum analysis. |
 | [04 · Production implications and open questions](04-production-implications.md) | Validated scope, architecture implications, and evidence still needed.                                                 |
 | [05 · Reproduce diagnostics](05-reproduce-diagnostics.md)                        | Device procedure, ADB commands, interpretation, and how to archive a new run.                                          |
-| [Raw evidence index](../../research-evidence/phase-0/README.md)                  | Source provenance, archive paths, privacy, and SHA-256 verification.                                                   |
+| [Raw evidence index](../../research-evidence/phase-0/raw-diagnostic-archive.md) | Source provenance, archive paths, privacy, and SHA-256 verification.                                                   |
 
 ## Evidence terms
 

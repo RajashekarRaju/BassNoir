@@ -45,7 +45,7 @@ the limiter was enabled with a configured −1 dB threshold, 10:1 ratio, 1 ms at
   and added Equalizer and DynamicsProcessing as independent engines. The archived Phase 0.3 Logcat
   excerpt supports Session 0 attachment, Depth readbacks and release. It contains no route
   annotation or downstream
-  capture. [Historical evidence](../../research-evidence/phase-0/README.md#historical-excerpt)
+  capture. [Historical evidence](../../research-evidence/phase-0/raw-diagnostic-archive.md#historical-excerpt)
 - **Phase 0.4** used one live spectrum with an averaged Dormant reference. A frozen reference
   compares different musical moments, so it was unsuitable for continuous before/after measurement.
 - **Phase 0.5** introduced concurrent individual-session and global-mix Visualizers, separate

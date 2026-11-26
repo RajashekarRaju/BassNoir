@@ -21,7 +21,7 @@ changed effect creation order while the native chain order remained the same. On
 effects are INSERT effects. An insert preference refers to position within an insert chain and is
 distinct from the POST_PROC connection type. The Visualizer descriptor’s offloadable flag does
 not demonstrate post-effect visibility on offloaded
-playback. [Dump index](../../research-evidence/phase-0/README.md#automated-runs) ·
+playback. [Dump index](../../research-evidence/phase-0/raw-diagnostic-archive.md#automated-runs) ·
 [Android AudioEffect connection modes](https://developer.android.com/reference/android/media/audiofx/AudioEffect)
 
 The AOSP legacy DynamicsProcessing descriptor matches the device UUID and flags. The AOSP AIDL
@@ -41,7 +41,7 @@ read back zero input and band gains, Pre-EQ disabled, and limiter disabled. The 
 through 50%, 100% and the second Awakened 0% step, and disappeared on return to Dormant. The
 Bluetooth individual tap stayed essentially flat, and its dump showed 0 dB port volume.
 The speaker dump recorded `G db` and `PortVol dB` at −20 with client L/R gain at 0 dB.
-[Run log and native dump landmarks](../../research-evidence/phase-0/README.md#automated-runs)
+[Run log and native dump landmarks](../../research-evidence/phase-0/raw-diagnostic-archive.md#automated-runs)
 
 **Source-verified mechanism.** AudioFlinger can pass track volume to an enabled effect-chain
 volume controller and use the returned gains in the upstream mixer. AOSP’s matching
