@@ -81,11 +81,24 @@ native dumps around the first non-empty public snapshot, if there is one. The ar
 one raw log, a private sidecar and checksums. An expected route used for the archive folder
 is distinct from the actual route of a specific player. [Private evidence catalog](../../research-evidence/phase-0/raw-diagnostic-archive.md)
 
+For sustained fixture playback on Android 17, keep the fixture visible in split screen.
+The Pixel 6a muted hidden fixture playback under Android's background audio rules even
+when the AudioTrack still existed. The timed launch remains useful for testing delivery
+while the lab is visible. [Android 17 background audio hardening](https://developer.android.com/about/versions/17/changes/bg-audio)
+
 For ordinary apps, use one known playback source at a time and test starting playback
 before and after registering the observer. Record the app/version only when known, and
 keep the verified receiver window visible. Avoid correlating an anonymous configuration
 with any package without an independent controlled check. An absent announcement in a
 single window is an observation about that window.
+
+Use separate runs for the initial active query, playback after registration, and
+lifecycle exit. In the visible playback window, exercise pause, resume, a next-item
+transition, and playback termination. Timestamp controls and use native playback
+snapshots to verify they took effect. Record an unsupported or unconfirmed control as an
+attempt. To verify lifecycle cleanup, keep the player going and move Bass Noir out of
+view. The collector archives `stopped_by_lifecycle` as the expected terminal state for
+that case. A new observation is needed after returning to Bass Noir.
 
 Run the Android tests with the fixture installed:
 

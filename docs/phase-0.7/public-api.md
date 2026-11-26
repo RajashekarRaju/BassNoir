@@ -75,3 +75,11 @@ Split-screen can keep the lab started while another app is visible. Delivery tim
 forwarding and effects of system applications require device observation.
 [Android broadcast behavior and lifecycle](https://developer.android.com/develop/background-work/background-tasks/broadcasts) ·
 [MusicFxHelper UID cleanup](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/core/java/com/android/server/audio/MusicFxHelper.java)
+
+On the Pixel 6a, Spotify's tested build sent cooperating implicit OPEN and CLOSE with
+a positive session ID. Android exposed no sender package or UID to the observer.
+AudioFlinger independently matched that ID to Spotify's active track, and native
+broadcast history independently identified Spotify as the original sender and MusicFX
+as a recipient of separate system deliveries. Those native checks were used for
+research. The public playback configuration remained anonymous and Bass Noir acquired
+no authorization through the announcement. [Physical-device results](observations.md#physical-device--google-pixel-6a)
