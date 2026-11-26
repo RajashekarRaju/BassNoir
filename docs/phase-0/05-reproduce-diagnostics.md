@@ -1,86 +1,100 @@
 # Reproduce the automated diagnostics
 
-## Prepare and collect
+## Prepare the device
 
-1. Install a debuggable build of the feasibility app on a physical Android device. Connect it
-   through authorized ADB. Run `adb devices`; if more than one device is connected, use the
-   collector’s `--serial` option. Run the commands below from the repository root.
-2. Pick one route in Android, either built-in speaker or Bluetooth A2DP earphones. Keep media
-   volume and route fixed for the run. Stop unrelated playback so it cannot enter the global
-   mix. Record the route, device model, Android API/build and build revision separately when
-   available. Use a fresh capture directory for every run.
-3. Open the feasibility screen in Dormant with the manual test tone stopped. Allow the Visualizer’s
-   audio permission in the debug screen. Start the host collector before pressing **Run all
-   diagnostics**. Keep the app in the foreground until the result appears. Route changes or leaving
-   the activity can cancel the run. Repeat with a fresh capture directory for the second route.
+1. Build and install the debuggable app you intend to verify, and use an authorized physical
+   device. Record the commit used to build the APK. From the repository root, use
+   `./gradlew :app:assembleDebug :app:assembleDebugAndroidTest` for the app and instrumentation APKs.
+2. Select the output route and stop unrelated playback. For the original Phase 0.6 Pixel
+   baseline, AudioPolicy recorded media volume **16/25** on built-in speaker and **10/25** on
+   Bluetooth A2DP. Use the same device and media settings when comparing against that baseline.
+   Confirm the actual track route in the resulting run. Keep route, media volume and foreground
+   activity stable until the run ends.
+3. Put the probe in Dormant with the manual tone stopped. If needed, grant the Visualizer's
+   audio permission through the app prompt, then stop the tone before starting the automated
+   run. Run instrumentation separately from a capture. Launching another activity while the
+   runner is active can cancel the run.
 
-```sh
-umask 077
-route=mobile-speaker  # Use bluetooth-earphones for the A2DP run.
-capture=$(mktemp -d "/tmp/bassnoir-$route.XXXXXX")
-printf '%s\n' "$capture"
-python3 scripts/collect-diagnostics.py "$capture"
-# With multiple devices:
-# python3 scripts/collect-diagnostics.py "$capture" --serial YOUR_ADB_SERIAL
-```
+## Collect and archive
 
-Allow about 2–3 minutes per run. The collector writes `bassnoir-diag.log` and asks for
-`media.audio_flinger` and `media.audio_policy` when the run reaches 100% Depth in ORIGINAL,
-REVERSED and INDIVIDUAL. Stop the collector with Ctrl-C after the run is terminal and the dumps
-have completed. Never pass an existing archive directory to the collector. The collector appends
-to its Logcat file if the directory is
-reused. [Collector source](../../scripts/collect-diagnostics.py)
-
-For Logcat-only capture or targeted native snapshots, the equivalent manual commands are:
+Use Python 3.9 or newer and ADB. The collector creates a private staging directory by default.
+You can pass an explicit path as the first positional argument. A capture directory may be new
+or empty. The collector rejects a non-empty directory and paths inside the private archive.
+Use one collector invocation and one app execution per run.
 
 ```sh
-adb logcat -v threadtime -T 1 -s BassNoirDiag:D
-adb shell dumpsys -t 4 media.audio_flinger
-adb shell dumpsys -t 4 media.audio_policy
+python3 scripts/collect-diagnostics.py \
+  --phase 0.6 --purpose "post-consolidation physical regression" \
+  --commit "$(git rev-parse HEAD)" --variant debug \
+  --apk app/build/outputs/apk/debug/app-debug.apk \
+  --expected-route mobile-speaker
 ```
 
-The app-owned tone uses generated PCM for the amplitude control. A change to Android’s media
-volume changes the capture path’s operating level and is a different experiment.
+Wait for **Ready**, then tap **Run all diagnostics**. The collector reads until the first
+observed run's terminal event, waits for snapshots, and archives the capture. Allow about
+2–3 minutes. For the Bluetooth run, invoke it again with `--expected-route bluetooth-earphones`.
+Routes can be tested in either order. For another ADB device, add `--serial DEVICE_SERIAL`.
+For additional routes, omit the expectation or give the actual archive route label.
+If you use a build from a different checkout, supply the build's commit rather than the
+collection checkout's HEAD. The optional APK checksum identifies the file supplied to the
+collector, so point it to the APK you installed.
 
-## Verify and interpret
+The file `bassnoir-diag.log` uses the existing `BassNoirDiag` events. The collector requests
+`media.audio_flinger` and `media.audio_policy` at the 100% Depth step of ORIGINAL, REVERSED,
+and INDIVIDUAL. It keeps the original filenames and output bytes. To intentionally stop a run,
+use the app's **Stop diagnostics** so the collector can record the terminal event. If the phone
+disconnects or you stop collection first, the collector archives the available data as incomplete.
+A capture without an app run ID receives a unique `capture-…` ID. The collector exits nonzero
+for an incomplete, failed, cancelled, or unexpected-route run, and whenever collector errors
+are recorded. [Collector source](../../scripts/collect-diagnostics.py)
 
-- Check the single run ID in `AUTO_RUN_START` and `AUTO_RUN_COMPLETE`, and verify
-  `status="completed" completed_steps=20 resources_released=true`. Review `STEP_END` and
-  experiment summaries. Preserve incomplete runs with their status so they can be investigated
-  separately.
-- Expect six snapshots and a Logcat file for a complete run with the collector. Check for empty
-  dumps or collector errors. Match active track, output I/O handle, session IDs, effect
-  names/UUIDs, order, and output device. Use the active route's `Hal stream dump` signal power
-  history and align it to the Logcat step times. Later snapshots can supply settled histories of
-  earlier steps.
-- Use `EFFECT_READBACK` for per-channel configuration validation and `CAPTURE_SAMPLE` for raw
-  capture metadata, CRC32, or native peak/RMS. Use `EXPERIMENT_RESULT` for scoped dB deltas.
-  Compare PCM_HALF with PCM_FULL, and each effect step with the first Dormant step of the same
-  experiment. Evaluate measurements within each
-  route. [Measurement definitions and results](02-controlled-experiments.md)
-- Use the [quantization replay](03-android-signal-path.md#8-bit-quantization-reproduction) to
-  verify the archived speaker capture independently of the UI.
+The collector prints the final location under
+`research-evidence/phase-0/runs/<route>/<device-log-date>/<run-id>/`.
+Check `run.json` for phase, purpose, build, device, route, media volume before and after, status,
+step counts, resource release and collector errors. A private hash of the ADB identity
+distinguishes same-model phones with different ADB identities. The same phone can appear under a
+different hash when its connection identity changes. A mismatch or failed metadata lookup is
+visible in the sidecar. Future development phases can be recorded in `--phase` without changing
+the established archive hierarchy.
 
-## Archive a new run
-
-Use the device log’s calendar date and full `run_id`. The following commands assume the same
-shell as the collector invocation, with `capture` and `route` still set. Replace the example
-date and UUID with the new run’s values.
+Verify checksums before removing an individual staging directory. Use the archive directory
+printed by the collector:
 
 ```sh
-date_of_run=YYYY-MM-DD
-run_id=RUN_UUID_FROM_LOG
-parent="$PWD/research-evidence/phase-0/runs/$route/$date_of_run"
-archive="$parent/$run_id"
-mkdir -p "$parent" &&
-  mkdir "$archive" &&
-  cp "$capture"/* "$archive/" &&
-  (cd "$capture" && shasum -a 256 *) > "$parent/$run_id.sha256" &&
-  (cd "$archive" && shasum -a 256 -c "$parent/$run_id.sha256")
+cd "/absolute/path/to/the/archived/run"
+shasum -a 256 -c SHA256SUMS
 ```
 
-The run directory creation fails if the destination already exists. Keep the original filenames
-and bytes, and add the new date, route, run ID and completion status to the private evidence
-catalog or the shared research record as appropriate. The archive and its checksum file are
-independent of temporary directory cleanup. Follow
-the [raw evidence handling notes](../../research-evidence/phase-0/raw-diagnostic-archive.md#privacy-and-retention).
+The initial historical files still use the shared archive-root checksum manifest. An archive
+collision leaves the existing run intact and the newer staging capture available for investigation.
+[Archive catalog and privacy notes](../../research-evidence/phase-0/raw-diagnostic-archive.md)
+
+## Review a post-consolidation run
+
+For each route, compare with its original [Phase 0.6 results](02-controlled-experiments.md)
+and [raw baseline](../../research-evidence/phase-0/raw-diagnostic-archive.md#automated-runs).
+
+| Check | How to evaluate |
+| --- | --- |
+| Run and evidence | Require 20 valid and completed steps, `resources_released=true`, the expected actual route, stable media settings, six usable native snapshots, and no collector errors. Check that PCM_FULL and PCM_HALF precede the three effect cases in the established Depth sequence. |
+| Native effect readback | Review `EFFECT_READBACK` for enabled/control status and matching per-channel settings at positive Depth. Check zero input gain, the neutral 0% state, and the existing gain and limiter settings. These describe configuration. |
+| PCM half-amplitude control | Expect native RMS and peak at both taps to fall by −6.02 dB, using ±0.2 dB as a same-device screening tolerance. Use generated PCM amplitude for this control. Speaker FFT and waveform metrics, especially 937.5 Hz, are sensitive to 8-bit quantization. |
+| Individual-session bass | Compare the same global tap against that experiment's initial Dormant window at 50% and 100%. Expect increasing bass levels and a return near baseline at 0% and Dormant. Use ±0.75 dB around the archived bass aggregate and 93.75 Hz deltas when conditions match, to allow capture and bin variation. Investigate differences larger than that before attributing them to the refactor. |
+| Effect ordering and HAL | Inspect the active route's AudioFlinger chain and matching audio policy. Compare effect UUIDs, placements and session type. Align the active HAL stream's 1,000 ms history with Logcat and use settled bins 1–5 seconds into each step. Later snapshots may hold the settled earlier steps. A roughly +4 dB broadband Session 0 change is the reference for this device, with a ±1 dB screening tolerance around the archived route/order result. |
+| Capture interpretation | Keep configured parameters, measured digital signal changes and acoustic output distinct. Use the same tap across steady test steps. The individual tap can change with volume delegation, and Session 0 Visualizer placement limits what it can observe. |
+
+These thresholds are regression screening bands for comparable same-device runs. Review
+build, route, port attenuation, signal levels, and unrelated playback if the conditions differ.
+The [quantization replay](03-android-signal-path.md#8-bit-quantization-reproduction) explains the
+speaker reference anomaly.
+
+## Run instrumentation independently
+
+```sh
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w com.developersbreach.bassnoir.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+With more than one connected device, use `adb -s DEVICE_SERIAL` for each command. Read the
+instrumentation summary for test counts and failures, even when the shell command exits zero.

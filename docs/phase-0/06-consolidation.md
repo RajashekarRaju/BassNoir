@@ -73,15 +73,47 @@ test-only coroutine library. The current test dependency matches the app’s res
 version. APK inspection confirmed the launcher and both audio permissions for both variants.
 
 Kotlin test and APK compilation cannot establish native AudioFlinger ordering, Android effect
-control or acoustic response. This checkpoint had no attached ADB device, so the physical-device
-suite, runtime instrumentation and visual preview rendering remain outstanding. Follow the
-[reproduction guide](05-reproduce-diagnostics.md) for same-device speaker and Bluetooth runs
-when hardware is available.
+control or acoustic response. No ADB device was attached at the consolidation commit. The
+subsequent physical verification is recorded below. The
+[reproduction guide](05-reproduce-diagnostics.md) explains how to repeat it.
+
+## Post-consolidation physical verification
+
+The consolidated debug build was installed on a Pixel 6a running Android 17 (API 37).
+Speaker and Bluetooth A2DP used their archived media indices of 16/25 and 10/25. Each run
+completed 20 valid steps, released its resources, and produced six usable native snapshots
+with zero collector errors. The schedule, both channels' configuration readbacks and
+AudioFlinger chain ordering matched the baseline. The PCM half-amplitude control passed at
+both taps on both routes.
+
+| Route | PCM native RMS / peak, post-consolidation | INDIVIDUAL global FFT bass at 50% / 100% | Session 0 downstream HAL power at 100%, original / reversed |
+| --- | --- | --- | --- |
+| Speaker | −6.02 / −6.04 dB | +2.27 / +4.24 dB, versus historical +2.20 / +4.32 dB | +4.0 / +4.3 dB, versus historical +4.3 / +4.0 dB |
+| Bluetooth A2DP | about −6.02 / −6.02 dB | +1.99 / +4.21 dB, versus historical +1.98 / +4.20 dB | about +4.1 / +4.3 dB, matching the historical values |
+
+The initial speaker REVERSED Dormant history had two transient high-power bins.
+The individual tap stayed near its baseline and the global tap briefly
+rose, consistent with an additional signal in the mix. The source of that signal remains
+unidentified. The HAL comparison uses the clean final Dormant step at the same media level;
+its −40.2 dB level agrees with the unaffected initial bins. The result is digital broadband
+power. [Historical comparison and limitations](02-controlled-experiments.md)
+
+The hardware instrumentation suite ran four tests. The app package check and both framework
+DynamicsProcessing configuration tests passed. The Compose launcher test failed during
+Espresso initialization with a missing `InputManager.getInstance` method on this OS.
+The device UI was independently inspected over ADB and showed the launcher probe and
+its automation controls. Instrumentation is still a partial pass on this OS.
+Visual preview rendering remains unverified. The 37 JVM tests and six host collector tests
+passed. The two new private run manifests and the original 15-file manifest all verified.
 
 ## Evidence handling
 
-The original Python collector is preserved. A fake-ADB smoke check exercises device selection,
-Logcat arguments, the deduplicated 100% trigger, both dump services and output filenames.
+The Python collector retains its Logcat arguments, 100% dump trigger, both native services and
+raw filenames. It now isolates and archives each execution with verifiable checksums and a private
+metadata sidecar. Test the host workflow with
+`python3 -B -m unittest discover -s scripts -p 'test_collect_diagnostics.py'`.
+The fake-ADB suite covers device selection, either route order, repeated runs, duplicate protection,
+partial and cancelled captures, and raw-byte preservation.
 The raw evidence catalog and checksum manifest are retained. The 14 historical source captures
 under `bassnoir-run/` were already tracked in Git. The 15-file private archive under
 `research-evidence/phase-0/runs/` remains ignored. Review repository access before sharing any

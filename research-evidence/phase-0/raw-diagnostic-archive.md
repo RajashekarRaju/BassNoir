@@ -27,6 +27,29 @@ steps and successful resource release.
 | Native app-owned chain in INDIVIDUAL AudioFlinger dump                                       | 173 onward                                           | 174 onward                                           |
 | Settled Session 0 effect power in the active HAL history of the INDIVIDUAL AudioFlinger dump | 89–95, correlate to ORIGINAL and REVERSED step times | 90–96, correlate to ORIGINAL and REVERSED step times |
 
+## New captures
+
+Use one invocation of the [collector](../../scripts/collect-diagnostics.py) per run. The
+collector creates a fresh private staging directory by default and rejects an explicitly
+selected directory containing files. It copies the original bytes to a new directory under
+the same route, device-log date, and run ID hierarchy. On an archive collision, the existing
+archive and newer staging data are both available for inspection. Runs with no app start
+marker use a collector-generated `capture-…` ID.
+
+Each new archive has a private `run.json` with execution status, phase, purpose, build,
+device context, media volume before and after, observed track routes, step counts, resource
+release, collector errors, and file checksums. A device identity hash helps distinguish
+same-model devices. The terminal event distinguishes unsuccessful and cancelled executions
+from a completed run whose snapshot collection had errors. A missing terminal event is
+recorded as incomplete. The run directory's `SHA256SUMS` covers its raw files and metadata.
+The archive-root manifest continues to cover the original 15 files.
+
+Use the [collection and review guide](../../docs/phase-0/05-reproduce-diagnostics.md) to
+verify each run before removing its temporary copy. Keep device-level run metadata in the
+private archive and record reviewed conclusions in the research docs. The verified
+post-consolidation speaker and Bluetooth runs are described in the
+[consolidation record](../../docs/phase-0/06-consolidation.md#post-consolidation-physical-verification).
+
 ## Historical excerpt
 
 The previously
@@ -53,7 +76,7 @@ the originals and verified against the archive. From the repository root:
 
 Keep each future run in a new directory. Add a checksum manifest for that run and verify the copy
 before clearing its capture
-directory. [Archiving instructions](../../docs/phase-0/05-reproduce-diagnostics.md#archive-a-new-run)
+directory. [Archiving instructions](../../docs/phase-0/05-reproduce-diagnostics.md#collect-and-archive)
 
 ## Privacy and retention
 

@@ -1,11 +1,29 @@
 #!/usr/bin/env python3
-"""Collect Bass Noir Logcat and optional AudioFlinger snapshots over ADB."""
+"""Capture one Bass Noir diagnostic execution and archive its verified raw files."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
+import tempfile
+from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+
+ROOT = Path(__file__).resolve().parents[1]
+ARCHIVE = ROOT / "research-evidence/phase-0/runs"
+LOG_NAME = "bassnoir-diag.log"
+SERVICES = ("media.audio_flinger", "media.audio_policy")
+DUMP_EXPERIMENTS = {"ORIGINAL", "REVERSED", "INDIVIDUAL"}
+TERMINAL_EVENTS = {"AUTO_RUN_COMPLETE", "AUTO_RUN_CANCELLED", "AUTO_RUN_ERROR"}
+FIELDS = re.compile(r'(?:^|\s)(\w+)=("[^"]*"|\S+)')
+VOLUME_FIELDS = {"Muted", "Min", "Max", "streamVolume", "Current", "Devices"}
 
 
 def safe_component(text):
@@ -13,69 +31,338 @@ def safe_component(text):
 
 
 def marker_fields(line):
-    if "BassNoirDiag" not in line:
+    if "BassNoirDiag:" not in line:
         return {}
-    return dict(re.findall(r"(?:^|\s)(event|run_id|experiment_id|step_id|route|depth|awakened)=([^\s]+)", line))
+    message = line.split("BassNoirDiag:", 1)[1]
+    return {key: value.strip('"') for key, value in FIELDS.findall(message)}
+
+
+def archive_route(route):
+    if route is None:
+        return "unknown-route"
+    kind = route.split(":")[1]
+    return {"speaker": "mobile-speaker", "bluetooth_a2dp": "bluetooth-earphones"}.get(
+        kind, safe_component(kind)
+    )
+
+
+class DiagnosticRun:
+    def __init__(self):
+        self.start = {}
+        self.terminal = {}
+        self.routes = []
+        self.steps = {}
+        self.capture_id = f"capture-{uuid4()}"
+
+    @property
+    def run_id(self):
+        return self.start.get("run_id")
+
+    @property
+    def route(self):
+        return self.routes[0] if self.routes else None
+
+    def observe(self, marker):
+        event = marker.get("event")
+        if not self.run_id and event == "AUTO_RUN_START":
+            candidate = marker.get("run_id", "")
+            try:
+                if str(UUID(candidate)) != candidate:
+                    return False
+            except ValueError:
+                return False
+            self.start = marker
+        if not self.run_id or marker.get("run_id") != self.run_id:
+            return False
+        for field in ("route", "observed_route"):
+            route = marker.get(field, "")
+            if route.startswith("track:") and route not in self.routes:
+                self.routes.append(route)
+        if event == "STEP_END":
+            self.steps[(marker.get("experiment_id"), marker.get("step_id"))] = marker.get("status")
+        if event in TERMINAL_EVENTS and marker.get("terminal") == "true":
+            self.terminal = marker
+        return True
+
+    def summary(self, device):
+        try:
+            zone = ZoneInfo(device["timezone"])
+        except (KeyError, ValueError, ZoneInfoNotFoundError):
+            zone = device.get("offset")
+        try:
+            started_at = datetime.fromtimestamp(int(self.start["ts_ms"]) / 1000, zone or timezone.utc)
+        except (KeyError, ValueError, OSError, OverflowError):
+            started_at = None
+        local_date = (
+            started_at.date().isoformat() if started_at and zone else device.get("date") or "unknown-date"
+        )
+        valid_steps = sum(status == "valid" for status in self.steps.values())
+        count = self.terminal.get("completed_steps", "")
+        released = self.terminal.get("resources_released")
+        return {
+            "run_id": self.run_id,
+            "archive_id": self.run_id or self.capture_id,
+            "device_log_date": local_date,
+            "started_at": started_at.isoformat() if started_at else None,
+            "actual_output_route": self.route,
+            "observed_output_routes": self.routes,
+            "completion_status": self.terminal.get("status") or (
+                "incomplete" if self.run_id else "not_started"
+            ),
+            "terminal_event": self.terminal.get("event"),
+            "step_end_count": len(self.steps),
+            "valid_steps": valid_steps,
+            "completed_steps": int(count) if count.isdecimal() else valid_steps,
+            "completed_steps_source": "terminal_marker" if count.isdecimal() else "valid_step_end_markers",
+            "resources_released": released == "true" if released in ("true", "false") else None,
+        }
+
+
+def reserve_capture(path):
+    if path is None:
+        return Path(tempfile.mkdtemp(prefix="bassnoir-"))
+    path = path.expanduser().absolute()
+    if path.is_symlink() or path.resolve().is_relative_to(ARCHIVE.resolve()):
+        raise ValueError("Use a separate capture directory outside the raw archive.")
+    path.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if any(path.iterdir()):
+        raise ValueError("Capture directory is non-empty. Choose a fresh directory for each run.")
+    path.chmod(0o700)
+    return path
+
+
+def command_text(command, label, errors):
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=10)
+        if result.returncode:
+            errors.append({"operation": label, "exit_code": result.returncode, "stderr": result.stderr.strip()})
+            return ""
+        return result.stdout.strip()
+    except (OSError, subprocess.TimeoutExpired) as error:
+        errors.append({"operation": label, "message": str(error)})
+        return ""
+
+
+def device_context(adb, errors):
+    properties = command_text([*adb, "shell", "getprop"], "getprop", errors)
+    props = dict(re.findall(r"^\[([^]]+)\]: \[(.*)\]$", properties, re.M))
+    serial = command_text([*adb, "get-serialno"], "get-serialno", errors)
+    device_date = command_text([*adb, "shell", "date '+%Y-%m-%d %z'"], "device_date", errors)
+    try:
+        local_clock = datetime.strptime(device_date, "%Y-%m-%d %z")
+    except ValueError:
+        local_clock = None
+    return {
+        "id_hash": sha256(serial.encode()).hexdigest()[:16] if serial else None,
+        "manufacturer": props.get("ro.product.manufacturer"),
+        "model": props.get("ro.product.model"),
+        "android_release": props.get("ro.build.version.release"),
+        "api_level": props.get("ro.build.version.sdk"),
+        "build_id": props.get("ro.build.id"),
+        "build_fingerprint": props.get("ro.build.fingerprint"),
+        "timezone": props.get("persist.sys.timezone", ""),
+        "date": local_clock.date().isoformat() if local_clock else None,
+        "offset": local_clock.tzinfo if local_clock else None,
+    }
+
+
+def media_volume(adb, label, errors):
+    body = command_text([*adb, "shell", "dumpsys", "-t", "4", "audio"], label, errors)
+    stream = re.search(r"(?m)^\s*- STREAM_MUSIC:\n((?:[ \t]+[^\n]*\n?)+)", body)
+    fields = {}
+    if stream:
+        for line in stream[1].splitlines():
+            key, separator, value = line.strip().partition(":")
+            if separator and key in VOLUME_FIELDS:
+                fields[key] = value.strip()
+    if not fields:
+        errors.append({"operation": label, "message": "STREAM_MUSIC volume fields unavailable"})
+    return fields
 
 
 def dump_service(adb, service, destination):
-    try:
-        with destination.open("w", encoding="utf-8") as output:
+    with destination.open("xb") as output:
+        try:
             result = subprocess.run(
-                [*adb, "shell", "dumpsys", "-t", "4", service],
-                stdout=output,
-                stderr=subprocess.STDOUT,
-                timeout=5,
-                check=False,
+                [*adb, "shell", "dumpsys", "-t", "4", service], stdout=output,
+                stderr=subprocess.PIPE, timeout=7
             )
-            if result.returncode:
-                output.write(f"\nCollector: ADB returned {result.returncode}\n")
-    except (OSError, subprocess.TimeoutExpired) as error:
-        with destination.open("a", encoding="utf-8") as output:
-            output.write(f"\nCollector: {error}\n")
+        except (OSError, subprocess.TimeoutExpired) as error:
+            return {"operation": service, "file": destination.name, "message": str(error)}
+    with destination.open("rb") as output:
+        first_lines = output.read(1024)
+    if result.returncode or result.stderr or not first_lines.strip() or first_lines.startswith(
+        (b"DUMP TIMEOUT", b"Can't find service")
+    ):
+        return {
+            "operation": service, "file": destination.name, "exit_code": result.returncode,
+            "stderr": result.stderr.decode(errors="replace").strip(),
+            "message": "Check whether this snapshot contains a usable dump."
+        }
+    return None
+
+
+def collect(adb, capture, log, run, errors):
+    seen = set()
+    pending = []
+    command = [*adb, "logcat", "-v", "threadtime", "-T", "1", "-s", "BassNoirDiag:D"]
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        try:
+            with tempfile.TemporaryFile() as stderr, subprocess.Popen(
+                command, stdout=subprocess.PIPE, stderr=stderr
+            ) as process:
+                print(f"Ready. Start one automated run. Capture: {capture}", flush=True)
+                try:
+                    for raw_line in process.stdout:
+                        log.write(raw_line)
+                        marker = marker_fields(raw_line.decode(errors="replace"))
+                        if not run.observe(marker):
+                            continue
+                        if run.terminal:
+                            break
+                        if (marker.get("event"), marker.get("depth"), marker.get("awakened")) != (
+                            "STEP_START", "100", "true"
+                        ) or marker.get("experiment_id") not in DUMP_EXPERIMENTS:
+                            continue
+                        fields = [marker.get(key) for key in ("run_id", "route", "experiment_id", "step_id")]
+                        if not all(fields):
+                            continue
+                        prefix = "_".join(safe_component(value) for value in fields)
+                        if prefix in seen:
+                            continue
+                        seen.add(prefix)
+                        print(f"Collecting dumps for {marker['experiment_id']}, step {marker['step_id']}", flush=True)
+                        pending.extend(
+                            executor.submit(dump_service, adb, service, capture / f"{prefix}_{service}.txt")
+                            for service in SERVICES
+                        )
+                    if not run.terminal:
+                        return_code = process.wait(timeout=5)
+                        stderr.seek(0)
+                        errors.append({
+                            "operation": "logcat", "message": "Stream ended before the terminal marker.",
+                            "exit_code": return_code, "stderr": stderr.read().decode(errors="replace").strip(),
+                        })
+                finally:
+                    if process.poll() is None:
+                        process.terminate()
+                        try:
+                            process.wait(timeout=5)
+                        except subprocess.TimeoutExpired:
+                            process.kill()
+        except KeyboardInterrupt:
+            errors.append({"operation": "logcat", "message": "Collector interrupted by operator."})
+        except (OSError, subprocess.TimeoutExpired) as error:
+            errors.append({"operation": "logcat", "message": str(error)})
+    for snapshot in pending:
+        try:
+            error = snapshot.result()
+        except OSError as failure:
+            error = {"operation": "snapshot_write", "message": str(failure)}
+        if error:
+            errors.append(error)
+
+
+def digest(path):
+    result = sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            result.update(chunk)
+    return result.hexdigest()
+
+
+def archive_run(capture, metadata, archive_root=ARCHIVE):
+    route = archive_route(metadata["actual_output_route"])
+    date = metadata["device_log_date"]
+    destination = archive_root / route / date / metadata["archive_id"]
+    destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    destination.mkdir(mode=0o700)
+    sums = {}
+    for source in sorted(capture.iterdir()):
+        if source.is_symlink() or not source.is_file():
+            raise ValueError(f"Unexpected entry in capture: {source.name}")
+        copied = destination / source.name
+        with source.open("rb") as original, copied.open("xb") as output:
+            shutil.copyfileobj(original, output)
+        sums[source.name] = digest(source)
+        if digest(copied) != sums[source.name]:
+            raise OSError(f"Checksum mismatch for {source.name}")
+    with (destination / "run.json").open("x", encoding="utf-8") as manifest:
+        json.dump({**metadata, "sha256": sums}, manifest, indent=2)
+        manifest.write("\n")
+    sums["run.json"] = digest(destination / "run.json")
+    with (destination / "SHA256SUMS").open("x", encoding="utf-8") as manifest:
+        for name, checksum in sorted(sums.items()):
+            manifest.write(f"{checksum}  {name}\n")
+    return destination
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output_dir", type=Path)
+    parser.add_argument("output_dir", type=Path, nargs="?", help="new or empty staging directory")
     parser.add_argument("--serial", help="ADB device serial")
+    parser.add_argument("--phase", default="0.6", help="development phase")
+    parser.add_argument("--purpose", default="automated diagnostics")
+    parser.add_argument("--commit", help="commit used to build the installed APK (defaults to current HEAD)")
+    parser.add_argument("--variant", default="debug", help="variant of the installed APK")
+    parser.add_argument("--apk", type=Path, help="installed APK file for a reproducible SHA-256")
+    parser.add_argument("--expected-route", help="expected archive route, e.g. mobile-speaker")
     args = parser.parse_args()
-    args.output_dir.mkdir(parents=True, exist_ok=True)
     adb = ["adb", "-s", args.serial] if args.serial else ["adb"]
-    captured = set()
-    command = [*adb, "logcat", "-v", "threadtime", "-T", "1", "-s", "BassNoirDiag:D"]
-
+    errors = []
+    os.umask(0o077)
     try:
-        with ThreadPoolExecutor(max_workers=2) as executor:
-            with (args.output_dir / "bassnoir-diag.log").open("a", encoding="utf-8", buffering=1) as log:
-                with subprocess.Popen(command, stdout=subprocess.PIPE, text=True, errors="replace") as adb_log:
-                    try:
-                        for line in adb_log.stdout:
-                            log.write(line)
-                            marker = marker_fields(line)
-                            if (marker.get("event"), marker.get("depth"), marker.get("awakened")) != (
-                                "STEP_START", "100", "true"
-                            ):
-                                continue
-                            fields = [marker.get(key) for key in ("run_id", "route", "experiment_id", "step_id")]
-                            if not all(fields):
-                                continue
-                            prefix = "_".join(safe_component(value) for value in fields)
-                            if prefix in captured:
-                                continue
-                            captured.add(prefix)
-                            print(f"Collecting dumps for {prefix}", flush=True)
-                            for service in ("media.audio_flinger", "media.audio_policy"):
-                                destination = args.output_dir / f"{prefix}_{service}.txt"
-                                executor.submit(dump_service, adb, service, destination)
-                    finally:
-                        if adb_log.poll() is None:
-                            adb_log.terminate()
+        apk_hash = digest(args.apk) if args.apk else None
+        capture = reserve_capture(args.output_dir)
+        log = (capture / LOG_NAME).open("xb", buffering=0)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    run = DiagnosticRun()
+    device = {}
+    before = after = {}
+    commit = args.commit
+    try:
+        with log:
+            commit = commit or command_text(["git", "-C", str(ROOT), "rev-parse", "HEAD"], "git_commit", errors)
+            device = device_context(adb, errors)
+            before = media_volume(adb, "media_volume_before", errors)
+            collect(adb, capture, log, run, errors)
+            after = media_volume(adb, "media_volume_after", errors)
     except KeyboardInterrupt:
-        return 0
-    except OSError as error:
-        parser.exit(1, f"{error}\n")
-    return adb_log.returncode or 0
+        errors.append({"operation": "collector", "message": "Interrupted during metadata collection."})
+    metadata = {
+        **run.summary(device),
+        "phase": args.phase,
+        "purpose": args.purpose,
+        "git_commit": commit or None,
+        "build_variant": args.variant,
+        "apk_sha256": apk_hash,
+        "device": {key: value for key, value in device.items() if key != "offset"},
+        "expected_output_route": args.expected_route,
+        "route_expectation_met": (
+            archive_route(run.route) == args.expected_route if args.expected_route and run.route else None
+        ),
+        "media_volume_before": before,
+        "media_volume_after": after,
+        "collector_errors": errors,
+    }
+    try:
+        destination = archive_run(capture, metadata)
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"Archive failed. Raw staging files remain in {capture}. {error}\n")
+    print(f"Archived {metadata['completion_status']} run: {destination}", flush=True)
+    print(f"Valid steps: {metadata['valid_steps']}. Collector errors: {len(errors)}.", flush=True)
+    if args.expected_route and metadata["route_expectation_met"] is not True:
+        print(f"Expected route {args.expected_route}, observed {archive_route(run.route)}.", flush=True)
+    complete = (
+        metadata["completion_status"] == "completed"
+        and metadata["completed_steps"] > 0
+        and metadata["valid_steps"] == metadata["completed_steps"]
+        and metadata["resources_released"] is True
+        and (not args.expected_route or metadata["route_expectation_met"] is True)
+        and not errors
+    )
+    return 0 if complete else 1
 
 
 if __name__ == "__main__":
