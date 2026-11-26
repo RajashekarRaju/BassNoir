@@ -5,7 +5,7 @@ and release cleanly. App-owned playback provides a known session and test signal
 raises separate questions about lawful session discovery, eligibility, ownership and lifetime.
 Session 0 explores the device’s output-mix insert path. The probes keep these targets explicit
 and avoid silent fallback. [Original Android feasibility gate](../04-android.md) ·
-[Controller](../../app/src/main/java/com/developersbreach/bassnoir/feasibility/AudioProbeController.kt)
+[Controller](../../app/src/main/java/com/developersbreach/bassnoir/feasibility/probe/AudioProbeController.kt)
 
 | Engine             | Approach                                                                                                                                                                                                                   | Evidence and evaluation                                                                                                                                                                                                                                                                                                                                                      |
 |--------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -36,8 +36,8 @@ The measured change at any specific frequency depends on the actual filter respo
 At 0% Depth the Pre-EQ and limiter were disabled in the validated configuration. At positive Depth
 the limiter was enabled with a configured −1 dB threshold, 10:1 ratio, 1 ms attack, 80 ms release,
 0 dB post gain and link group 0. These values describe settings. Limiter action was not measured.
-[Probe profile](../../app/src/main/java/com/developersbreach/bassnoir/feasibility/DynamicsProbeProfile.kt) ·
-[Readback and lifecycle](../../app/src/main/java/com/developersbreach/bassnoir/feasibility/DynamicsProcessingProbe.kt)
+[Probe profile](../../app/src/main/java/com/developersbreach/bassnoir/audio/engine/DynamicsProbeProfile.kt) ·
+[Readback and lifecycle](../../app/src/main/java/com/developersbreach/bassnoir/audio/engine/DynamicsProcessingProbe.kt)
 
 ## Progression
 

@@ -15,6 +15,11 @@ third-party playback using public Android APIs. The production designs remain in
 | [05 · Reproduce diagnostics](05-reproduce-diagnostics.md)                        | Device procedure, ADB commands, interpretation, and how to archive a new run.                                          |
 | [Raw evidence index](../../research-evidence/phase-0/raw-diagnostic-archive.md) | Source provenance, archive paths, privacy, and SHA-256 verification.                                                   |
 
+## Implementation checkpoint
+
+[06 · Consolidation and verification](06-consolidation.md) maps the packages and records which
+regression checks exercise the host, Android framework and physical-device paths.
+
 ## Evidence terms
 
 - **Device-verified** means a preserved log or native dump confirms the observation on a tested

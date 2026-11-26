@@ -30,7 +30,7 @@
   feasibility until its production scope, reliability and policy are resolved. The constructor
   can configure DynamicsProcessing before the app can read the shared engine, so the probe’s
   post-attachment snapshot does not establish full restoration of a pre-existing shared effect.
-  [Current probe attachment](../../app/src/main/java/com/developersbreach/bassnoir/feasibility/AndroidAudioProbe.kt)
+  [Current probe attachment](../../app/src/main/java/com/developersbreach/bassnoir/feasibility/probe/AndroidAudioProbe.kt)
 - Keep capture separate from processing. A known downstream tap compared against its own
   controlled baseline can verify a test. Direct subtraction of the two Visualizer traces would
   also measure volume placement and mix differences. Preserve the distinction between configured

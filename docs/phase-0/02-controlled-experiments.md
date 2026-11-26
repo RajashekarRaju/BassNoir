@@ -16,9 +16,9 @@ reference. Both Visualizers reported 1,024-sample captures at 48 kHz in AS_PLAYE
 The 20–250 Hz metric covers bins at 46.875, 93.750, 140.625, 187.500 and 234.375 Hz. Three of
 these bins have intentionally generated bass tones. The graph uses separate temporal smoothing;
 reported comparisons use valid measurement windows and average power before converting to dB.
-[Tone generator](../../app/src/main/java/com/developersbreach/bassnoir/feasibility/AndroidAudioProbe.kt) ·
-[FFT and bin mapping](../../app/src/main/java/com/developersbreach/bassnoir/feasibility/ProbeSpectrum.kt) ·
-[Measurement window](../../app/src/main/java/com/developersbreach/bassnoir/feasibility/BassMeasurementWindow.kt)
+[Tone generator](../../app/src/main/java/com/developersbreach/bassnoir/feasibility/probe/ProbeTestTone.kt) ·
+[FFT and bin mapping](../../app/src/main/java/com/developersbreach/bassnoir/feasibility/visualization/ProbeSpectrum.kt) ·
+[Measurement window](../../app/src/main/java/com/developersbreach/bassnoir/feasibility/diagnostics/BassMeasurementWindow.kt)
 
 | Experiment | Control and treatment                                                                                                                                                            |
 |------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -34,8 +34,8 @@ the current measurement revision, and the effect’s attachment, enabled state a
 applicable. Readback at nonzero Depth logs both channels against requested input gain, Pre-EQ,
 bands and limiter settings. Readback validates configuration, while the audio measurements test
 the
-response. [Runner](../../app/src/main/java/com/developersbreach/bassnoir/feasibility/AutomatedDiagnostics.kt) ·
-[Effect validation](../../app/src/main/java/com/developersbreach/bassnoir/feasibility/DynamicsProcessingProbe.kt)
+response. [Runner](../../app/src/main/java/com/developersbreach/bassnoir/feasibility/diagnostics/AutomatedDiagnostics.kt) ·
+[Effect validation](../../app/src/main/java/com/developersbreach/bassnoir/audio/engine/DynamicsProcessingProbe.kt)
 
 ## Device-verified PCM control
 

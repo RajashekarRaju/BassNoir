@@ -72,8 +72,8 @@ explanation for the measured device, not a contract for other devices.
   sample timestamps to prove exact alignment between the two captures. The three-second rolling
   values use linear power. Smoothing and averaging improve readability and cannot restore lost
   resolution. The display labels the two sources by session
-  scope. [Spectrum monitor](../../app/src/main/java/com/developersbreach/bassnoir/feasibility/AudioSpectrumMonitor.kt) ·
-  [Measurement window](../../app/src/main/java/com/developersbreach/bassnoir/feasibility/BassMeasurementWindow.kt)
+  scope. [Spectrum monitor](../../app/src/main/java/com/developersbreach/bassnoir/feasibility/visualization/AudioSpectrumMonitor.kt) ·
+  [Measurement window](../../app/src/main/java/com/developersbreach/bassnoir/feasibility/diagnostics/BassMeasurementWindow.kt)
 - In AOSP the native FFT runs on the same 8-bit waveform capture path and stores the resulting
   components as signed bytes. A separately requested waveform frame can start at a different
   phase. Native peak/RMS is computed from effect input samples before waveform quantization
