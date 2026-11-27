@@ -293,3 +293,12 @@ measured downstream ratio does not establish detector input. Three-profile stead
 may still use calibrated native/FFT instruments if higher-resolution capture is upstream. Preserve
 three independent repeats and existing tolerances before selecting a candidate. No transient,
 stereo-linking, true-peak or clipping-free claim follows from aggregate meters.
+
+
+## Measurement-capability continuation
+
+[Measurement capability and quiet physical validation](measurement-capability.md) records the
+authorized speaker repeat, applied-level gate, fixture-only capture placement, quiet gain-placement
+calibration and finite three-profile research. Earlier pending/incomplete checkpoints above remain
+historical records and are superseded only by explicit later verified results. Production approval
+and the atomic shared-effect isolation gate remain closed.

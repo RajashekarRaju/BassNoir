@@ -10,10 +10,11 @@ Phase 0.7.2 is closed as a successful attachment feasibility experiment, with pr
 approval withheld. Preserve baseline `8e9c367`, the +3.70 dB speaker / +4.43 dB A2DP fixture
 results and the unchanged DynamicsProbeProfile as historical evidence.
 
-This follow-up completes archived-data reproduction, bounded source analysis and experimental
-tooling. **Physical Phase 0.7.2.1 stress/limiter validation remains incomplete:** no physical
-ADB device was connected during this work. Emulator integration tests are not Pixel DSP,
-Bluetooth, acoustic or listening evidence. No experimental profile is recommended for production.
+The initial host checkpoint completed archived-data reproduction, bounded source analysis and
+experimental tooling without a physical device. Subsequent Pixel measurements and the current
+validation status are recorded in [physical validation](physical-headroom-validation.md). Emulator
+integration tests remain distinct from physical measurements. Limiter/transient validation and
+production approval remain incomplete. No experimental profile is recommended for production.
 The review gate remains closed. No boosted Spotify run, adaptive loop, notifications, production
 service or Phase 0.7.3 implementation is authorized by these findings.
 
@@ -137,15 +138,19 @@ at most half a PCM16 code. PCM bound is not an intersample true-peak bound.
 | --- | --- | ---: | --- |
 | BASS_50 / MID_1000 | 50:1 / 1000:1 | 0.20 | Sustained |
 | MULTITONE | 50:.4, 125:.3, 1000:.3 | 0.80 | Sustained |
-| NEAR_FULL_MID / LOW_BASS_HIGH_PEAK | 1000:1 / 25:1 | 0.98 | Sustained |
+| NEAR_FULL_MID | 1000:1 | 0.98 | High peak, low bass content |
+| SUB_BASS_25_HIGH_PEAK / LOW_BASS_HIGH_PEAK | 25:1 / 80:1 | 0.98 | Both bass controls |
+| QUIET_UNEQUAL_STEREO | Left 50:1; right 1000:.1 | .20 left / .020 right | Quiet channel-fidelity control |
+| QUIET_BASS_MID | 50:.5, 1000:.5 | .20 | Quiet overall-level control |
 | BASS_HEADROOM / BASS_NEAR_FULL | 50:.6, 100:.4 | 0.20 / 0.98 | Same bass distribution, different headroom |
 | TRANSIENT_BURST | 50:.6, 1000:.4 | 0.98 | 480-frame Hann bursts every 12000 frames |
 | SUSTAINED_BASS | 50:1 | 0.80 | Sustained |
 | UNEQUAL_STEREO | Left 50:1; right 1000:.1 | 0.98 left / .098 right | ~20 dB channel RMS difference |
 
-Bounds need not be attained by a multitone. Every stress playback is limited to ten seconds
-and starts at 0.05 track gain (−26.02 dB), recorded separately from PCM amplitude. Stop and
-restart to choose a signal. Keep route volume conservative and verify actual delegated volume;
+Bounds need not be attained by a multitone. The default stress window is ten seconds; the
+explicit DEPTH_SEQUENCE window has a fixed 90-second deadline. Track gain is restricted to .025
+or .05 (−32.04 / −26.02 dB), recorded separately from PCM amplitude. Stop and restart to select
+a signal or amplitude. See the reviewed physical protocol for the run budget and applied-level gate. Keep route volume conservative and verify actual delegated volume;
 this initial safety level may prevent downstream limiter activation. Do not interpret a low-volume
 no-overrun result as validation at unity gain. Track-gain escalation and a matched limiter-off
 comparison are not exposed in this first tool revision: they require a bounded controlled plan
@@ -185,8 +190,9 @@ For the cooperating fixture only, public AudioPlaybackCapture with AudioRecord c
 higher-resolution PCM, subject to MediaProjection consent, RECORD_AUDIO, matching UID/usage,
 same-user capture policy and supported format. Its tap position, channel fidelity and processing
 visibility must first be proven. See [Android playback capture](https://developer.android.com/media/platform/av-capture).
-No capture path was implemented, no new permission requested, and no protected Spotify audio
-was intercepted. True peaks require oversampled reconstruction; perceived loudness needs an
+The initial host checkpoint implemented no capture path. The subsequent debug-only, fixture-filtered
+public capture investigation and its verified placement limitations are recorded in
+[measurement capability](measurement-capability.md). No protected Spotify audio was intercepted. True peaks require oversampled reconstruction; perceived loudness needs an
 appropriate loudness analysis; acoustic distortion requires calibrated downstream measurements.
 
 ## Predeclared physical protocol and acceptance criteria
@@ -218,9 +224,10 @@ safety and whether framework volume moves downstream of the limiter.
 7. Repeat on speaker and A2DP; verify playback continuity and target-chain removal after release.
    If shared reference processing changes, rerun all original Phase 0.6 cases on physical routes.
 
-No new physical stress, limiter-on/off, transition smoothness or listening result is available.
-The original reference DSP path has not changed; its physical Phase 0.6 suite was not rerun here.
-Changed meter scheduling still needs physical regression against those archived runs.
+The initial host checkpoint supplied no physical validation. Subsequent reference regressions,
+quiet-signal measurements and remaining limiter/transition limitations are recorded in
+[physical validation](physical-headroom-validation.md) and [measurement capability](measurement-capability.md).
+The original reference DSP profile remains unchanged.
 
 ## Adaptive bass hypothesis
 

@@ -125,3 +125,12 @@ Physical stress validation remains incomplete. Review the platform blocker befor
 attachment work. Phase 0.7.2.2 and Phase 0.7.3 require explicit research review and approval.
 
 [Physical continuation and review corrections](physical-headroom-validation.md)
+
+
+## Measurement-capability continuation
+
+[Measurement capability and quiet physical validation](measurement-capability.md) records the
+authorized speaker repeat, applied-level gate, fixture-only capture placement, quiet gain-placement
+calibration and finite three-profile research. Earlier pending/incomplete checkpoints above remain
+historical records and are superseded only by explicit later verified results. Production approval
+and the atomic shared-effect isolation gate remain closed.

@@ -98,3 +98,12 @@ persistent attachment, Phase 0.7.3 or production service follows automatically.
 
 [Review corrections and connected-Pixel no-playback verification](physical-headroom-validation.md)
 record commit `4225273`, revised safeguards, verified installed APKs and the pending acoustic gate.
+
+
+## Measurement-capability continuation
+
+[Measurement capability and quiet physical validation](measurement-capability.md) records the
+authorized speaker repeat, applied-level gate, fixture-only capture placement, quiet gain-placement
+calibration and finite three-profile research. Earlier pending/incomplete checkpoints above remain
+historical records and are superseded only by explicit later verified results. Production approval
+and the atomic shared-effect isolation gate remain closed.
