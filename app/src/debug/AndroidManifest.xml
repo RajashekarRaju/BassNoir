@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <queries>
         <provider android:authorities="com.developersbreach.bassnoir.sessionfixture.consent" />
+        <provider android:authorities="com.developersbreach.bassnoir.sessionfixture.ownership" />
     </queries>
     <application>
         <activity android:name=".feasibility.provenance.EffectPanelProbeActivity"

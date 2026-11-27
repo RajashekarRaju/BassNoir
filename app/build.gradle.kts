@@ -34,6 +34,9 @@ android {
     buildFeatures {
         compose = true
     }
+    sourceSets.named("androidTest") {
+        kotlin.directories += rootProject.file("test-support/shared-effect").absolutePath
+    }
 }
 
 dependencies {

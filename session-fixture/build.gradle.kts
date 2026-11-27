@@ -16,6 +16,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    sourceSets.named("debug") {
+        kotlin.directories += rootProject.file("test-support/shared-effect").absolutePath
+    }
 }
 
 androidComponents {

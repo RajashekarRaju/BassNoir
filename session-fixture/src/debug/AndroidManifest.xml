@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <queries>
         <package android:name="com.developersbreach.bassnoir" />
         <intent><action android:name="android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL" /></intent>
@@ -8,5 +9,9 @@
     </queries>
     <application>
         <activity android:name=".FixtureProvenanceActivity" android:exported="true" />
+        <activity android:name=".IdleOwnershipActivity" android:exported="true"
+            android:excludeFromRecents="true" />
+        <provider android:name=".IdleOwnershipProvider" android:exported="true"
+            android:authorities="com.developersbreach.bassnoir.sessionfixture.ownership" />
     </application>
 </manifest>

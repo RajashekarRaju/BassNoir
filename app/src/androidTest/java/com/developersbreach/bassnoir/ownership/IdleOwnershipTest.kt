@@ -1,0 +1,175 @@
+package com.developersbreach.bassnoir.ownership
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.media.audiofx.AudioEffect
+import android.net.Uri
+import android.os.Bundle
+import android.os.Process
+import android.os.SystemClock
+import android.util.Log
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.developersbreach.bassnoir.audio.engine.DynamicsProbeProfile
+import com.developersbreach.bassnoir.audio.engine.initialConfig
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.UUID
+
+@RunWith(AndroidJUnit4::class)
+class IdleOwnershipTest {
+    @Test
+    fun runAuthorizedCase() {
+        val args = InstrumentationRegistry.getArguments()
+        assumeTrue(args.getString("idleOwnership") == "authorize")
+        val run = requireNotNull(canonicalRunId(args.getString("ownershipRun")))
+        val case = requireNotNull(OwnershipCase.parse(args.getString("ownershipCase")))
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        check(context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
+        val fixture = IdleFixtureClient(context, run, case)
+        val lease = fixture.claim()
+        val session = lease.getInt("session")
+        val controller = ControllerAttempt(run, session)
+        try {
+            val before = fixture.read("before")
+            val preexisting = case.sentinel != null && !case.lateSentinel
+            check(before.getBoolean("present") == preexisting)
+            if (preexisting) {
+                check(before.getBoolean("control") && before.getString("configuration") != null)
+                check(before.getBoolean("enabled") == case.sentinelEnabled)
+            }
+            Log.i(OWNERSHIP_TAG, "run=$run actor=controller stage=authorized case=${case.name} session=$session " +
+                "uid=${Process.myUid()} pid=${Process.myPid()} priority=$MIN_PRIORITY")
+            observe()
+            check(SystemClock.elapsedRealtime() + 7_000 < lease.getLong("deadline"))
+            controller.construct(case)
+            fixture.read("after_constructor")
+            observe()
+            if (case.lateSentinel && controller.hasControl()) {
+                controller.armControlLoss()
+                fixture.read("arrive")
+                controller.checkForLostControl()
+                fixture.read("after_arrival")
+                observe()
+                controller.checkForLostControl()
+            }
+            controller.release("explicit_end")
+            fixture.read("after_release")
+            observe()
+        } finally {
+            try {
+                controller.release("finally")
+            } finally {
+                fixture.finish()
+            }
+        }
+    }
+
+    private fun observe() = SystemClock.sleep(1200)
+}
+
+private class IdleFixtureClient(
+    private val context: Context,
+    private val run: String,
+    private val case: OwnershipCase
+) {
+    private val endpoint = Uri.parse("content://$OWNERSHIP_AUTHORITY")
+    private var lease: String? = null
+
+    fun claim(): Bundle {
+        val packages = context.packageManager
+        val provider = checkNotNull(packages.resolveContentProvider(OWNERSHIP_AUTHORITY, 0))
+        val fixture = provider.applicationInfo
+        check(provider.packageName == FIXTURE_PACKAGE && fixture.uid != Process.myUid())
+        check(fixture.flags and ApplicationInfo.FLAG_TEST_ONLY != 0)
+        check(packages.checkSignatures(Process.myUid(), fixture.uid) == PackageManager.SIGNATURE_MATCH)
+
+        val nonce = UUID.randomUUID().toString()
+        val request = Bundle().apply {
+            putString("case", case.name)
+            putString("nonce", nonce)
+        }
+        val claim = checkNotNull(context.contentResolver.call(endpoint, "claim", run, request))
+        check(claim.getString("nonce") == nonce && claim.getString("case") == case.name)
+        check(claim.getInt("session") > 0 && claim.getInt("fixture_uid") == fixture.uid)
+        check(SystemClock.elapsedRealtime() < claim.getLong("deadline"))
+        lease = requireNotNull(canonicalRunId(claim.getString("lease")))
+        check(context.contentResolver.call(endpoint, "claim", run, request) == null) {
+            "An idle fixture generation must not issue a second lease."
+        }
+        check(context.contentResolver.call(endpoint, "before", run, Bundle.EMPTY) == null) {
+            "An idle fixture generation must reject an unauthenticated follow-up."
+        }
+        return claim
+    }
+
+    fun read(stage: String): Bundle = checkNotNull(context.contentResolver.call(endpoint, stage, run,
+        Bundle().apply { putString("lease", checkNotNull(lease)) }
+    )) { "Idle fixture revoked the lease before $stage." }
+
+    fun finish() {
+        runCatching { read("finish") }.onFailure {
+            Log.e(OWNERSHIP_TAG, "run=$run actor=controller cleanup=fixture_revoked_or_failed", it)
+        }
+    }
+}
+
+private class ControllerAttempt(private val run: String, private val session: Int) {
+    private var handle: AudioEffect? = null
+    private var releaseOnLoss = false
+
+    @Synchronized
+    fun construct(case: OwnershipCase) {
+        val type = case.controller
+        val config = if (type == Engine.DP && !case.nullConfiguration) DynamicsProbeProfile().initialConfig() else null
+        Log.i(OWNERSHIP_TAG, "run=$run actor=controller constructor=begin engine=$type session=$session " +
+            "priority=$MIN_PRIORITY null_configuration=${case.nullConfiguration}")
+        val effect = try {
+            type.construct(MIN_PRIORITY, session, config)
+        } catch (failure: RuntimeException) {
+            Log.e(OWNERSHIP_TAG, "run=$run actor=controller constructor=threw engine=$type session=$session", failure)
+            return
+        }
+        handle = effect
+        Log.i(OWNERSHIP_TAG, "run=$run actor=controller constructor=returned engine=$type session=$session")
+        effect.setControlStatusListener { _, control -> onControlEvent(control) }
+        effect.setEnableStatusListener { _, enabled ->
+            Log.i(OWNERSHIP_TAG, "run=$run actor=controller event=enable enabled=$enabled session=$session")
+        }
+        snapshot("controller", run, "after_constructor", session, MIN_PRIORITY, effect)
+    }
+
+    @Synchronized
+    fun hasControl() = handle?.hasControl() == true
+
+    @Synchronized
+    fun armControlLoss() {
+        check(hasControl())
+        releaseOnLoss = true
+    }
+
+    @Synchronized
+    fun checkForLostControl() {
+        if (releaseOnLoss && handle?.hasControl() == false) release("control_read_lost")
+    }
+
+    @Synchronized
+    private fun onControlEvent(control: Boolean) {
+        Log.i(OWNERSHIP_TAG, "run=$run actor=controller event=control control=$control session=$session")
+        if (releaseOnLoss && !control) release("control_callback_lost")
+    }
+
+    @Synchronized
+    fun release(reason: String) {
+        val effect = handle ?: return
+        handle = null
+        try {
+            snapshot("controller", run, "before_release", session, MIN_PRIORITY, effect)
+        } finally {
+            effect.release()
+            Log.i(OWNERSHIP_TAG, "run=$run actor=controller released=true session=$session reason=$reason")
+        }
+    }
+}
