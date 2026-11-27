@@ -285,6 +285,22 @@ class ExternalAttachmentTest {
         assertTrue(h.events.last().second.contains("status=failed"))
     }
 
+    @Test fun spotifyReleaseOnFullScaleRequiresCurrentBoostedPeak() {
+        val h = startSpotify()
+        h.lab.onMixPeak(h.lab.state.value.labProbe.measurementRevision, 20)
+        assertTrue(h.lab.state.value.labProbe.awakened)
+        h.lab.depth(50)
+        val revision = h.lab.state.value.labProbe.measurementRevision
+        h.lab.onMixPeak(revision - 1, 20)
+        h.lab.onMixPeak(revision, -1)
+        assertTrue(h.lab.state.value.labProbe.awakened)
+        h.lab.onMixPeak(revision, 0)
+        h.lab.startSpotifyEffect()
+        assertEquals(listOf(19), h.sessions)
+        assertEquals(1, h.effect.releases)
+        assertTrue(h.events.last().second.contains("reason=native_mix_headroom"))
+    }
+
     private fun startSpotify(): Harness = Harness().also {
         authorizeSpotify(it)
         it.lab.startSpotifyEffect()

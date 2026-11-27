@@ -71,7 +71,11 @@ internal class AudioSpectrumMonitor(
         mutableState.value = SpectrumReading(message = "Audio permission is needed for the live spectrum.")
     }
 
-    suspend fun capture(target: SpectrumTarget, state: StateFlow<ProbeState>) {
+    suspend fun capture(
+        target: SpectrumTarget,
+        state: StateFlow<ProbeState>,
+        onGlobalPeak: ((revision: Long, peakMb: Int) -> Unit)? = null
+    ) {
         var previous = SpectrumReading(target, message = "Waiting for live audio…")
         val measurements = BassMeasurementWindow()
         mutableState.value = previous
@@ -131,7 +135,9 @@ internal class AudioSpectrumMonitor(
                         }
                     }
                     val individualMetrics = individual?.logSample(individualFft)
-                    val globalMetrics = global?.logSample(globalFft)
+                    val globalMetrics = global?.logSample(globalFft, onGlobalPeak?.let { report ->
+                        { peak -> report(probe.measurementRevision, peak) }
+                    })
                     if (selected.individual != null && selected.global != null &&
                         individualMetrics != null && globalMetrics != null
                     ) {
@@ -295,7 +301,7 @@ private class SpectrumTap(
 
     private fun hasCurrentFft(): Boolean = isOpen && fftResult == Visualizer.SUCCESS
 
-    fun logSample(spectrum: ProbeSpectrum?): TapMetrics? {
+    fun logSample(spectrum: ProbeSpectrum?, onPeak: ((Int) -> Unit)? = null): TapMetrics? {
         if (spectrum == null) return null
         diagnostics.event("CAPTURE_SAMPLE", sessionId) {
             "source=$source visualizer=$identity fft_buffer=$bufferIdentity capture_size=${bytes.size} " +
@@ -317,11 +323,11 @@ private class SpectrumTap(
                 }
         }
         val waveform = logWaveform(spectrum)
-        val native = if (nativePeakRms) logNativePeakRms() else emptyMap()
+        val native = if (nativePeakRms) logNativePeakRms(onPeak) else emptyMap()
         return TapMetrics(waveform, native)
     }
 
-    private fun logNativePeakRms(): Map<String, Double> {
+    private fun logNativePeakRms(onPeak: ((Int) -> Unit)?): Map<String, Double> {
         try {
             val measurement = Visualizer.MeasurementPeakRms()
             val result = visualizer.getMeasurementPeakRms(measurement)
@@ -334,6 +340,7 @@ private class SpectrumTap(
                     "native_rms_dbfs=${diagNumber((measurement.mRms / 100.0).takeIf { valid })}"
             }
             if (result == Visualizer.SUCCESS) {
+                onPeak?.invoke(measurement.mPeak)
                 return mapOf("peak" to 10.0.pow(measurement.mPeak / 2000.0), "rms" to 10.0.pow(measurement.mRms / 2000.0))
             }
         } catch (error: RuntimeException) {

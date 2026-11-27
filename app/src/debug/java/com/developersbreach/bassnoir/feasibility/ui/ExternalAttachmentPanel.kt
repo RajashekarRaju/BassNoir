@@ -114,7 +114,8 @@ internal class ExternalAttachmentRuntime(
     fun beginCapture(id: String) {
         val state = attachment.state.value
         if (state.runId != id || state.finishing || capture != null) return
-        capture = scope.launch { monitor.capture(SpectrumTarget(0, compareGlobal = false), meterState) }
+        val onPeak = if (state.spotifyTrial != null) attachment::onMixPeak else null
+        capture = scope.launch { monitor.capture(SpectrumTarget(0, compareGlobal = false), meterState, onPeak) }
     }
 
     suspend fun confirm(candidate: SessionAnnouncement): FixtureLease? = try {
