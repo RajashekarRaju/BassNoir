@@ -164,3 +164,10 @@ and shared-effect isolation requirements.
 records the observation-only debug matrix on API 34 and 37. The Activity result channel
 corroborated a participating caller. The reported session and shared-engine isolation remain
 unverified by that channel, so the production gate stays closed.
+
+## Phase 0.7.3.4 controlled shared-effect ownership
+
+[Idle fixture ownership validation](shared-effect-ownership-validation.md) records the
+Android 14 and 17 matrices. Equal-minimum-priority handles took control for all three
+effect types. DynamicsProcessing also changed sentinel settings and retained a native
+client after a denied constructor on both images. Production attachment remains withheld.
