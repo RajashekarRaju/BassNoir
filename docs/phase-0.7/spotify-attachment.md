@@ -130,6 +130,28 @@ playback signal. The active track, session and port matched across native checkp
 music windows support an exploratory within-device comparison. The difference from the first
 Dormant reading at 100% was +1.70 dB in the mix FFT bass aggregate.
 
+Independent Phase 0.7.2.1 reproduction verified every file in this run's `SHA256SUMS`
+before grouping successful global `getMeasurementPeakRms` readings by revision. These maxima
+cover all logged readings, unlike the individual checkpoint samples above.
+
+| State (measurement revision) | Readings | Maximum observed native mix peak, dBFS | Readings above 0 dBFS |
+| --- | ---: | ---: | ---: |
+| Dormant (2) | 77 | −0.11 | 0 |
+| Awakened 0% (4) | 37 | −0.12 | 0 |
+| 50% Depth (6) | 16 | +1.75 | 16 |
+| 100% Depth (8) | 19 | +3.28 | 19 |
+| Return to 0% (10) | 19 | +1.48 | 1 |
+| Released (11) | 18 | −0.34 | 0 |
+
+The sole positive return-to-zero reading occurred 369 ms after the logged neutral parameter
+write; the next reading, 1,381 ms after that write, was −0.25 dBFS. AOSP Visualizer retains
+per-buffer peak history across reads and does not reset it when this other effect changes
+parameters. Retained history is therefore a plausible explanation, not a proven device cause.
+A revision tag identifies the poll's configuration, not every sample in its native history.
+See [headroom research](headroom-limiter.md) for reproduction, history limits and source analysis.
+Lossless playback, normalization disabled and Spotify EQ disabled remain required conditions
+for any eventual repeat; no boosted Spotify playback was repeated in Phase 0.7.2.1.
+
 The original live check searched for an exactly zero native peak and missed positive values.
 Offline review exposed the positive readings at 50% and 100% after the effect had been released.
 The float mix readback indicates an overrun of nominal full scale. Acoustic clipping and audibility

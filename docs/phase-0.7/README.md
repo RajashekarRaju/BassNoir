@@ -112,3 +112,14 @@ a separate fixture UID. The existing Espresso launcher test remains in the suite
 [Phase 0.7.2 controlled external attachment](external-attachment.md)
 
 [Phase 0.7.2 controlled Spotify attachment](spotify-attachment.md)
+
+## Phase 0.7.2.1 review gate
+
+Phase 0.7.2 is successful feasibility with production approval withheld.
+
+- [Headroom and limiter investigation](headroom-limiter.md)
+- [External session ownership risk assessment](session-ownership-risk.md)
+- [Verification and private evidence](headroom-verification.md)
+
+Physical stress validation remains incomplete. Review the platform blocker before any production
+attachment work. Phase 0.7.2.2 and Phase 0.7.3 require explicit research review and approval.
