@@ -12,14 +12,16 @@ internal enum class StressSignal(val peakBound: Double, val tonesHzWeights: List
     MID_1000(0.2, listOf(1000 to 1.0)),
     MULTITONE(0.8, listOf(50 to 0.4, 125 to 0.3, 1000 to 0.3)),
     NEAR_FULL_MID(0.98, listOf(1000 to 1.0)),
-    LOW_BASS_HIGH_PEAK(0.98, listOf(25 to 1.0)),
+    SUB_BASS_25_HIGH_PEAK(0.98, listOf(25 to 1.0)),
+    LOW_BASS_HIGH_PEAK(0.98, listOf(80 to 1.0)),
     BASS_HEADROOM(0.2, listOf(50 to 0.6, 100 to 0.4)),
     BASS_NEAR_FULL(0.98, listOf(50 to 0.6, 100 to 0.4)),
     TRANSIENT_BURST(0.98, listOf(50 to 0.6, 1000 to 0.4)),
     SUSTAINED_BASS(0.8, listOf(50 to 1.0)),
     UNEQUAL_STEREO(0.98, listOf(50 to 1.0));
 
-    fun pcm(): ShortArray {
+    fun pcm(scale: Double = 1.0): ShortArray {
+        require(scale == 1.0 || scale == 0.5)
         require(tonesHzWeights.sumOf { abs(it.second) } <= 1.0)
         return ShortArray(48_000 * 2) { sample ->
             val frame = sample / 2
@@ -31,7 +33,7 @@ internal enum class StressSignal(val peakBound: Double, val tonesHzWeights: List
             val value = if (this == UNEQUAL_STEREO && channel == 1) {
                 0.1 * sin(2 * PI * 1000 * frame / 48_000)
             } else tonesHzWeights.sumOf { (hz, weight) -> weight * sin(2 * PI * hz * frame / 48_000) }
-            val scaled = value * peakBound * envelope
+            val scaled = value * peakBound * envelope * scale
             check(abs(scaled) <= 1.0)
             (scaled * Short.MAX_VALUE).roundToInt().toShort()
         }

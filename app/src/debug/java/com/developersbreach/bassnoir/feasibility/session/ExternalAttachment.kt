@@ -244,9 +244,11 @@ internal class ExternalAttachment(
     fun onMixPeak(revision: Long, peakMb: Int) {
         val current = state.value
         val probe = current.labProbe
-        if (current.spotifyTrial == null || current.finishing || !probe.awakened ||
-            probe.depth == 0 || probe.measurementRevision != revision || peakMb < 0) return
-        mutable.value = current.copy(message = "Mix peak reached nominal full scale. Spotify test stopped.")
+        val fixtureStress = current.lease?.signal?.let { it != "PHASE_0_6" } == true
+        val threshold = if (fixtureStress) -300 else 0
+        if ((current.spotifyTrial == null && !fixtureStress) || current.finishing || !probe.awakened ||
+            probe.depth == 0 || probe.measurementRevision != revision || peakMb < threshold) return
+        mutable.value = current.copy(message = "Mix peak reached the diagnostic stop threshold. Test stopped.")
         event("EXTERNAL_ATTACHMENT_INVALIDATED", "reason=native_mix_headroom peak_mb=$peakMb depth=${probe.depth}")
         finish("native_mix_headroom")
     }

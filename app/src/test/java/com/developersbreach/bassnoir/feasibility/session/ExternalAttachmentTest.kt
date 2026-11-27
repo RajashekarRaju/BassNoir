@@ -312,6 +312,19 @@ class ExternalAttachmentTest {
         h.lab.finish()
     }
 
+    @Test fun fixtureStressGuardUsesConservativeThresholdAndCurrentRevision() {
+        val h = Harness()
+        val stress = lease.copy(signal = "BASS_HEADROOM")
+        h.lab.onAnnouncement(open); h.lab.authorize(open, stress)
+        h.lab.confirmIsolation(); h.lab.startEffect(stress); h.lab.depth(50)
+        val revision = h.lab.state.value.labProbe.measurementRevision
+        h.lab.onMixPeak(revision - 1, 100)
+        h.lab.onMixPeak(revision, -301)
+        assertEquals(0, h.effect.releases)
+        h.lab.onMixPeak(revision, -300)
+        assertEquals(1, h.effect.releases)
+    }
+
     private fun startSpotify(): Harness = Harness().also {
         authorizeSpotify(it)
         it.lab.startSpotifyEffect()

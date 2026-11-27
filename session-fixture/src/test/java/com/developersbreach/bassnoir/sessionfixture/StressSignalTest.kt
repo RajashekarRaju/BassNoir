@@ -47,5 +47,19 @@ class StressSignalTest {
         assertEquals(0.98, amplitude(stereo, 50, 0), 0.0001)
         assertEquals(0.098, amplitude(stereo, 1000, 1), 0.0001)
     }
+    @Test fun halfSelectionAndMetadataDescribeActualGeneratedPcm() {
+        for (signal in StressSignal.entries) {
+            val full = StressPlaybackSpec(signal, false, StressRunWindow.SINGLE_WINDOW)
+            val half = StressPlaybackSpec(signal, true, StressRunWindow.DEPTH_SEQUENCE)
+            assertEquals(2.0, rms(full.pcm()) / rms(half.pcm()), 0.002)
+            val metadata = half.describe(half.pcm())
+            assertTrue(metadata.contains("pcm_amplitude=HALF pcm_scale=0.5"))
+            assertTrue(metadata.contains("duration_ms=90000"))
+            assertTrue(metadata.contains("peak_bound=${signal.peakBound / 2}"))
+        }
+        assertEquals(listOf(25 to 1.0), StressSignal.SUB_BASS_25_HIGH_PEAK.tonesHzWeights)
+        assertEquals(listOf(80 to 1.0), StressSignal.LOW_BASS_HIGH_PEAK.tonesHzWeights)
+        assertEquals(10000, StressRunWindow.SINGLE_WINDOW.durationMs.toInt())
+    }
     private fun rms(pcm: ShortArray): Double = sqrt(pcm.sumOf { (it / 32767.0).pow(2) } / pcm.size)
 }

@@ -31,6 +31,9 @@ class FixtureActivity : Activity() {
     private var track: AudioTrack? = null
     private var halfAmplitude = false
     private var stressSignal: StressSignal? = null
+    private var stressWindow = StressRunWindow.SINGLE_WINDOW
+    private var stressTrackGain = 0.05f
+    private var activeStress: StressPlaybackSpec? = null
     private var visible = false
     private lateinit var status: TextView
     private lateinit var targeted: CheckBox
@@ -65,9 +68,19 @@ class FixtureActivity : Activity() {
         controls.button("Use full PCM on next start") { if (track == null) chooseAmplitude(false) }
         controls.button("Use half PCM on next start") { if (track == null) chooseAmplitude(true) }
         controls.button("Use original Phase 0.6 signal on next start") { if (track == null) stressSignal = null }
+        listOf(0.025f, 0.05f).forEach { gain ->
+            controls.button("Next stress track gain · $gain") {
+                if (track == null) { stressTrackGain = gain; status.text = "Next track gain · $gain" }
+            }
+        }
+        StressRunWindow.entries.forEach { window ->
+            controls.button("Next stress window · $window · ${window.durationMs / 1000}s") {
+                if (track == null) { stressWindow = window; status.text = "Next window · $window" }
+            }
+        }
         StressSignal.entries.forEach { signal ->
             controls.button("Next stress signal · ${signal.name}") {
-                if (track == null) { stressSignal = signal; status.text = "Next · $signal · 5% track gain · ten seconds" }
+                if (track == null) { stressSignal = signal; status.text = "Next · $signal · $stressTrackGain track gain · $stressWindow" }
             }
         }
         setContentView(ScrollView(this).apply { addView(controls) })
@@ -87,6 +100,7 @@ class FixtureActivity : Activity() {
     override fun onStop() {
         visible = false
         revokeConsent()
+        if (activeStress != null) stopTone()
         super.onStop()
     }
 
@@ -100,7 +114,7 @@ class FixtureActivity : Activity() {
         if (!visible || Build.VERSION.SDK_INT < 34 || !targeted.isChecked || !shareIdentity.isChecked ||
             audio.playState != AudioTrack.PLAYSTATE_PLAYING || FixtureConsentProvider.current != null) return
         val value = FixtureConsent(audio.audioSessionId, UUID.randomUUID().toString(),
-            if (halfAmplitude) "HALF" else "FULL", stressSignal?.name ?: "PHASE_0_6")
+            activeStress?.amplitude ?: if (halfAmplitude) "HALF" else "FULL", activeStress?.signal?.name ?: "PHASE_0_6")
         FixtureConsentProvider.current = value
         announceCurrent(OPEN)
         record("attachment_consent", value.session, "pcm_amplitude=${value.amplitude}")
@@ -128,7 +142,7 @@ class FixtureActivity : Activity() {
 
     private fun startTone() {
         if (track != null) return
-        val stress = stressSignal
+        val stress = stressSignal?.let { StressPlaybackSpec(it, halfAmplitude, stressWindow, stressTrackGain) }
         val pcm = stress?.pcm() ?: fixtureTone(if (halfAmplitude) 0.5 else 1.0)
         val audio = AudioTrack.Builder()
             .setAudioAttributes(
@@ -145,16 +159,15 @@ class FixtureActivity : Activity() {
         try {
             check(audio.write(pcm, 0, pcm.size) == pcm.size)
             check(audio.setLoopPoints(0, pcm.size / if (stress == null) 1 else 2, -1) == AudioTrack.SUCCESS)
-            if (stress != null) check(audio.setVolume(0.05f) == AudioTrack.SUCCESS)
+            if (stress != null) check(audio.setVolume(stress.trackGain) == AudioTrack.SUCCESS)
             check(audio.audioSessionId > 0)
             audio.play()
             check(audio.playState == AudioTrack.PLAYSTATE_PLAYING)
             track = audio
             if (stress != null) {
-                record("stress_signal", audio.audioSessionId,
-                    "signal=$stress rate_hz=48000 channels=2 frames=48000 peak_bound=${stress.peakBound} " +
-                        "tones=${stress.tonesHzWeights} track_gain=0.05 duration_ms=10000")
-                handler.postDelayed({ if (track === audio) stopTone() }, 10_000)
+                activeStress = stress
+                record("stress_signal", audio.audioSessionId, stress.describe(pcm))
+                handler.postDelayed({ if (track === audio) stopTone() }, stress.window.durationMs)
             }
             status.text = "Playing · session ${audio.audioSessionId}"
             record("playback_started", audio.audioSessionId, "pcm_amplitude=${if (halfAmplitude) "HALF" else "FULL"}")
@@ -173,6 +186,7 @@ class FixtureActivity : Activity() {
         val session = audio.audioSessionId
         revokeConsent()
         track = null
+        activeStress = null
         try {
             audio.stop()
         } finally {
