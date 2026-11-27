@@ -110,3 +110,5 @@ The new tests use public registration and a package-targeted Android delivery, i
 a separate fixture UID. The existing Espresso launcher test remains in the suite.
 
 [Phase 0.7.2 controlled external attachment](external-attachment.md)
+
+[Phase 0.7.2 controlled Spotify attachment](spotify-attachment.md)
