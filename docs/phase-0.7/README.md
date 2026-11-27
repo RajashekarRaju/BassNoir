@@ -149,3 +149,11 @@ Phase 0.7.2.2 remains deferred. The authorized
 [production attachment assessment](production-attachment-feasibility.md) evaluates the public
 effect controller architecture and three positive-session engines. The assessment found no
 acceptable standalone production path for arbitrary third-party playback and stops for review.
+
+## Phase 0.7.3.1 cross-layer source review
+
+[AOSP audio architecture and practical feasibility](aosp-audio-architecture.md) traces the DSP
+engines, Visualizer and HAL, compares documented equalizer compatibility models, and proposes
+bounded protocol and offline tests for review. A standard-contract standalone app remains a
+research candidate. Production approval remains withheld under the existing session ownership
+and shared-effect isolation requirements.
