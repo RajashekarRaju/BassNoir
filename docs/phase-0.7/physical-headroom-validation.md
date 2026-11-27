@@ -154,3 +154,93 @@ placement at the Pixel limiter input are unverified; higher-resolution downstrea
 and channel fidelity are unverified. All three-profile acoustic comparisons, short-transient and
 stereo-linking measurements, listening observations and both-route Phase 0.6 regressions remain
 outstanding. No profile recommendation or clipping-free claim follows from this checkpoint.
+
+The operator subsequently confirmed “Earphones unworn; proceed.” Conservative playback is now
+authorized; this supersedes the pending listening-safety status of the preflight checkpoint.
+Higher-level stress still requires separate coordination. Initial UI/native routing identified
+A2DP despite an older audio-service snapshot showing speaker; the first reference regression
+therefore uses A2DP at requested media index 6/25. Actual native route, not the older snapshot,
+determines archive classification.
+
+## Physical reference-suite results and remaining measurement gate
+
+After the operator confirmed unworn earphones, the original Phase 0.6 suite was invoked once on
+each route with independent collector processes and verified installed app APK hashes.
+
+| Route / private run ID | Recorded volume | Outcome |
+| --- | --- | --- |
+| A2DP · `319e31bb-9675-4c4f-b012-9a25153e9172` | 14/25 before and after | 20 valid steps, zero collector errors, resources released |
+| Speaker · `340e89e6-3d07-4033-964f-9797f775b29f` | 8/25 before and after | completed_with_failures; zero valid steps; five readiness timeouts; zero collector errors; resources released |
+
+**Operating-level discrepancy:** `cmd media_session volume --set 6` returned without error but
+its requested setting was not applied to the A2DP run. The collector independently recorded 14/25,
+matching the prior A2DP operating index. This must not be described as a conservative index-6 run.
+The runner should have verified the applied level before playback. The source was the original
+low-amplitude fixture tone and the earphones were confirmed unworn; no near-full-scale stress
+signal was played. The archive retains an independently checksummed volume-review supplement
+without changing its original metadata or checksum manifest. Subsequent playback was held while
+normal volume-key operations and a fresh audio-service dump established speaker 8/25. Future
+preflight must confirm the applied device level, not accept a shell-command return code.
+
+A2DP global-tap results, compared with each experiment's own Dormant baseline:
+
+| Observation | Measured delta |
+| --- | ---: |
+| Half minus full native peak / RMS | −6.020 / −6.033 dB |
+| Individual-session effect, 50% FFT bass | +2.128 dB |
+| Individual-session effect, 100% FFT bass | +4.459 dB |
+| 100% 93.75 Hz / 937.5 Hz FFT | +5.705 / +0.056 dB |
+| 100% native peak / RMS | +4.120 / +4.300 dB |
+| Return to 0%, native RMS | −0.013 dB |
+| Released, native RMS / FFT bass | +0.003 / +0.027 dB |
+
+The half-amplitude meter result passes ±.20 dB screening. The 100% bass aggregate differs by
++.264 dB from the historical Phase 0.6 A2DP +4.195 dB, inside the ±.75 dB screening band.
+The historical media index was 10/25, so this is not an exact operating-level match. These findings
+support the shared meter scheduling regression on this route under the recorded conditions;
+they do not validate either compensation candidate or limiter performance. No listening observation
+of benefit, clicks, clarity, pumping or distortion was supplied.
+
+On speaker, all twelve logged global FFT frames in each PCM_FULL and PCM_HALF case had CRC32
+`efb5af2e`, matching 1024 zero FFT bytes. Native API reads succeeded throughout: settled full/half
+peaks were −50.48 / −56.50 dBFS, and typical RMS approximately −56.22 / −62.24 dBFS. Their −6.02 dB
+relationship is consistent with the PCM control, but no valid runner step was published. The
+original runner requires resolved dual FFTs and timed out before the effect sequences. Therefore
+speaker reference DSP regression, restoration and limiter validation are **incomplete**, not passed.
+This provides physical evidence that the new meter polling survives an unresolved FFT.
+
+The failed low-level speaker suite and the unexpected-volume A2DP run are both retained. No
+output/source level was raised to overcome resolution, no limiter-off experiment was run, and no
+near-full-scale stress signal was played. Bluetooth was re-enabled after the speaker trial and
+the lab was moved out of view after playback ended. Speaker media volume remains lower at 8/25;
+the original 14/25 was not silently restored upward. A2DP retained its recorded 14/25 setting.
+
+### Scope still unresolved
+
+No controlled three-profile frequency/limiter comparison is established. Neither .025/.05 track
+gain placement nor Android media-volume placement relative to the Pixel limiter detector was
+physically verified. The high-resolution downstream recorder and channel-fidelity checks are still
+unavailable in the current tooling. A public AudioPlaybackCapture path remains a candidate,
+not proven unsupported or proven downstream. Higher source/output levels need renewed operator
+coordination; continuous downstream PCM with verified placement is needed for transient ceilings
+and stereo-linking conclusions. Do not substitute nominal source amplitude or successful native
+configuration tests for those measurements.
+
+Stop here for review of the failed speaker measurement and the applied-volume discrepancy.
+Possible next steps within Phase 0.7.2.1 are a coordinated speaker repeat at a preverified level
+that resolves the original signal, and debug-only consenting-fixture playback-capture tooling
+with UID filtering, lifecycle ownership and independent tests. These are not approval for
+higher-level stress, an adaptive controller or Phase 0.7.3. No profile is recommended.
+
+Both new playback archives remain under
+`research-evidence/phase-0/runs/{bluetooth-earphones,mobile-speaker}/2026-11-27/<run-id>/`.
+Original archive manifests verified independently:
+
+| Run | SHA-256 of original SHA256SUMS |
+| --- | --- |
+| A2DP `319e31bb-9675-4c4f-b012-9a25153e9172` | `3f464c47937191ca3259efab39d7e7bb99d1c6cbfbe8fd4c6dfed587efa6cffc` |
+| Speaker `340e89e6-3d07-4033-964f-9797f775b29f` | `b936c8d5d0ba96d4138ed54720a98695a0e19b3745293d564c9a0ed3c68ff794` |
+
+Volume correction and speaker preflight/terminal supplements have separate checksum manifests.
+Final verification covered 128 manifests and 661 entries with zero mismatches. Terminal
+AudioFlinger evidence showed zero effect chains on the listed output threads after lab exit.
