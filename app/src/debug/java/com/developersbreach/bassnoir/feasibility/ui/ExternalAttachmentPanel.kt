@@ -31,6 +31,7 @@ import com.developersbreach.bassnoir.feasibility.diagnostics.BASS_DIAG_TAG
 import com.developersbreach.bassnoir.feasibility.diagnostics.ProbeDiagnostics
 import com.developersbreach.bassnoir.feasibility.diagnostics.describe
 import com.developersbreach.bassnoir.feasibility.probe.AudioProbeController
+import com.developersbreach.bassnoir.feasibility.session.HeadroomProfile
 import com.developersbreach.bassnoir.feasibility.session.ExternalAttachment
 import com.developersbreach.bassnoir.feasibility.session.FixtureConsentClient
 import com.developersbreach.bassnoir.feasibility.session.SessionAnnouncement
@@ -59,7 +60,7 @@ internal class ExternalAttachmentRuntime(
     }, expectedRoute = expectedRoute)
 
     val monitor = AudioSpectrumMonitor(diagnostics)
-    val attachment = ExternalAttachment(
+    val attachment: ExternalAttachment = ExternalAttachment(
         reserve = probe::reserveExternalLab, unlock = probe::releaseExternalLab,
         attach = { session, changed ->
             check(session > 0)
@@ -72,7 +73,9 @@ internal class ExternalAttachmentRuntime(
                         "type_uuid=${descriptor.type} connect_mode=${descriptor.connectMode} " +
                         "control=${effect.hasControl()} enabled=${effect.enabled}"
                 }
-                DynamicsProcessingProbe(effect, session, profile, diagnostics::event, changed)
+                DynamicsProcessingProbe(effect, session, profile, diagnostics::event, changed,
+                    experimentalInputGain = attachment.state.value.headroomProfile
+                        .takeUnless { it == HeadroomProfile.REFERENCE }?.let { selected -> selected::inputGainDb })
             } catch (error: RuntimeException) {
                 try {
                     effect.release()
@@ -177,6 +180,14 @@ internal fun ExternalAttachmentPanel(runtime: ExternalAttachmentRuntime, granted
     }
     if (!permission) {
         OutlinedButton(onClick = { permissionRequest.launch(Manifest.permission.RECORD_AUDIO) }) { Text("Allow spectrum capture") }
+    }
+    if (run == null) {
+        Text("Fixture gain staging · ${state.headroomProfile} · experimental")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HeadroomProfile.entries.forEach { profile ->
+                OutlinedButton(onClick = { attachment.selectHeadroomProfile(profile) }) { Text(profile.name) }
+            }
+        }
     }
     if (run == null && candidate != null) {
         OutlinedButton(enabled = !checking, onClick = {

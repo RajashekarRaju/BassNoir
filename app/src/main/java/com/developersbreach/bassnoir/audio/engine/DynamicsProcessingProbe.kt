@@ -45,7 +45,8 @@ internal class DynamicsProcessingProbe(
     private val sessionId: Int,
     private val profile: DynamicsProbeProfile,
     private val reportEvent: ((String, Int, () -> String) -> Unit)?,
-    onChanged: (Boolean) -> Unit
+    onChanged: (Boolean) -> Unit,
+    private val experimentalInputGain: ((Int) -> Float)? = null
 ) : ProbeEffect {
     private data class OriginalSettings(
         val enabled: Boolean,
@@ -86,7 +87,7 @@ internal class DynamicsProcessingProbe(
         }
         val requested = depth?.takeIf { reportEvent != null }?.let {
             val boosting = it > 0
-            "input_gain_db=${diagNumber(if (boosting) profile.inputGainDb else 0f)} pre_eq=$boosting " +
+            "input_gain_db=${diagNumber(requestedInputGain(depth))} pre_eq=$boosting " +
                 "mbc=false post_eq=false requested_hz_gain_db=${requestedGains(it)} " +
                 if (limiterRequested) profile.limiter.stage(boosting).diagSettings() else "limiter=unused"
         }
@@ -174,10 +175,34 @@ internal class DynamicsProcessingProbe(
         val useLimiter = limiter.inUse && saved.channels.all { it.limiter.isInUse }
         val preEq = profile.preEq(depth)
         try {
-            for (channel in saved.channels.indices) {
+            if (experimentalInputGain != null) {
+                applyDepthGainTransition(
+                    saved.channels.size, previousDepth, depth, experimentalInputGain,
+                    writeInput = { channel, gain ->
+                        check(effect.hasControl())
+                        effect.setInputGainbyChannel(channel, gain)
+                        check(abs(effect.getInputGainByChannelIndex(channel) - gain) <= GAIN_TOLERANCE_DB)
+                    },
+                    writeEq = { channel, requested ->
+                        check(effect.hasControl())
+                        effect.setPreEqByChannelIndex(channel, profile.preEq(requested))
+                    },
+                    writeLimiter = { channel, active ->
+                        check(effect.hasControl())
+                        if (useLimiter) effect.setLimiterByChannelIndex(channel, limiter.stage(active))
+                    },
+                    verifyPhase = { phase ->
+                        readChannels().forEachIndexed { channel, native ->
+                            reportEvent?.invoke("EFFECT_TRANSITION", sessionId) {
+                                "phase=$phase channel=$channel requested_depth=$depth ${native.diagSettings()}"
+                            }
+                        }
+                    }
+                )
+            } else for (channel in saved.channels.indices) {
                 check(effect.hasControl()) { "DynamicsProcessing control was lost." }
                 if (stagesChanged) {
-                    effect.setInputGainbyChannel(channel, if (boosting) profile.inputGainDb else 0f)
+                    effect.setInputGainbyChannel(channel, requestedInputGain(depth))
                     effect.setPreEqByChannelIndex(channel, preEq)
                     if (useLimiter) effect.setLimiterByChannelIndex(channel, limiter.stage(enabled = boosting))
                 } else {
@@ -191,7 +216,7 @@ internal class DynamicsProcessingProbe(
             appliedDepth = depth
             reportEvent?.invoke("EFFECT_CONFIG", sessionId) {
                 "action=parameters_written requested_depth=$depth channels=${saved.channels.size} " +
-                    "input_gain_db=${diagNumber(if (boosting) profile.inputGainDb else 0f)} " +
+                    "input_gain_db=${diagNumber(requestedInputGain(depth))} " +
                     "pre_eq=$boosting mbc=false post_eq=false full_stage_write=$stagesChanged " +
                     "requested_hz_gain_db=${requestedGains(depth)} " +
                     (if (useLimiter) limiter.stage(boosting).diagSettings() else "limiter=unused")
@@ -232,6 +257,9 @@ internal class DynamicsProcessingProbe(
         return List(count) { effect.getChannelByChannelIndex(it) }
     }
 
+    private fun requestedInputGain(depth: Int): Float =
+        experimentalInputGain?.invoke(depth.coerceIn(0, 100)) ?: if (depth > 0) profile.inputGainDb else 0f
+
     private fun requestedGains(depth: Int): String =
         profile.preEqBands.joinToString(",", prefix = "[", postfix = "]") {
             "${diagNumber(it.cutoffHz)}:${diagNumber(profile.gainDb(it, depth))}"
@@ -256,7 +284,7 @@ internal class DynamicsProcessingProbe(
         val boosting = depth > 0
         exact("enabled", true, enabled)
         exact("control", true, controllable)
-        near("input_gain_db", if (boosting) profile.inputGainDb else 0f, channel.inputGain, GAIN_TOLERANCE_DB)
+        near("input_gain_db", requestedInputGain(depth), channel.inputGain, GAIN_TOLERANCE_DB)
         val preEq = channel.preEq
         exact("pre_eq_in_use", true, preEq.isInUse)
         exact("pre_eq_enabled", boosting, preEq.isEnabled)

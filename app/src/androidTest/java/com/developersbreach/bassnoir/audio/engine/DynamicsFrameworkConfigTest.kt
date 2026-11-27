@@ -12,6 +12,40 @@ class DynamicsFrameworkConfigTest {
     private val profile = DynamicsProbeProfile()
 
     @Test
+    fun experimentalNativeTransitionsReadBackBothChannelsAndRelease() {
+        // No playback: native configuration verification, not limiter-performance evidence.
+        val track = android.media.AudioTrack.Builder()
+            .setAudioFormat(android.media.AudioFormat.Builder().setSampleRate(48000)
+                .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
+                .setChannelMask(android.media.AudioFormat.CHANNEL_OUT_STEREO).build())
+            .setBufferSizeInBytes(8192).build()
+        try {
+            for (candidate in com.developersbreach.bassnoir.feasibility.session.HeadroomProfile.entries) {
+                val native = android.media.audiofx.DynamicsProcessing(Int.MIN_VALUE, track.audioSessionId, profile.initialConfig())
+                val probe = DynamicsProcessingProbe(native, track.audioSessionId, profile,
+                    reportEvent = { _, _, _ -> }, onChanged = {},
+                    experimentalInputGain = candidate.takeUnless {
+                        it == com.developersbreach.bassnoir.feasibility.session.HeadroomProfile.REFERENCE
+                    }?.let { it::inputGainDb })
+                try {
+                    probe.enable(0)
+                    for (depth in listOf(0, 50, 100, 50, 0)) {
+                        probe.setDepth(depth)
+                        val reading = probe.read()
+                        assertTrue(reading.enabled && reading.controllable)
+                        assertEquals(2, native.channelCount)
+                        repeat(2) { channel ->
+                            assertEquals(candidate.inputGainDb(depth), native.getInputGainByChannelIndex(channel), 0.05f)
+                            assertEquals(depth > 0, native.getPreEqByChannelIndex(channel).isEnabled)
+                            assertEquals(depth > 0, native.getLimiterByChannelIndex(channel).isEnabled)
+                        }
+                    }
+                } finally { probe.close() }
+            }
+        } finally { track.release() }
+    }
+
+    @Test
     fun initialChannelTemplateIsNeutral() {
         val config = profile.initialConfig()
         val channel = config.getChannelByChannelIndex(0)

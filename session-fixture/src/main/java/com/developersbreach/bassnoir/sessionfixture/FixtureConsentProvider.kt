@@ -9,7 +9,7 @@ import android.os.Binder
 import android.os.Bundle
 import android.os.Process
 
-internal data class FixtureConsent(val session: Int, val generation: String, val amplitude: String)
+internal data class FixtureConsent(val session: Int, val generation: String, val amplitude: String, val signal: String = "PHASE_0_6")
 
 class FixtureConsentProvider : ContentProvider() {
     override fun onCreate() = true
@@ -27,6 +27,7 @@ class FixtureConsentProvider : ContentProvider() {
             putInt("session", consent.session)
             putString("generation", consent.generation)
             putString("amplitude", consent.amplitude)
+            putString("signal", consent.signal)
         }
     }
 

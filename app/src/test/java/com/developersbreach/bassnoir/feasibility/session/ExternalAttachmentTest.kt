@@ -301,6 +301,17 @@ class ExternalAttachmentTest {
         assertTrue(h.events.last().second.contains("reason=native_mix_headroom"))
     }
 
+    @Test fun experimentalProfileIsLockedDuringRunAndSpotifyForcesReference() {
+        val h = Harness()
+        h.lab.selectHeadroomProfile(HeadroomProfile.FULL_MINUS_6)
+        assertEquals(HeadroomProfile.FULL_MINUS_6, h.lab.state.value.headroomProfile)
+        authorizeSpotify(h)
+        assertEquals(HeadroomProfile.REFERENCE, h.lab.state.value.headroomProfile)
+        h.lab.selectHeadroomProfile(HeadroomProfile.PARTIAL_MINUS_3)
+        assertEquals(HeadroomProfile.REFERENCE, h.lab.state.value.headroomProfile)
+        h.lab.finish()
+    }
+
     private fun startSpotify(): Harness = Harness().also {
         authorizeSpotify(it)
         it.lab.startSpotifyEffect()

@@ -122,7 +122,13 @@ internal class AudioSpectrumMonitor(
                             "${averages.individual.describe("individual")} ${averages.global.describe("global")}"
                     }
                 }
-                if (diagnostics.enabled && now >= nextCaptureLog) {
+                // Meter and emergency stop run every poll, regardless of FFT validity or logging cadence.
+                val logNow = diagnostics.enabled && now >= nextCaptureLog
+                individual?.pollNative(probe.measurementRevision, now, logNow)
+                global?.pollNative(probe.measurementRevision, now, logNow, onGlobalPeak?.let { report ->
+                    { peak -> report(probe.measurementRevision, peak) }
+                })
+                if (logNow) {
                     nextCaptureLog = now + 1_000
                     diagnostics.route()
                     if (individual != null && global != null) {
@@ -135,9 +141,7 @@ internal class AudioSpectrumMonitor(
                         }
                     }
                     val individualMetrics = individual?.logSample(individualFft)
-                    val globalMetrics = global?.logSample(globalFft, onGlobalPeak?.let { report ->
-                        { peak -> report(probe.measurementRevision, peak) }
-                    })
+                    val globalMetrics = global?.logSample(globalFft)
                     if (selected.individual != null && selected.global != null &&
                         individualMetrics != null && globalMetrics != null
                     ) {
@@ -282,7 +286,7 @@ private class SpectrumTap(
             diagnostics.event("ERROR", sessionId) {
                 "source=$source visualizer=$identity operation=getFft result=${fftResult ?: "-"} detail=\"${error.message}\""
             }
-            close()
+            // A failed FFT must not disable an otherwise available native peak meter.
             null
         }
     }
@@ -301,7 +305,26 @@ private class SpectrumTap(
 
     private fun hasCurrentFft(): Boolean = isOpen && fftResult == Visualizer.SUCCESS
 
-    fun logSample(spectrum: ProbeSpectrum?, onPeak: ((Int) -> Unit)? = null): TapMetrics? {
+    private val meterWindow = NativeMeterWindow()
+    private var latestNative = emptyMap<String, Double>()
+
+    fun pollNative(revision: Long, now: Long, logNow: Boolean, onPeak: ((Int) -> Unit)? = null) {
+        if (!isOpen || !nativePeakRms) return
+        if (meterWindow.revision >= 0 && meterWindow.revision != revision) logMeterSummary("revision_end")
+        latestNative = logNativePeakRms(onPeak, revision, now, logNow)
+    }
+
+    private fun logMeterSummary(reason: String) {
+        if (meterWindow.revision < 0) return
+        diagnostics.event("NATIVE_METER_SUMMARY", sessionId) {
+            "source=$source reason=$reason meter_revision=${meterWindow.revision} " +
+                "max_peak_mb=${meterWindow.maxPeakMb ?: "-"} over_scale_readings=${meterWindow.overScaleReadings} " +
+                "valid_readings=${meterWindow.validReadings} unavailable_readings=${meterWindow.unavailableReadings} " +
+                "max_poll_gap_ms=${meterWindow.maxGapMs} history_ms=unknown"
+        }
+    }
+
+    fun logSample(spectrum: ProbeSpectrum?): TapMetrics? {
         if (spectrum == null) return null
         diagnostics.event("CAPTURE_SAMPLE", sessionId) {
             "source=$source visualizer=$identity fft_buffer=$bufferIdentity capture_size=${bytes.size} " +
@@ -323,17 +346,24 @@ private class SpectrumTap(
                 }
         }
         val waveform = logWaveform(spectrum)
-        val native = if (nativePeakRms) logNativePeakRms(onPeak) else emptyMap()
+        val native = latestNative
         return TapMetrics(waveform, native)
     }
 
-    private fun logNativePeakRms(onPeak: ((Int) -> Unit)?): Map<String, Double> {
+    private fun logNativePeakRms(onPeak: ((Int) -> Unit)?, revision: Long, now: Long, logNow: Boolean): Map<String, Double> {
         try {
             val measurement = Visualizer.MeasurementPeakRms()
+            val start = SystemClock.elapsedRealtimeNanos()
             val result = visualizer.getMeasurementPeakRms(measurement)
-            diagnostics.event("CAPTURE_SAMPLE", sessionId) {
+            val durationUs = (SystemClock.elapsedRealtimeNanos() - start) / 1_000
+            meterWindow.record(revision, now, measurement.mPeak.takeIf { result == Visualizer.SUCCESS })
+            if (logNow) diagnostics.event("CAPTURE_SAMPLE", sessionId) {
                 val valid = result == Visualizer.SUCCESS
                 "source=$source visualizer=$identity api=getMeasurementPeakRms result=$result " +
+                    "meter_revision=$revision meter_call_us=$durationUs resolution_mb=1 history_ms=unknown " +
+                    "max_peak_mb=${meterWindow.maxPeakMb ?: "-"} over_scale_readings=${meterWindow.overScaleReadings} " +
+                    "valid_readings=${meterWindow.validReadings} unavailable_readings=${meterWindow.unavailableReadings} " +
+                    "max_poll_gap_ms=${meterWindow.maxGapMs} fft_available=${hasCurrentFft()} " +
                     "native_peak_mb=${measurement.mPeak.takeIf { valid } ?: "-"} " +
                     "native_rms_mb=${measurement.mRms.takeIf { valid } ?: "-"} " +
                     "native_peak_dbfs=${diagNumber((measurement.mPeak / 100.0).takeIf { valid })} " +
@@ -344,7 +374,8 @@ private class SpectrumTap(
                 return mapOf("peak" to 10.0.pow(measurement.mPeak / 2000.0), "rms" to 10.0.pow(measurement.mRms / 2000.0))
             }
         } catch (error: RuntimeException) {
-            diagnostics.event("ERROR", sessionId) {
+            meterWindow.record(revision, now, null)
+            if (logNow) diagnostics.event("ERROR", sessionId) {
                 "source=$source visualizer=$identity operation=getMeasurementPeakRms detail=\"${error.message}\""
             }
         }
@@ -397,6 +428,7 @@ private class SpectrumTap(
 
     override fun close() {
         if (!isOpen) return
+        logMeterSummary("capture_end")
         isOpen = false
         try {
             try {

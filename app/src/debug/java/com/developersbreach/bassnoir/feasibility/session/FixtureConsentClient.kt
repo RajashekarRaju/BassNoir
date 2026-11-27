@@ -16,7 +16,8 @@ internal data class FixtureLease(
     val sessionId: Int,
     val uid: Int,
     val generation: String,
-    val amplitude: ToneAmplitude
+    val amplitude: ToneAmplitude,
+    val signal: String = "PHASE_0_6"
 )
 
 internal class FixtureConsentClient(private val context: Context) {
@@ -35,6 +36,6 @@ internal class FixtureConsentClient(private val context: Context) {
         val generation = response.getString("generation")?.takeIf { it.isNotBlank() } ?: return@withContext null
         val amplitude = ToneAmplitude.entries.firstOrNull { it.name == response.getString("amplitude") }
             ?: return@withContext null
-        FixtureLease(session, uid, generation, amplitude)
+        FixtureLease(session, uid, generation, amplitude, response.getString("signal") ?: "PHASE_0_6")
     }
 }

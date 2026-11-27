@@ -21,3 +21,5 @@ android {
 androidComponents {
     beforeVariants(selector().withBuildType("release")) { it.enable = false }
 }
+
+dependencies { testImplementation(libs.junit) }

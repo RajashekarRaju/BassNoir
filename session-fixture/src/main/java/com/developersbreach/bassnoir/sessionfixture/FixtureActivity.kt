@@ -30,6 +30,7 @@ class FixtureActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private var track: AudioTrack? = null
     private var halfAmplitude = false
+    private var stressSignal: StressSignal? = null
     private var visible = false
     private lateinit var status: TextView
     private lateinit var targeted: CheckBox
@@ -63,6 +64,12 @@ class FixtureActivity : Activity() {
         controls.button("Revoke attachment consent") { revokeConsent() }
         controls.button("Use full PCM on next start") { if (track == null) chooseAmplitude(false) }
         controls.button("Use half PCM on next start") { if (track == null) chooseAmplitude(true) }
+        controls.button("Use original Phase 0.6 signal on next start") { if (track == null) stressSignal = null }
+        StressSignal.entries.forEach { signal ->
+            controls.button("Next stress signal · ${signal.name}") {
+                if (track == null) { stressSignal = signal; status.text = "Next · $signal · 5% track gain · ten seconds" }
+            }
+        }
         setContentView(ScrollView(this).apply { addView(controls) })
         runScenario(intent.getStringExtra("scenario"))
     }
@@ -93,7 +100,7 @@ class FixtureActivity : Activity() {
         if (!visible || Build.VERSION.SDK_INT < 34 || !targeted.isChecked || !shareIdentity.isChecked ||
             audio.playState != AudioTrack.PLAYSTATE_PLAYING || FixtureConsentProvider.current != null) return
         val value = FixtureConsent(audio.audioSessionId, UUID.randomUUID().toString(),
-            if (halfAmplitude) "HALF" else "FULL")
+            if (halfAmplitude) "HALF" else "FULL", stressSignal?.name ?: "PHASE_0_6")
         FixtureConsentProvider.current = value
         announceCurrent(OPEN)
         record("attachment_consent", value.session, "pcm_amplitude=${value.amplitude}")
@@ -121,7 +128,8 @@ class FixtureActivity : Activity() {
 
     private fun startTone() {
         if (track != null) return
-        val pcm = fixtureTone(if (halfAmplitude) 0.5 else 1.0)
+        val stress = stressSignal
+        val pcm = stress?.pcm() ?: fixtureTone(if (halfAmplitude) 0.5 else 1.0)
         val audio = AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
@@ -129,18 +137,25 @@ class FixtureActivity : Activity() {
             )
             .setAudioFormat(
                 AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .setSampleRate(48_000).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build()
+                    .setSampleRate(48_000).setChannelMask(if (stress == null) AudioFormat.CHANNEL_OUT_MONO else AudioFormat.CHANNEL_OUT_STEREO).build()
             )
             .setTransferMode(AudioTrack.MODE_STATIC)
             .setBufferSizeInBytes(pcm.size * 2)
             .build()
         try {
             check(audio.write(pcm, 0, pcm.size) == pcm.size)
-            check(audio.setLoopPoints(0, pcm.size, -1) == AudioTrack.SUCCESS)
+            check(audio.setLoopPoints(0, pcm.size / if (stress == null) 1 else 2, -1) == AudioTrack.SUCCESS)
+            if (stress != null) check(audio.setVolume(0.05f) == AudioTrack.SUCCESS)
             check(audio.audioSessionId > 0)
             audio.play()
             check(audio.playState == AudioTrack.PLAYSTATE_PLAYING)
             track = audio
+            if (stress != null) {
+                record("stress_signal", audio.audioSessionId,
+                    "signal=$stress rate_hz=48000 channels=2 frames=48000 peak_bound=${stress.peakBound} " +
+                        "tones=${stress.tonesHzWeights} track_gain=0.05 duration_ms=10000")
+                handler.postDelayed({ if (track === audio) stopTone() }, 10_000)
+            }
             status.text = "Playing · session ${audio.audioSessionId}"
             record("playback_started", audio.audioSessionId, "pcm_amplitude=${if (halfAmplitude) "HALF" else "FULL"}")
             handler.postDelayed({
@@ -205,6 +220,7 @@ class FixtureActivity : Activity() {
         handler.removeCallbacksAndMessages(null)
         stopTone()
         halfAmplitude = false
+        stressSignal = null
         targeted.isChecked = scenario != "C"
         shareIdentity.isChecked = Build.VERSION.SDK_INT >= 34 && scenario != "B_PRIVATE"
         record("scenario_selected", null, "scenario=$scenario")

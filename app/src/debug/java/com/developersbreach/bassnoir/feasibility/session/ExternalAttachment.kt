@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 internal data class ExternalAttachmentState(
+    val headroomProfile: HeadroomProfile = HeadroomProfile.REFERENCE,
     val candidate: SessionAnnouncement? = null,
     val lease: FixtureLease? = null,
     val spotifyCandidate: SpotifyCandidate? = null,
@@ -41,6 +42,11 @@ internal class ExternalAttachment(
     private var checkpoint = 0
     private var failed = false
     private var cleanupFailed = false
+
+    fun selectHeadroomProfile(profile: HeadroomProfile) {
+        if (state.value.runId != null) return
+        mutable.value = state.value.copy(headroomProfile = profile)
+    }
 
     fun onAnnouncement(event: SessionAnnouncement) {
         if (event.isSpotifyAnnouncement()) {
@@ -97,7 +103,7 @@ internal class ExternalAttachment(
             return
         }
         val announcement = candidate.announcement
-        val id = begin(current.copy(spotifyTrial = SpotifyTrial(candidate, expectedRoute)), null)
+        val id = begin(current.copy(spotifyTrial = SpotifyTrial(candidate, expectedRoute), headroomProfile = HeadroomProfile.REFERENCE), null)
         log("EXTERNAL_ATTACHMENT_START", id,
             "authorized_session=${candidate.sessionId} package=$SPOTIFY_PACKAGE eligibility=spotify_operator " +
                 "provenance=implicit_open sender_identity=${announcement.identity} " +
@@ -154,7 +160,7 @@ internal class ExternalAttachment(
         log("EXTERNAL_ATTACHMENT_START", id,
             "authorized_session=${lease.sessionId} package=$FIXTURE_PACKAGE sender_uid=${lease.uid} " +
                 "provenance=verified_targeted_open owner_evidence=same_signature_fixture_binder " +
-                "user_authorized=true pcm_amplitude=${lease.amplitude} route=${route()}")
+                "user_authorized=true pcm_amplitude=${lease.amplitude} signal=${lease.signal} profile=${current.headroomProfile} route=${route()}")
     }
 
     private fun begin(current: ExternalAttachmentState, amplitude: ToneAmplitude?): String {
