@@ -5,6 +5,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StressSignalTest {
+    @Test fun placementWhitelistCannotSelectHighAmplitudeSignals() {
+        assertEquals(setOf("BASS_50", "MID_1000", "QUIET_UNEQUAL_STEREO", "QUIET_BASS_MID"),
+            QUIET_PLACEMENT_SIGNALS.map { it.name }.toSet())
+        assertTrue(QUIET_PLACEMENT_SIGNALS.all { it.peakBound <= .20 })
+        assertFalse(StressSignal.NEAR_FULL_MID in QUIET_PLACEMENT_SIGNALS)
+    }
     @Test fun deterministicPcmNeverClipsOrWraps() {
         StressSignal.entries.forEach { signal ->
             val pcm = signal.pcm()

@@ -246,7 +246,10 @@ class FixtureActivity : Activity() {
                 return
             }
             halfAmplitude = intent.getBooleanExtra("half", false)
-            stressSignal = if (intent.getBooleanExtra("stereo",false)) StressSignal.QUIET_UNEQUAL_STEREO else StressSignal.QUIET_BASS_MID
+            val quiet = intent.getStringExtra("quiet_signal")
+            stressSignal = if (quiet != null) {
+                StressSignal.entries.firstOrNull { it.name == quiet && it in QUIET_PLACEMENT_SIGNALS } ?: return
+            } else if (intent.getBooleanExtra("stereo",false)) StressSignal.QUIET_UNEQUAL_STEREO else StressSignal.QUIET_BASS_MID
             stressTrackGain = intent.getFloatExtra("track_gain",0.025f)
             if (stressTrackGain !in listOf(0.025f,0.05f)) return
             stressWindow = StressRunWindow.DEPTH_SEQUENCE

@@ -6,6 +6,9 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+internal val QUIET_PLACEMENT_SIGNALS = setOf(StressSignal.BASS_50, StressSignal.MID_1000,
+    StressSignal.QUIET_UNEQUAL_STEREO, StressSignal.QUIET_BASS_MID)
+
 // One second, stereo PCM16 at 48 kHz. Coefficients have a proven sum-of-amplitudes bound.
 internal enum class StressSignal(val peakBound: Double, val tonesHzWeights: List<Pair<Int, Double>>) {
     BASS_50(0.2, listOf(50 to 1.0)),
