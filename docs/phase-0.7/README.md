@@ -136,8 +136,16 @@ historical records and are superseded only by explicit later verified results. P
 and the atomic shared-effect isolation gate remain closed.
 
 
-Current review status: [physical measurement findings](measurement-capability.md) include the
+Physical review status: [measurement findings](measurement-capability.md) include the
 completed speaker reference repeat and three-profile quiet single-tone comparison. Supported PCM
 capture is upstream on this Pixel path. Composite playback was cancelled by the existing guard
 while notification audio was active, and physical research stopped for review. No production
 approval, profile recommendation or subsequent phase is implied.
+
+## Phase 0.7.3.0 production architecture review
+
+Phase 0.7.2.1 is paused and partially validated at `a5ab256`. Adaptive bass work in
+Phase 0.7.2.2 remains deferred. The authorized
+[production attachment assessment](production-attachment-feasibility.md) evaluates the public
+effect controller architecture and three positive-session engines. The assessment found no
+acceptable standalone production path for arbitrary third-party playback and stops for review.
