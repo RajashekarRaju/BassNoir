@@ -10,6 +10,8 @@ import kotlin.math.sin
 internal enum class StressSignal(val peakBound: Double, val tonesHzWeights: List<Pair<Int, Double>>) {
     BASS_50(0.2, listOf(50 to 1.0)),
     MID_1000(0.2, listOf(1000 to 1.0)),
+    QUIET_UNEQUAL_STEREO(0.2, listOf(50 to 1.0)),
+    QUIET_BASS_MID(0.2, listOf(50 to 0.5, 1000 to 0.5)),
     MULTITONE(0.8, listOf(50 to 0.4, 125 to 0.3, 1000 to 0.3)),
     NEAR_FULL_MID(0.98, listOf(1000 to 1.0)),
     SUB_BASS_25_HIGH_PEAK(0.98, listOf(25 to 1.0)),
@@ -30,7 +32,7 @@ internal enum class StressSignal(val peakBound: Double, val tonesHzWeights: List
                 val phase = frame % 12_000
                 if (phase < 480) 0.5 - 0.5 * cos(2 * PI * phase / 479) else 0.0
             } else 1.0
-            val value = if (this == UNEQUAL_STEREO && channel == 1) {
+            val value = if ((this == UNEQUAL_STEREO || this == QUIET_UNEQUAL_STEREO) && channel == 1) {
                 0.1 * sin(2 * PI * 1000 * frame / 48_000)
             } else tonesHzWeights.sumOf { (hz, weight) -> weight * sin(2 * PI * hz * frame / 48_000) }
             val scaled = value * peakBound * envelope * scale

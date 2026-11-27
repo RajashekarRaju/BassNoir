@@ -21,6 +21,17 @@ internal data class FixtureLease(
 )
 
 internal class FixtureConsentClient(private val context: Context) {
+    fun stillConsents(lease: FixtureLease): Boolean {
+        val provider = context.packageManager.resolveContentProvider(AUTHORITY, 0) ?: return false
+        if (provider.packageName != FIXTURE_PACKAGE || provider.applicationInfo.uid != lease.uid ||
+            context.packageManager.checkSignatures(context.packageName, FIXTURE_PACKAGE) != PackageManager.SIGNATURE_MATCH) return false
+        val nonce = UUID.randomUUID().toString()
+        val response = context.contentResolver.call(Uri.parse("content://$AUTHORITY"), "current_consent", nonce,
+            Bundle().apply { putInt("session", lease.sessionId) }) ?: return false
+        return response.getString("nonce") == nonce && response.getInt("session") == lease.sessionId &&
+            response.getString("generation") == lease.generation
+    }
+
     suspend fun confirm(candidate: SessionAnnouncement): FixtureLease? = withContext(Dispatchers.IO) {
         val session = candidate.sessionId?.takeIf { it > 0 } ?: return@withContext null
         val provider = context.packageManager.resolveContentProvider(AUTHORITY, 0) ?: return@withContext null

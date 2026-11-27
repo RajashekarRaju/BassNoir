@@ -244,3 +244,52 @@ Original archive manifests verified independently:
 Volume correction and speaker preflight/terminal supplements have separate checksum manifests.
 Final verification covered 128 manifests and 661 entries with zero mismatches. Terminal
 AudioFlinger evidence showed zero effect chains on the listed output threads after lab exit.
+
+
+## Measurement-capability continuation · predeclared scope
+
+The reviewed A2DP 20/20 run is accepted under its recorded 14/25 conditions. Its volume discrepancy
+and the incomplete speaker 8/25 archive remain intact. Unresolved FFT data is not a DSP failure.
+
+Operator authorization for this continuation: speaker 14/25 for one bounded original reference
+suite; quiet .20-bound fixture PCM at .025/.05 track gains and media indices 8/10, earphones unworn.
+No near-full-scale source or additional output increase is authorized. NEAR_FULL_MID is the future
+high-peak, low-bass-content control; 80 Hz remains bass. No profile recommendation is preselected.
+
+New host gate: verify-playback-level.py reads fresh audio-service media state, media-policy selected
+strategy device and the independent media-session volume query. Every value must match the exact
+operator-authorized route/index, with unmuted media. It records failed preflights and never changes
+volume. Its optional tap follows verification immediately. This is a preflight, not an atomic
+platform reservation; route/volume changes afterward still require abort. Fixture QUIET_CAPTURE
+also checks public expected speaker routing and applied 8/10 volume before starting. Live stress
+playback retains its fixed deadline and Activity cleanup. The original diagnostic suite is unchanged.
+
+Bounded capture design: at most 45 minutes for new tooling and initial feasibility checks; individual
+recordings at most 60 seconds, fixture playback at most 90 seconds. Debug-only, non-exported
+mediaProjection foreground service starts only after the system consent result and a current signed
+fixture Binder consent lease. UID and USAGE_MEDIA filters are mandatory, with no microphone source,
+filter broadening or fallback. The OS-required temporary debug notification is separate from deferred
+production notifications. RECORD_AUDIO is checked; no permission bypass or shell projection grant.
+Session/UID/generation consent is rechecked at 250 ms intervals. Projection withdrawal, observation
+shutdown, panel disposal, fixture consent loss, read failure and deadline terminate capture. Worker
+cleanup stops/releases AudioRecord; service cleanup stops projection and foreground ownership.
+
+Default capture candidate: stereo PCM float at 48 kHz. Separately selectable PCM16 and 44.1 kHz
+are candidates, not claims of device support. Captures stay in app-private no-backup storage, then
+the established private archive. Save delivered PCM, nonblocking read frame counts, timestamps,
+empty-read count and maximum data-read gap. These do not prove absence of native overruns or give
+source-to-capture latency by themselves. Record actual format/readback and native route/chain evidence.
+
+First use quiet unequal stereo (left 50 Hz .20, right 1 kHz .02), full/half at an identical tap, then
+quiet bass/mid (.10 each) and controlled effect states. Require separate channel spectra, -6.02 ±.20 dB
+amplitude calibration and demonstrable effect response before calling the tap downstream. A capture
+showing no effect response is unsuitable for downstream transient/linkage validation; stop expanding
+that path. UID exclusion must be verified with a separately consenting controlled unrelated source,
+never Spotify. If not tested, report exclusion as configured, not experimentally established.
+
+Gain placement: compare .025/.05 at fixed source/media/route, disabled versus neutral-enabled effect;
+separately compare media 8/10. Retain native track/port gains and both taps where available. A
+measured downstream ratio does not establish detector input. Three-profile steady-state comparison
+may still use calibrated native/FFT instruments if higher-resolution capture is upstream. Preserve
+three independent repeats and existing tolerances before selecting a candidate. No transient,
+stereo-linking, true-peak or clipping-free claim follows from aggregate meters.

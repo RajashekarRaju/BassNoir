@@ -1,6 +1,9 @@
 package com.developersbreach.bassnoir.feasibility.ui
 
 import android.os.SystemClock
+import android.media.AudioManager
+import android.content.Intent
+import com.developersbreach.bassnoir.feasibility.capture.FixtureCaptureService
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -46,12 +49,14 @@ internal fun ExternalSessionDiscoveryLab(
     DisposableEffect(lifecycle, observer) {
         val listener = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
+                context.stopService(Intent(context, FixtureCaptureService::class.java))
                 runtime.attachment.observationEnded("activity_stopped")
                 observer.stop("activity_stopped")
             }
         }
         lifecycle.addObserver(listener)
         onDispose {
+            context.stopService(Intent(context, FixtureCaptureService::class.java))
             lifecycle.removeObserver(listener)
             runtime.attachment.observationEnded("panel_disposed")
             observer.stop("panel_disposed")
@@ -63,9 +68,20 @@ internal fun ExternalSessionDiscoveryLab(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         HorizontalDivider()
         Text("External Session Discovery", style = MaterialTheme.typography.titleMedium)
+        Text("Lab volume commands require separate operator authorization and independent applied-level verification.")
+        FlowRow {
+            listOf(8, 10, 14).forEach { level ->
+                OutlinedButton(onClick = {
+                    context.getSystemService(AudioManager::class.java).setStreamVolume(AudioManager.STREAM_MUSIC, level, 0)
+                }) { Text("Request media $level/25") }
+            }
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (state.running) {
-                OutlinedButton(onClick = { runtime.attachment.observationEnded("observation_stopped"); observer.stop() }) { Text("Stop observation") }
+                OutlinedButton(onClick = {
+                    context.stopService(Intent(context, FixtureCaptureService::class.java))
+                    runtime.attachment.observationEnded("observation_stopped"); observer.stop()
+                }) { Text("Stop observation") }
             } else {
                 OutlinedButton(onClick = observer::start) { Text("Start observation") }
             }

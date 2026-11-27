@@ -4,6 +4,8 @@ import android.app.Activity
 import android.app.BroadcastOptions
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.media.audiofx.AudioEffect
@@ -89,6 +91,7 @@ class FixtureActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         runScenario(intent.getStringExtra("scenario"))
     }
 
@@ -230,6 +233,28 @@ class FixtureActivity : Activity() {
 
     // Bounded device test cases allow the observer to stay visible without a background service.
     private fun runScenario(scenario: String?) {
+        if (scenario == "QUIET_CAPTURE") {
+            handler.removeCallbacksAndMessages(null)
+            stopTone()
+            if (Build.VERSION.SDK_INT < 33) return
+            val manager = getSystemService(AudioManager::class.java)
+            val expected = intent.getIntExtra("authorized_level", -1)
+            val route = manager.getAudioDevicesForAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
+            if (expected !in listOf(8,10) || manager.getStreamVolume(AudioManager.STREAM_MUSIC) != expected ||
+                route.size != 1 || route.single().type != AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
+                record("playback_aborted", null, "reason=unverified_authorized_level_or_route")
+                return
+            }
+            halfAmplitude = intent.getBooleanExtra("half", false)
+            stressSignal = if (intent.getBooleanExtra("stereo",false)) StressSignal.QUIET_UNEQUAL_STEREO else StressSignal.QUIET_BASS_MID
+            stressTrackGain = intent.getFloatExtra("track_gain",0.025f)
+            if (stressTrackGain !in listOf(0.025f,0.05f)) return
+            stressWindow = StressRunWindow.DEPTH_SEQUENCE
+            targeted.isChecked = true
+            shareIdentity.isChecked = Build.VERSION.SDK_INT >= 34
+            handler.postDelayed({ startTone(); consent() }, 500)
+            return
+        }
         if (scenario !in setOf("A", "A_BEFORE", "B", "B_PRIVATE", "C", "D", "E")) return
         handler.removeCallbacksAndMessages(null)
         stopTone()

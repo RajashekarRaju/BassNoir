@@ -148,6 +148,7 @@ internal fun ExternalAttachmentPanel(runtime: ExternalAttachmentRuntime, granted
     }
     val candidate = state.candidate
     val lease = state.lease
+    if (lease != null) FixtureCapturePanel(lease, permission)
     val trial = state.spotifyTrial
     val spotify = trial?.candidate ?: state.spotifyCandidate
     val run = state.runId

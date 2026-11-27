@@ -46,6 +46,14 @@ class StressSignalTest {
         val stereo = StressSignal.UNEQUAL_STEREO.pcm()
         assertEquals(0.98, amplitude(stereo, 50, 0), 0.0001)
         assertEquals(0.098, amplitude(stereo, 1000, 1), 0.0001)
+        val quiet = StressSignal.QUIET_UNEQUAL_STEREO.pcm()
+        assertEquals(0.2, amplitude(quiet, 50, 0), 0.0001)
+        assertEquals(0.02, amplitude(quiet, 1000, 1), 0.0001)
+        assertEquals(0.0, amplitude(quiet, 50, 1), 0.0001)
+        assertEquals(0.0, amplitude(quiet, 1000, 0), 0.0001)
+        val control = StressSignal.QUIET_BASS_MID.pcm()
+        assertEquals(0.1, amplitude(control, 50, 0), 0.0001)
+        assertEquals(0.1, amplitude(control, 1000, 0), 0.0001)
     }
     @Test fun halfSelectionAndMetadataDescribeActualGeneratedPcm() {
         for (signal in StressSignal.entries) {
