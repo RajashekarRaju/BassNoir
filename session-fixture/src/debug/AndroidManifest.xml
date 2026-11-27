@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="com.developersbreach.bassnoir" />
+        <intent><action android:name="android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL" /></intent>
+        <intent><action android:name="android.media.action.OPEN_AUDIO_EFFECT_CONTROL_SESSION" /></intent>
+        <intent><action android:name="android.media.action.CLOSE_AUDIO_EFFECT_CONTROL_SESSION" /></intent>
+    </queries>
+    <application>
+        <activity android:name=".FixtureProvenanceActivity" android:exported="true" />
+    </application>
+</manifest>

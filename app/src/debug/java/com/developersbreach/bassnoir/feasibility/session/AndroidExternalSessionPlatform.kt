@@ -22,39 +22,11 @@ internal class AndroidExternalSessionPlatform(private val context: Context) : Ex
         val filter = IntentFilter().apply { AnnouncementAction.entries.forEach { addAction(it.intentAction) } }
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                val action = AnnouncementAction.entries.firstOrNull { it.intentAction == intent.action } ?: return
-                val senderPackage = if (Build.VERSION.SDK_INT >= 34) sentFromPackage else null
-                val senderUid = if (Build.VERSION.SDK_INT >= 34) sentFromUid else null
-                val delivery = when {
-                    intent.component != null -> AnnouncementDelivery.EXPLICIT_COMPONENT
-                    intent.`package` != null -> AnnouncementDelivery.PACKAGE_TARGETED
-                    else -> AnnouncementDelivery.IMPLICIT
-                }
-                val received = System.currentTimeMillis()
-                val event = try {
-                    parseExtras(intent, action, delivery, received, senderPackage, senderUid)
-                } catch (_: RuntimeException) {
-                    RawAnnouncement(action, delivery, received, null, null, null, senderPackage, senderUid, true)
-                }
-                receive(event)
+                readAnnouncement(intent)?.let(receive)
             }
         }
         ContextCompat.registerReceiver(context, receiver, filter, null, handler, ContextCompat.RECEIVER_EXPORTED)
         return AutoCloseable { context.unregisterReceiver(receiver) }
-    }
-
-    // Inspect only documented extras. Typed getters collapse wrong types into missing defaults.
-    @Suppress("DEPRECATION")
-    private fun parseExtras(
-        intent: Intent, action: AnnouncementAction, delivery: AnnouncementDelivery,
-        received: Long, senderPackage: String?, senderUid: Int?
-    ): RawAnnouncement {
-        val extras = intent.extras
-        return RawAnnouncement(
-            action, delivery, received, extras?.get(AudioEffect.EXTRA_AUDIO_SESSION),
-            extras?.get(AudioEffect.EXTRA_PACKAGE_NAME), extras?.get(AudioEffect.EXTRA_CONTENT_TYPE),
-            senderPackage, senderUid
-        )
     }
 
     override fun registerPlayback(receive: (List<PlaybackAttributes>) -> Unit): AutoCloseable {
@@ -88,5 +60,27 @@ internal class AndroidExternalSessionPlatform(private val context: Context) : Ex
     private fun List<AudioPlaybackConfiguration>.toPublicAttributes() = map { config ->
         val attributes = config.audioAttributes
         PlaybackAttributes(attributes.usage, attributes.contentType, attributes.flags)
+    }
+}
+
+// Inspect only documented extras. Typed getters collapse wrong types into missing defaults.
+@Suppress("DEPRECATION")
+internal fun BroadcastReceiver.readAnnouncement(intent: Intent): RawAnnouncement? {
+    val action = AnnouncementAction.entries.firstOrNull { it.intentAction == intent.action } ?: return null
+    val senderPackage = if (Build.VERSION.SDK_INT >= 34) sentFromPackage else null
+    val senderUid = if (Build.VERSION.SDK_INT >= 34) sentFromUid else null
+    val delivery = when {
+        intent.component != null -> AnnouncementDelivery.EXPLICIT_COMPONENT
+        intent.`package` != null -> AnnouncementDelivery.PACKAGE_TARGETED
+        else -> AnnouncementDelivery.IMPLICIT
+    }
+    val received = System.currentTimeMillis()
+    return try {
+        val extras = intent.extras
+        RawAnnouncement(action, delivery, received, extras?.get(AudioEffect.EXTRA_AUDIO_SESSION),
+            extras?.get(AudioEffect.EXTRA_PACKAGE_NAME), extras?.get(AudioEffect.EXTRA_CONTENT_TYPE),
+            senderPackage, senderUid)
+    } catch (_: RuntimeException) {
+        RawAnnouncement(action, delivery, received, null, null, null, senderPackage, senderUid, true)
     }
 }

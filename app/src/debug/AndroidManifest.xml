@@ -6,6 +6,20 @@
         <provider android:authorities="com.developersbreach.bassnoir.sessionfixture.consent" />
     </queries>
     <application>
+        <activity android:name=".feasibility.provenance.EffectPanelProbeActivity"
+            android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <receiver android:name=".feasibility.provenance.PanelProbeReceiver"
+            android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.media.action.OPEN_AUDIO_EFFECT_CONTROL_SESSION" />
+                <action android:name="android.media.action.CLOSE_AUDIO_EFFECT_CONTROL_SESSION" />
+            </intent-filter>
+        </receiver>
         <service android:name=".feasibility.capture.FixtureCaptureService"
             android:exported="false" android:foregroundServiceType="mediaProjection" />
     </application>
