@@ -50,6 +50,8 @@ internal enum class OwnershipCase(
     D_DP_ON_EQ(Engine.DP, Engine.EQ, sentinelEnabled = true),
     D_BASS_ON_DP(Engine.BASS, Engine.DP, sentinelEnabled = true),
     D_EQ_ON_DP(Engine.EQ, Engine.DP, sentinelEnabled = true),
+    D_BASS_ON_EQ(Engine.BASS, Engine.EQ, sentinelEnabled = true),
+    D_EQ_ON_BASS(Engine.EQ, Engine.BASS, sentinelEnabled = true),
     E_DP(Engine.DP, Engine.DP, lateSentinel = true),
     E_BASS(Engine.BASS, Engine.BASS, lateSentinel = true),
     E_EQ(Engine.EQ, Engine.EQ, lateSentinel = true),

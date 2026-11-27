@@ -62,7 +62,12 @@ class IdleOwnershipTest {
             try {
                 controller.release("finally")
             } finally {
-                fixture.finish()
+                if (fixture.finish()) {
+                    Log.i(OWNERSHIP_TAG, "run=$run actor=controller stage=after_fixture_closed " +
+                        "session=$session pid=${Process.myPid()}")
+                    // The host can examine cleanup while this instrumentation process still lives.
+                    observe()
+                }
             }
         }
     }
@@ -109,11 +114,10 @@ private class IdleFixtureClient(
         Bundle().apply { putString("lease", checkNotNull(lease)) }
     )) { "Idle fixture revoked the lease before $stage." }
 
-    fun finish() {
+    fun finish(): Boolean =
         runCatching { read("finish") }.onFailure {
             Log.e(OWNERSHIP_TAG, "run=$run actor=controller cleanup=fixture_revoked_or_failed", it)
-        }
-    }
+        }.isSuccess
 }
 
 private class ControllerAttempt(private val run: String, private val session: Int) {
