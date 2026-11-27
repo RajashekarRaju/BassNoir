@@ -30,7 +30,7 @@ private const val CLOSE = AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION
 class FixtureProvenanceActivity : Activity() {
     private enum class Case {
         DIRECT, DIRECT_SHARED, PACKAGE, RESOLVED, CHOOSER, MANUAL, PANEL_MISMATCH,
-        TARGETED_COLD, TARGETED_VISIBLE, IMPLICIT_VISIBLE, EXPLICIT_COLD
+        TARGETED_COLD, TARGETED_VISIBLE, IMPLICIT_VISIBLE, EXPLICIT_COLD, MISMATCHED_SESSION
     }
 
     private data class Message(
@@ -68,6 +68,16 @@ class FixtureProvenanceActivity : Activity() {
             "candidates=${candidates.joinToString(",") { "${it.activityInfo.packageName}/${it.activityInfo.name}" }}")
         when (selected) {
             Case.TARGETED_COLD, Case.EXPLICIT_COLD -> sendTargeted(session, selected == Case.EXPLICIT_COLD)
+            Case.MISMATCHED_SESSION -> {
+                val other = manager.generateAudioSessionId()
+                if (other <= 0 || other == session) {
+                    record("unsupported", "reason=second_session_id_unavailable")
+                    return
+                }
+                record("different_id", "session=$session other_session=$other")
+                send(listOf(Message(OPEN, session, packageName), Message(CLOSE, other, packageName),
+                    Message(CLOSE, session, packageName)), implicit = false, explicit = false)
+            }
             Case.TARGETED_VISIBLE, Case.IMPLICIT_VISIBLE -> {
                 val implicit = selected == Case.IMPLICIT_VISIBLE
                 if (implicit && !canSendImplicit()) return
