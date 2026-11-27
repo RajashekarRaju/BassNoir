@@ -44,6 +44,21 @@ def steady_windows(log):
     return output
 
 
+def verify_sequence(windows, experiment):
+    if experiment.startswith('quiet-profile-'):
+        expected = [(False, 0), (True, 0), (True, 50), (True, 100),
+                    (True, 50), (True, 0), (False, 0)]
+    elif experiment.startswith('quiet-calibration-'):
+        expected = [(False, 0), (True, 0), (False, 0)]
+    elif experiment.startswith('quiet-capture-'):
+        expected = [(False, 0), (True, 0), (True, 100), (True, 0), (False, 0)]
+    else:
+        raise ValueError('Undeclared steady-state experiment')
+    actual = [(w['awakened'], w['depth']) for w in windows]
+    if actual != expected or [w['checkpoint'] for w in windows] != list(range(1, len(expected)+1)):
+        raise ValueError('Requested parameter sequence was not completed: ' + str(actual))
+
+
 def analyze(root):
     for line in (root / 'SHA256SUMS').read_text().splitlines():
         digest, name = line.split('  ', 1)
@@ -66,6 +81,7 @@ def analyze(root):
     windows = steady_windows(log)
     if not windows:
         raise ValueError('No measurement checkpoints')
+    verify_sequence(windows, metadata['experiment'])
     for window in windows:
         window['rms_delta_db'] = window['rms_dbfs'] - windows[0]['rms_dbfs']
         if any(r.get('event') == 'EXTERNAL_PLAYBACK_CHANGED' and int(r.get('active_count', '0')) > 1

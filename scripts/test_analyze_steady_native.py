@@ -28,3 +28,11 @@ class SteadyNativeTest(unittest.TestCase):
     def test_unstable_window_is_not_a_steady_transfer_result(self):
         with self.assertRaises(ValueError):
             steady.steady_windows('\n'.join([self.reading(2500),self.reading(4500,rms=-84),self.checkpoint]))
+
+    def test_completed_run_with_missed_depth_change_is_rejected(self):
+        sequence = [(False,0),(True,0),(True,50),(True,100),(True,50),(True,0),(False,0)]
+        windows = [dict(checkpoint=i+1, awakened=a, depth=d) for i,(a,d) in enumerate(sequence)]
+        steady.verify_sequence(windows, 'quiet-profile-MID_1000-PARTIAL_MINUS_3-0.05-10')
+        windows[2]['depth'] = 0
+        with self.assertRaisesRegex(ValueError, 'sequence'):
+            steady.verify_sequence(windows, 'quiet-profile-MID_1000-PARTIAL_MINUS_3-0.05-10')
