@@ -157,3 +157,10 @@ engines, Visualizer and HAL, compares documented equalizer compatibility models,
 bounded protocol and offline tests for review. A standard-contract standalone app remains a
 research candidate. Production approval remains withheld under the existing session ownership
 and shared-effect isolation requirements.
+
+## Phase 0.7.3.2 standard controller provenance
+
+[Result-based panel and broadcast comparison](standard-effect-controller-provenance.md)
+records the observation-only debug matrix on API 34 and 37. The Activity result channel
+corroborated a participating caller. The reported session and shared-engine isolation remain
+unverified by that channel, so the production gate stays closed.
