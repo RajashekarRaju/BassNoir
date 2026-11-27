@@ -103,11 +103,13 @@ behavior were unavailable. Acoustic distortion, true peaks and limiter gain redu
 
 | Debug candidate | Input dB at 0 / 50 / 100% | Nominal strongest EQ plus input at 100% | Device result |
 | --- | --- | --- | --- |
-| REFERENCE | 0 / 0 / 0 | +6 dB | Historical fixture gain; Spotify headroom failure |
-| PARTIAL_MINUS_3 | 0 / −1.5 / −3 | +3 dB | Pending |
-| FULL_MINUS_6 | 0 / −3 / −6 | 0 dB | Pending |
+| REFERENCE | 0 / 0 / 0 | +6 dB | Quiet 50 Hz +3.69 dB at 100%; historical Spotify over-scale readings |
+| PARTIAL_MINUS_3 | 0 / −1.5 / −3 | +3 dB | Quiet 50 Hz +.69 dB at 100%; limiter ceiling unverified |
+| FULL_MINUS_6 | 0 / −3 / −6 | 0 dB | Quiet 50 Hz −2.31 dB at 100%; limiter ceiling unverified |
 
-These last two columns are configuration arithmetic and evidence status. In a linear region,
+The nominal column is configuration arithmetic, not a measured transfer function. The device
+column includes the [controlled quiet Pixel results](measurement-capability.md); all three
+profiles retain +3.70 dB relative 50 Hz versus 1 kHz emphasis at 100%. In a linear region,
 compensation should preserve relative bass-to-mid emphasis while lowering overall level and
 absolute bass gain compared with REFERENCE. Limiter action can change those relationships.
 Full compensation may offer relative emphasis without absolute bass amplification; it may

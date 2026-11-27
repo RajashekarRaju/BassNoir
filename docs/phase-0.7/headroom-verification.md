@@ -107,3 +107,15 @@ authorized speaker repeat, applied-level gate, fixture-only capture placement, q
 calibration and finite three-profile research. Earlier pending/incomplete checkpoints above remain
 historical records and are superseded only by explicit later verified results. Production approval
 and the atomic shared-effect isolation gate remain closed.
+
+
+### Physical continuation review stop
+
+The [measurement-capability report](measurement-capability.md) now records speaker 20/20 at
+separately authorized, verified 14/25, calibrated quiet .025/.05 track and media 8/10 gain ratios,
+an upstream fixture-only PCM tap, and 18 accepted single-tone profile runs. The first quiet
+composite run stopped on the preserved global guard during notification overlap; its cancelled
+archive remains intact. Composite overall level, downstream limiter/transient/stereo performance
+and perceptual benefit remain unverified. Physical playback stopped for review. No profile is
+recommended; production approval remains withheld and the public atomic shared-effect isolation
+blocker remains unresolved.

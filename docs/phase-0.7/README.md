@@ -134,3 +134,10 @@ authorized speaker repeat, applied-level gate, fixture-only capture placement, q
 calibration and finite three-profile research. Earlier pending/incomplete checkpoints above remain
 historical records and are superseded only by explicit later verified results. Production approval
 and the atomic shared-effect isolation gate remain closed.
+
+
+Current review status: [physical measurement findings](measurement-capability.md) include the
+completed speaker reference repeat and three-profile quiet single-tone comparison. Supported PCM
+capture is upstream on this Pixel path. Composite playback was cancelled by the existing guard
+while notification audio was active, and physical research stopped for review. No production
+approval, profile recommendation or subsequent phase is implied.

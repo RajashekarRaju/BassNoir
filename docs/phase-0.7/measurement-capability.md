@@ -154,8 +154,8 @@ The finite protocol uses identical 48 kHz PCM16 signals, full .20-bound source s
 speaker 10/25, clean preflight and requested sequence Dormant → 0 → 50 → 100 → 50 → 0 → release.
 Every stage settles for at least three seconds and records a checkpoint after a roughly six-second
 measurement interval. All source playback retains its 90-second deadline. Three independent repeats
-per profile and signal are required. Single 50 Hz and 1 kHz controls establish frequency transfer;
-the quiet .10 + .10 bass/mid composite separately measures overall RMS. No near-full-scale control
+per profile and signal were planned. Single 50 Hz and 1 kHz controls establish frequency transfer;
+the quiet .10 + .10 bass/mid composite was intended to measure overall RMS separately. No near-full-scale control
 is included. NEAR_FULL_MID remains the future high-peak, low-bass-content control; 80 Hz is bass.
 
 Analysis verifies the original archive checksums, installed app hash, fixed route/volume, current
@@ -165,6 +165,185 @@ a measurement window. The last three seconds of logged readings must contain at 
 readings spanning one second; RMS span must be <=.20 dB. Reads may share native history and are not
 unique PCM sample populations. Frequency claims require the independently known single-tone source.
 
-Results are appended after the finite repeat set completes. No profile recommendation, transient
-ceiling, limiter-performance, acoustic distortion or perceptual-benefit claim follows from a quiet
-steady-state result.
+### Verified single-tone results
+
+All six profile/single-tone groups have three valid independent repeats: 18 runs, 126 checkpoints,
+361 fresh logged native readings in the accepted analysis windows and zero invalid readings in
+those windows. RMS deltas repeat to the logged .01 dB precision, inside the declared ±.20 dB band.
+That repeatability is not .01 dB absolute instrument accuracy. Both channels read back the expected
+configuration at every enabled checkpoint. Baseline RMS is −75.01 dBFS for both controls.
+
+| Profile | 50%: 50 Hz / 1 kHz absolute gain | 100%: 50 Hz / 1 kHz absolute gain | Relative bass emphasis at 100% |
+| --- | ---: | ---: | ---: |
+| REFERENCE | +1.71 / −.01 dB | +3.69 / −.01 dB | +3.70 dB |
+| PARTIAL_MINUS_3 | +.21 / −1.51 dB | +.69 / −3.01 dB | +3.70 dB |
+| FULL_MINUS_6 | −1.29 / −3.01 dB | −2.31 / −6.01 dB | +3.70 dB |
+
+Absolute gain is each tone's settled global RMS change from its own disabled baseline, under the
+recorded controlled conditions and playback checks. Relative emphasis is the 50 Hz change minus
+the 1 kHz change across matched runs; it is +1.72 dB at 50% for all profiles. These are measured transfer
+points, not a full frequency-response curve or subjective bass/loudness assessment.
+
+| Profile | 100% tone | Native RMS | Maximum logged native peak in accepted 100% windows |
+| --- | --- | ---: | ---: |
+| REFERENCE | 50 Hz | −71.32 dBFS | −68.72 dBFS |
+| REFERENCE | 1 kHz | −75.02 | −72.24 |
+| PARTIAL_MINUS_3 | 50 Hz | −74.32 | −72.24 |
+| PARTIAL_MINUS_3 | 1 kHz | −78.02 | −76.32 |
+| FULL_MINUS_6 | 50 Hz | −77.32 | −74.74 |
+| FULL_MINUS_6 | 1 kHz | −81.02 | −78.26 |
+
+Native peak is especially quantized here. These maxima are API readings with unknown retained
+history, not reconstructed sample maxima or true peaks. Accepted profile runs recorded zero
+over-scale API readings. Per-revision peak/RMS counts and summaries remain in each raw log;
+absence of over-scale readings in quiet tests does not certify clipping-free processing.
+Maximum recorded native poll gaps in these runs are 82–94 ms; logged analysis readings are about
+one second apart. FFT data remains below resolution in the accepted single-tone windows.
+
+Both ascending and descending 50% checkpoints match; enabled neutral is −.01 dB and release is
+.00 dB relative to baseline for every accepted run. Native dumps show the insert removed while the
+same fixture track continues. This verifies settled restoration and release continuity. Ordered
+parameter writes/readbacks and host action times are retained, but their timestamps do not locate
+the first affected sample. No downstream PCM evidence verifies transition overshoot, stereo-linked
+gain reduction, clicks or smoothing.
+
+Full compensation retains relative emphasis while **reducing absolute bass output** at this
+operating point. Partial compensation retains a small absolute bass increase. All compensation
+reduces midrange and tone RMS relative to the reference. Mixed-program overall RMS and perceived
+loudness/clarity are separate questions. No profile is recommended: these quiet results do not
+challenge a calibrated limiter input, verify a limiter ceiling or establish perceptual benefit.
+
+### Retained failures and physical stop
+
+Two single-tone attempts were excluded and replaced once each under unchanged approved conditions:
+`19741588-1122-4dad-bf9e-0bd85baf1fd6` completed in the app but missed its first 50% change (the
+checkpoint remained 0%); `5b12d505-1c40-4541-bd33-4e3fe4cd7875` had concurrent notification playback
+at the start of a neutral measurement window. Sequence validation now rejects a completed run that
+misses a requested state; isolation validation considers prior active-playback state as well as
+changes within the window. Neither archive was rewritten or counted as a successful comparison.
+
+The first composite attempt, `9fcb2dfc-39d8-4ae0-8798-243765d24927`, was cancelled after three
+checkpoints. Notification usage appeared alongside the fixture at `1795773895999` ms. At
+`1795773896305` ms the preserved global headroom guard invalidated the run at −.44 dBFS and
+released the effect and global meter. This is a global observation correlated with unrelated audio;
+it is not evidence of a fixture limiter failure. The fixture's playback was then explicitly stopped.
+No guard was disabled and no level was raised. No further composite playback was attempted.
+
+The planned three-by-three composite comparison is **incomplete**, so no measured composite
+loudness/overall-RMS comparison is reported. Physical research stopped for review rather than
+retrying through recurring contamination. The supported PCM tap cannot resolve the downstream
+ambiguity. Higher-amplitude, near-full-scale, matched limiter-on/off, transient and stereo-linkage
+validation remain unperformed. Listening observations and acoustic distortion are unverified.
+
+## Implications for later adaptive research
+
+Fixture-only PCM attribution is possible with consent in this debug setup, but this tap does not
+observe the enhanced output. Global native RMS observes a mix response and can include unrelated
+audio; it cannot attribute that response to an ordinary third-party session. Its retained history,
+polling gaps and end-to-end delay remain insufficiently characterized for feedback control.
+Steady settled checkpoints cannot establish parameter-update latency, transition smoothness,
+pumping or feedback stability. Requested Depth and verified settled configuration can be recorded
+separately, but no effective-Depth controller or user-facing decision has been implemented.
+
+These results support further measurement review only. They do not establish a compliant,
+session-attributable downstream instrument for production adaptive enhancement. The separate
+[public atomic shared-effect isolation blocker](session-ownership-risk.md) remains a production
+blocker regardless of quiet DSP results. No subsequent phase begins automatically.
+
+
+## Verification, provenance and evidence
+
+Device: Pixel 6a, Android 17 / API 37,
+`google/bluejay_beta/bluejay:DEV/CP41.260717.006/15938186:user/release-keys`.
+The installed app was built from `ee71c83c884a42f94bc92a9acee7cf74fcd143a9`, SHA-256
+`03c1d2e422e39c7d4cf894b25b6075168488a17bad292db0419d050ddea9e382`.
+The corrected installed fixture was built from `ac8ef5cdc77ef97cd41025ceb864a700ad8bc5a0`, SHA-256
+`efc4d31a250acd7ad1bfb4696523700a4434fd59e8da999d953f0fa565f02dd7`.
+The app was independently checked by each collector and pulled again at shutdown. Both installed
+APK artifacts are retained privately. Every accepted quiet case's saved route/volume, signal name,
+full/half scale, track gain, fixed deadline and identical active session before/neutral/after release
+were independently rechecked from the saved evidence.
+
+The early `32775c6c-3fcc-4315-8eb1-64b4ca341087`, `3e308295-94a7-4505-8979-6b0b1387de08` and
+`0db189ff-894f-4206-bbfd-b0f2cba89983` PCM recordings have no independently retained installed-fixture
+APK pull. Their preliminary findings are supplemented by the artifact-verified matched captures,
+not relabelled as verified fixture builds. Two further setup-incomplete attempts,
+`e139ea83-8f89-47a4-b765-287357deb6b4` and `60ced5b2-7fd7-40fe-867c-45a28816701f`, have no PCM
+and remain archived. The early half run's manual 100% write occurred after its capture deadline;
+it does not prove capture placement. The overlapping matched repeats establish that finding.
+
+Quiet gain-calibration run IDs, in the table's row order:
+`25d17d5e-3c8e-47ce-a6a7-1c2d4a6408c2`, `d714c903-08b4-4a81-addb-db02d4557d9f`,
+`8cc690c4-de70-438f-ba96-8dbda7ca3273`, `5508dbee-9302-4902-bd53-2780b02500bb`.
+
+Accepted three-profile run IDs:
+
+| Profile | Signal | Three independent runs |
+| --- | --- | --- |
+| REFERENCE | BASS_50 | `3c18c5f3-dda2-41ed-a5e9-2c0febb45dda`, `069f72dd-3ae3-4ee1-9622-66c122904da4`, `af441ac0-6c8a-40c4-8733-96f7eaa51217` |
+| REFERENCE | MID_1000 | `31fdc7a7-3da5-4853-bcdb-524332e67c83`, `ec48bff4-b547-4ce6-887a-404e82db557e`, `4ea3a600-4ce8-4cb4-8606-52b10658eeb3` |
+| PARTIAL_MINUS_3 | BASS_50 | `a9424187-d404-4b36-aee7-1cdd496edb95`, `7bcd6c53-ef58-4340-96ee-b032c2e5f31a`, `01ee5e36-f897-40a9-a26e-8a5dce489080` |
+| PARTIAL_MINUS_3 | MID_1000 | `2e791937-ad44-4a69-8543-5be3d5fc296b`, `43550354-7c57-4ecf-81af-e2b1a4c2d8cd`, `45229fb9-7edd-4ab9-a5e6-c7e098e0c650` |
+| FULL_MINUS_6 | BASS_50 | `317f0d74-07df-464b-834c-171bea4b339f`, `cd8d96ca-cbba-4c84-a838-86cc98e4bb4b`, `be2df01e-6555-426d-a8a1-d390a2e8d2c1` |
+| FULL_MINUS_6 | MID_1000 | `a06141d6-ec7f-44d5-bbc1-238057e0beb2`, `7794ed90-e1bf-40ae-9654-e0c4f2aa320f`, `809af2b3-a753-4af7-a9fb-478fad42fbef` |
+
+All 33 continuation playback/capture attempts have independent collector directories under
+`research-evidence/phase-0/runs/mobile-speaker/2026-11-27/<run-id>/`, with original run metadata,
+installed app provenance, raw diagnostics and checksum manifests. Later quiet cases add separately
+checksummed `physical-supplement` evidence; PCM evidence has its own manifest. Existing original
+manifests were not changed. Early host-protocol copies are archival snapshots; later case directories
+also retain the exact executed host script. Actions and raw native evidence remain authoritative.
+
+The private verification/index record is
+`research-evidence/phase-0/runs/measurement-verification/2026-11-27/bd1ca934-f891-4d0e-b8a1-b64b333fdedc/`.
+Its root manifest SHA-256 is
+`d4066ecdc1a8cbc61e930bbffdf259cf34fa9f3078beebcc29297bcc1127b19c`.
+It contains all 33 run locations and manifest hashes, installed APKs, analysis/source snapshots,
+calibration/context audit, failed-setup evidence, test/lint records and terminal cleanup evidence.
+The integrity sweep verified 191 existing manifests / 1,718 entries with zero mismatches;
+its separately checksummed receipt brings the final sweep to 192 manifests / 1,719 entries.
+Raw PCM, sensitive playback metadata and private archives are ignored and not committed.
+
+| Check | Result |
+| --- | --- |
+| App JVM | 69 passed |
+| Fixture JVM | 6 passed |
+| Host collector / volume / steady analysis | 18 passed |
+| Physical Android tests without playback | 5 passed: three configuration tests, public registration/release, package smoke test |
+| App debug/release, debug Android-test APK and fixture debug builds | Passed |
+| App debug / release lint | Zero errors; 22 / 20 warnings |
+| Fixture debug lint | Zero errors; 20 warnings |
+| Espresso launcher | Known initialization failure reproduced separately: `NoSuchMethodException: android.hardware.input.InputManager.getInstance` |
+
+The fixture-playback Android announcement test was not rerun: it starts a different legacy signal
+outside the quiet-source budget. Original physical regressions and the controlled separate-UID
+runs above provide the authorized playback evidence. Existing tests were preserved. Release DEX
+checks exclude the capture classes and both compensation definitions; its manifest excludes the
+projection service and projection foreground-service permission. DynamicsProbeProfile matches
+`8e9c367` byte-for-byte. No dependencies or SDK versions were changed.
+
+Meaningful continuation commits: `ee71c83` (debug capture/applied-level gate), `ac8ef5c` (quiet
+whitelist), `e924870` (capture placement/calibration), `d18edc5` (requested-sequence validation).
+The final findings and stricter isolation/unmuted checks are committed separately after this record.
+
+## Review gate and remaining blockers
+
+Physical playback stopped after the composite guard cancellation. Observation was explicitly
+stopped; both debug applications were closed. Terminal evidence shows no active fixture track,
+nonzero-session insert, MediaProjection or capture service. Final speaker media index 8/25 was
+independently verified. No automatic retry or further level increase followed the guarded stop.
+
+Verified: speaker reference regression, applied-level checks, quiet gain ratios, two calibrated
+upstream PCM channels, three-profile settled single-tone transfer, neutral restoration and release.
+Plausible: the AOSP FFT/bin/window mapping helps explain why nominal +6 dB differs from the measured
+50 Hz +3.69 dB; it is not a verified Pixel implementation trace. Notification contamination explains
+the global guard event plausibly, but does not identify every source sample contributing to it.
+Unresolved: calibrated limiter input, limiter-on/off response, downstream high-resolution capture,
+transient/true peaks, stereo-linked gain reduction, transition artifacts, mixed-program overall
+level, acoustic distortion, perceived benefit and complete projection-withdrawal lifecycle coverage.
+
+No experimental profile recommendation or clipping-free claim is supported. Production approval
+remains withheld, including the outstanding public atomic shared-effect isolation blocker. Review
+this evidence before authorizing any further fixture stress or measurement approach. No boosted
+Spotify, adaptive implementation, production notification/capture service, persistent attachment or
+Phase 0.7.3 work follows from this continuation.

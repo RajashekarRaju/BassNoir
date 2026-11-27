@@ -36,3 +36,13 @@ class SteadyNativeTest(unittest.TestCase):
         windows[2]['depth'] = 0
         with self.assertRaisesRegex(ValueError, 'sequence'):
             steady.verify_sequence(windows, 'quiet-profile-MID_1000-PARTIAL_MINUS_3-0.05-10')
+
+    def test_prior_concurrent_playback_remains_relevant_until_cleared(self):
+        rows = [dict(event='EXTERNAL_PLAYBACK_CHANGED', ts_ms='1000', active_count='2')]
+        with self.assertRaisesRegex(ValueError, 'Concurrent'):
+            steady.verify_isolation(rows, 10000)
+        rows.append(dict(event='EXTERNAL_PLAYBACK_CHANGED', ts_ms='2000', active_count='1'))
+        steady.verify_isolation(rows, 10000)
+        rows.append(dict(event='EXTERNAL_PLAYBACK_CHANGED', ts_ms='9000', active_count='2'))
+        with self.assertRaisesRegex(ValueError, 'Concurrent'):
+            steady.verify_isolation(rows, 10000)

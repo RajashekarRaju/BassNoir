@@ -20,5 +20,6 @@ class PlaybackGateTest(unittest.TestCase):
                           (self.audio,self.policy,self.query,'a2dp',14),
                           (self.audio,self.policy,'volume is 13 in range','speaker',14),
                           (self.audio,'',self.query,'speaker',14),
+                          (self.audio.replace('Muted: false',''),self.policy,self.query,'speaker',14),
                           (self.audio.replace('Muted: false','Muted: true'),self.policy,self.query,'speaker',14)]:
             with self.assertRaises(ValueError): gate.verify(a,p,q,r,n)

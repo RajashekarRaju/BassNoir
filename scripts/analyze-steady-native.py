@@ -59,6 +59,15 @@ def verify_sequence(windows, experiment):
         raise ValueError('Requested parameter sequence was not completed: ' + str(actual))
 
 
+def verify_isolation(rows, end):
+    playback = [r for r in rows if r.get('event') == 'EXTERNAL_PLAYBACK_CHANGED'
+                and int(r['ts_ms']) <= end]
+    prior = [r for r in playback if int(r['ts_ms']) < end - 3000]
+    relevant = prior[-1:] + [r for r in playback if int(r['ts_ms']) >= end - 3000]
+    if any(int(r.get('active_count', '0')) > 1 for r in relevant):
+        raise ValueError('Concurrent playback in measurement window')
+
+
 def analyze(root):
     for line in (root / 'SHA256SUMS').read_text().splitlines():
         digest, name = line.split('  ', 1)
@@ -84,9 +93,7 @@ def analyze(root):
     verify_sequence(windows, metadata['experiment'])
     for window in windows:
         window['rms_delta_db'] = window['rms_dbfs'] - windows[0]['rms_dbfs']
-        if any(r.get('event') == 'EXTERNAL_PLAYBACK_CHANGED' and int(r.get('active_count', '0')) > 1
-               and window['end_unix_ms'] - 3000 <= int(r['ts_ms']) <= window['end_unix_ms'] for r in rows):
-            raise ValueError('Concurrent playback in measurement window')
+        verify_isolation(rows, window['end_unix_ms'])
         if window['awakened']:
             latest = {}
             for row in rows:

@@ -26,8 +26,8 @@ def verify(audio, policy, volume, route, level):
         raise ValueError('Applied volume differs from authorization')
     if devices[1].strip() != expected_audio or selected[1] != expected_policy:
         raise ValueError('Applied route differs from authorization')
-    if 'Muted: true' in block or 'Muted Internally: true' in block:
-        raise ValueError('Media is muted')
+    if not re.search(r'^\s+Muted: false\s*$', block, re.M) or 'Muted Internally: true' in block:
+        raise ValueError('Media unmuted state is not verified')
     return {'route': route, 'applied_level': level, 'verified_at_unix_ms': int(time.time()*1000)}
 
 
