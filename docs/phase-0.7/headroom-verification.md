@@ -93,3 +93,8 @@ Review the [ownership blocker](session-ownership-risk.md) before committing to o
 production attachment. Only after explicit review may Phase 0.7.2.2 adaptive research be considered.
 No continuous adaptive loop, user-facing headroom notification, broader app compatibility,
 persistent attachment, Phase 0.7.3 or production service follows automatically.
+
+## Physical continuation checkpoint
+
+[Review corrections and connected-Pixel no-playback verification](physical-headroom-validation.md)
+record commit `4225273`, revised safeguards, verified installed APKs and the pending acoustic gate.

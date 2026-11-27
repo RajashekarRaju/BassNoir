@@ -123,3 +123,5 @@ Phase 0.7.2 is successful feasibility with production approval withheld.
 
 Physical stress validation remains incomplete. Review the platform blocker before any production
 attachment work. Phase 0.7.2.2 and Phase 0.7.3 require explicit research review and approval.
+
+[Physical continuation and review corrections](physical-headroom-validation.md)

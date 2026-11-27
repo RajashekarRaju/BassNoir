@@ -1,5 +1,9 @@
 # Phase 0.7.2.1 · Headroom and limiter investigation
 
+Review corrections and continuation: [physical validation](physical-headroom-validation.md).
+The corrected signal names, amplitude handling, window budgets and safeguard scopes in that
+record supersede the first tooling revision's corresponding descriptions below.
+
 ## Decision and evidence status
 
 Phase 0.7.2 is closed as a successful attachment feasibility experiment, with production
