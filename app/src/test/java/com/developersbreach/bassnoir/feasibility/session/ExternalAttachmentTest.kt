@@ -14,6 +14,9 @@ class ExternalAttachmentTest {
     private val lease = FixtureLease(7, 31, "fixture-generation", ToneAmplitude.FULL)
     private val open = SessionAnnouncement(AnnouncementAction.OPEN, AnnouncementDelivery.PACKAGE_TARGETED,
         1000, 7, FIXTURE_PACKAGE, 0, FIXTURE_PACKAGE, 31, SenderIdentity.VERIFIED_MATCH, AnnouncementResult.OPENED)
+    private val spotify = open.copy(sessionId = 19, reportedPackage = SPOTIFY_PACKAGE,
+        delivery = AnnouncementDelivery.IMPLICIT, senderPackage = null, senderUid = null,
+        identity = SenderIdentity.UNAVAILABLE)
 
     private class Effect : ProbeEffect {
         var enabled = false
@@ -34,6 +37,8 @@ class ExternalAttachmentTest {
         var busy = false
         var unlocked = 0
         var failAttach = false
+        var now = 42L
+        var mediaRoute = "expected:speaker"
         lateinit var changed: (Boolean) -> Unit
         val lab = ExternalAttachment(
             reserve = { !busy }, unlock = { unlocked++ },
@@ -44,7 +49,7 @@ class ExternalAttachmentTest {
                 effect
             },
             log = { name, _, details -> events += name to details },
-            route = { "expected:speaker" }, elapsed = { 42L },
+            route = { mediaRoute }, elapsed = { now },
             stopCapture = { completed -> completed(true) }
         )
     }
@@ -167,5 +172,127 @@ class ExternalAttachmentTest {
         h.lab.observationEnded("observation_stopped")
         assertNull(h.lab.state.value.lease)
         assertEquals(1, h.unlocked)
+    }
+
+    @Test fun spotifyRequiresItsOwnAuthorizationAndTwoDeliberatePreflightActions() {
+        val h = Harness()
+        h.lab.onAnnouncement(spotify)
+        val candidate = requireNotNull(h.lab.state.value.spotifyCandidate)
+        h.lab.authorize(spotify, lease.copy(sessionId = 19))
+        h.lab.confirmIsolation()
+        h.lab.startEffect(lease.copy(sessionId = 19))
+        h.lab.startSpotifyEffect()
+        assertNull(h.lab.state.value.runId)
+        h.lab.authorizeSpotify(candidate)
+        h.lab.confirmIsolation()
+        h.lab.startSpotifyEffect()
+        assertTrue(h.sessions.isEmpty())
+        h.lab.confirmSpotifyPreflight()
+        assertTrue(h.sessions.isEmpty())
+        h.lab.startSpotifyEffect()
+        assertEquals(listOf(19), h.sessions)
+        assertEquals(listOf(0), h.effect.depths)
+        assertTrue(h.lab.state.value.labProbe.awakened)
+        assertTrue(h.events.any { it.second.contains("stage=repeat_immediately_before_attach") })
+    }
+
+    @Test fun spotifyRejectsInvalidStaleAndPreviousObservationCandidates() {
+        val h = Harness()
+        listOf(spotify.copy(sessionId = 0), spotify.copy(sessionId = -1), spotify.copy(sessionId = null),
+            spotify.copy(senderPackage = "other", identity = SenderIdentity.INCONSISTENT),
+            spotify.copy(delivery = AnnouncementDelivery.PACKAGE_TARGETED),
+            spotify.copy(result = AnnouncementResult.PACKAGE_CONFLICT),
+            spotify.copy(result = AnnouncementResult.DUPLICATE)).forEach(h.lab::onAnnouncement)
+        assertNull(h.lab.state.value.spotifyCandidate)
+        h.lab.onAnnouncement(spotify)
+        val previous = requireNotNull(h.lab.state.value.spotifyCandidate)
+        h.now += 300_001L
+        h.lab.authorizeSpotify(previous)
+        assertNull(h.lab.state.value.runId)
+        h.lab.observationEnded("activity_stopped")
+        h.lab.onAnnouncement(spotify)
+        h.lab.authorizeSpotify(previous)
+        assertNull(h.lab.state.value.runId)
+        h.lab.authorizeSpotify(requireNotNull(h.lab.state.value.spotifyCandidate))
+        h.lab.confirmSpotifyPreflight()
+        h.now += 300_001L
+        h.lab.startSpotifyEffect()
+        assertTrue(h.sessions.isEmpty())
+        assertNull(h.lab.state.value.runId)
+    }
+
+    @Test fun spotifySharesReservationButFixtureEventsCannotCancelIt() {
+        val h = Harness()
+        h.lab.onAnnouncement(spotify)
+        h.lab.onAnnouncement(open)
+        val candidate = requireNotNull(h.lab.state.value.spotifyCandidate)
+        h.busy = true
+        h.lab.authorizeSpotify(candidate)
+        assertNull(h.lab.state.value.runId)
+        h.busy = false
+        h.lab.authorize(open, lease)
+        h.lab.authorizeSpotify(candidate)
+        assertEquals(lease, h.lab.state.value.lease)
+        assertNull(h.lab.state.value.spotifyTrial)
+        h.lab.finish()
+        h.lab.authorizeSpotify(candidate)
+        h.lab.onAnnouncement(open.copy(sessionId = 8))
+        h.lab.onAnnouncement(open.copy(sessionId = 8, action = AnnouncementAction.CLOSE, result = AnnouncementResult.CLOSED))
+        assertEquals(19, h.lab.state.value.sessionId)
+    }
+
+    @Test fun spotifyReleaseConsumesAuthorizationAndKeepsPostReleaseCapture() {
+        val h = startSpotify()
+        h.lab.release()
+        h.lab.startSpotifyEffect()
+        assertEquals(listOf(19), h.sessions)
+        assertEquals(1, h.effect.releases)
+        assertTrue(h.lab.state.value.spotifyTrial?.released == true)
+        assertNull(h.lab.state.value.spotifyCandidate)
+        h.lab.recordCheckpoint(h.lab.state.value.labProbe.measurementRevision, "global_fft=unavailable")
+        assertTrue(h.events.last().second.contains("awakened=false depth=0"))
+        h.lab.finish()
+        h.lab.onAnnouncement(spotify.copy(result = AnnouncementResult.DUPLICATE))
+        assertNull(h.lab.state.value.spotifyCandidate)
+    }
+
+    @Test fun spotifyInvalidationClosesExactlyOnceAndNeverReattaches() {
+        val invalidations: List<Pair<String, (Harness) -> Unit>> = listOf(
+            "spotify_close" to { it.lab.onAnnouncement(spotify.copy(action = AnnouncementAction.CLOSE, result = AnnouncementResult.CLOSED)) },
+            "spotify_candidate_replaced" to { it.lab.onAnnouncement(spotify.copy(sessionId = 23)) },
+            "observation_stopped" to { it.lab.observationEnded("observation_stopped") },
+            "spotify_history_cleared" to { it.lab.clearSpotifyHistory() },
+            "route_changed" to { it.mediaRoute = "expected:bluetooth_a2dp"; it.lab.verifyRoute("expected:speaker") },
+            "effect_error" to { it.changed(true) }
+        )
+        for ((reason, invalidate) in invalidations) {
+            val h = startSpotify()
+            invalidate(h)
+            h.lab.startSpotifyEffect()
+            assertEquals(reason, listOf(19), h.sessions)
+            assertEquals(reason, 1, h.effect.releases)
+            assertNull(reason, h.lab.state.value.runId)
+            assertTrue(reason, h.events.last().second.contains("reason=$reason"))
+        }
+    }
+
+    @Test fun spotifyConstructorFailureHasNoGlobalFallback() {
+        val h = Harness()
+        h.failAttach = true
+        authorizeSpotify(h)
+        h.lab.startSpotifyEffect()
+        assertEquals(listOf(19), h.sessions)
+        assertTrue(h.events.last().second.contains("status=failed"))
+    }
+
+    private fun startSpotify(): Harness = Harness().also {
+        authorizeSpotify(it)
+        it.lab.startSpotifyEffect()
+    }
+
+    private fun authorizeSpotify(h: Harness) {
+        h.lab.onAnnouncement(spotify)
+        h.lab.authorizeSpotify(requireNotNull(h.lab.state.value.spotifyCandidate))
+        h.lab.confirmSpotifyPreflight()
     }
 }

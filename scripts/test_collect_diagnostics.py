@@ -41,8 +41,13 @@ elif args == ["shell", "date '+%Y-%m-%d %z'"]:
 elif args == ["shell", "dumpsys", "-t", "4", "audio"]:
     print("- STREAM_MUSIC:\\n   Muted: false\\n   Min: 0\\n   Max: 25\\n   streamVolume:16\\n"
           "   Current: 2 (speaker): 16\\n   Devices: speaker(2)")
-elif args == ["shell", "dumpsys", "package", "com.example.player"]:
+elif args[:3] == ["shell", "dumpsys", "package"] and args[3] in ("com.example.player", "com.spotify.music"):
     print("    versionName=3.4")
+elif args == ["shell", "pm", "path", "com.developersbreach.bassnoir"]:
+    print("package:/data/app/~~abcd==/com.developersbreach.bassnoir-abcd==/base.apk")
+elif args[0] == "pull":
+    with open(args[2], "wb") as apk:
+        apk.write(b"installed debug APK bytes")
 elif args == ["logcat", "-v", "threadtime", "-T", "1", "-s", "BassNoirDiag:D"]:
     sys.stdout.buffer.write(b"--------- beginning of main\\r\\n")
     if mode == "external":
@@ -56,13 +61,18 @@ elif args == ["logcat", "-v", "threadtime", "-T", "1", "-s", "BassNoirDiag:D"]:
         external("EXTERNAL_SESSION_OPEN", "session_id=353 identity=VERIFIED_MATCH")
         external("EXTERNAL_OBSERVER_STOP", "terminal=true duration_ms=12000 status=completed resources_released=true")
         sys.exit(0)
-    if mode == "attachment":
+    if mode in ("attachment", "spotify"):
         def attachment(event, fields):
             emit(event, f"external_run_id={run} {fields}", run_id="-")
-        attachment("EXTERNAL_ATTACHMENT_START", "authorized_session=353 route=expected:speaker:type=2:id=3")
+        start = "authorized_session=353 route=expected:speaker:type=2:id=3"
+        if mode == "spotify":
+            start += " eligibility=spotify_operator sender_identity=UNAVAILABLE"
+        attachment("EXTERNAL_ATTACHMENT_START", start)
         attachment("EXTERNAL_ATTACHMENT_CHECKPOINT", "checkpoint=1 session=353")
         attachment("EXTERNAL_ATTACHMENT_CHECKPOINT", "checkpoint=1 session=353")
         attachment("EFFECT_READBACK", "session=353")
+        if mode == "spotify":
+            attachment("EXTERNAL_ATTACHMENT_RELEASE", "released=true")
         attachment("EXTERNAL_ATTACHMENT_STOP", "terminal=true checkpoints=1 duration_ms=8000 status=completed resources_released=true")
         sys.exit(0)
     if mode == "not_started":
@@ -250,6 +260,33 @@ class CollectorTest(unittest.TestCase):
         self.assertEqual(data["observation_events"]["EFFECT_READBACK"], 1)
         self.assertEqual(len(list(capture.glob("*.txt"))), 4)
         self.assertNotIn("completed_steps", data)
+
+    def test_spotify_attachment_verifies_installed_apk_and_captures_release(self):
+        capture = self.root / "spotify"
+        apk = self.root / "debug.apk"
+        apk.write_bytes(b"installed debug APK bytes")
+        result, run_id = self.invoke(capture, 11, mode="spotify", extra_args=(
+            "--kind", "external-attachment", "--experiment", "C", "--playback-app", "com.spotify.music", "--apk", str(apk)
+        ))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = self.verified("mobile-speaker", run_id, capture)
+        self.assertEqual(data["installed_apk_sha256"], data["apk_sha256"])
+        self.assertEqual(data["attachment_start"]["sender_identity"], "UNAVAILABLE")
+        self.assertEqual(len(list(capture.glob("*.txt"))), 8)
+
+    def test_spotify_attachment_archives_apk_mismatch_without_starting_capture(self):
+        capture = self.root / "spotify-mismatch"
+        apk = self.root / "debug.apk"
+        apk.write_bytes(b"different APK bytes")
+        result, _ = self.invoke(capture, 12, mode="spotify", extra_args=(
+            "--kind", "external-attachment", "--experiment", "A", "--playback-app", "com.spotify.music", "--apk", str(apk)
+        ))
+        self.assertNotEqual(result.returncode, 0)
+        archived = next((self.archive / "mobile-speaker" / "2026-11-26").iterdir())
+        data = self.verified("mobile-speaker", archived.name, capture)
+        self.assertNotEqual(data["installed_apk_sha256"], data["apk_sha256"])
+        self.assertEqual(data["completion_status"], "not_started")
+        self.assertEqual((capture / "bassnoir-diag.log").stat().st_size, 0)
 
 
 if __name__ == "__main__":

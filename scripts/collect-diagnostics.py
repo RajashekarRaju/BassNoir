@@ -19,6 +19,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "research-evidence/phase-0/runs"
 LOG_NAME = "bassnoir-diag.log"
+BASS_NOIR_PACKAGE = "com.developersbreach.bassnoir"
 SERVICES = ("media.audio_flinger", "media.audio_policy")
 DUMP_EXPERIMENTS = {"ORIGINAL", "REVERSED", "INDIVIDUAL"}
 TERMINAL_EVENTS = {"AUTO_RUN_COMPLETE", "AUTO_RUN_CANCELLED", "AUTO_RUN_ERROR"}
@@ -199,6 +200,12 @@ class ExternalAttachmentRun(ExternalObservationRun):
     def snapshot_request(self, marker):
         if marker.get("event") == self.start_event:
             return f"{self.run_id}_attachment_preflight"
+        if self.start.get("eligibility") == "spotify_operator" and (
+            (marker.get("event") == "EXTERNAL_ATTACHMENT_RELEASE" and marker.get("released") == "true")
+            or marker.get("event") in self.terminal_events
+        ):
+            stage = "release" if marker.get("event") == "EXTERNAL_ATTACHMENT_RELEASE" else "terminal"
+            return f"{self.run_id}_attachment_{stage}"
         if marker.get("event") == "EXTERNAL_ATTACHMENT_CHECKPOINT":
             checkpoint = marker.get("checkpoint", "")
             if checkpoint.isdecimal():
@@ -210,6 +217,8 @@ class ExternalAttachmentRun(ExternalObservationRun):
         result["external_run_id"] = result.pop("observation_id")
         count = self.terminal.get("checkpoints", "")
         result["recorded_checkpoints"] = int(count) if count.isdecimal() else None
+        if self.start.get("eligibility") == "spotify_operator":
+            result["attachment_start"] = self.start
         return result
 
     def completed(self, metadata):
@@ -316,22 +325,16 @@ def collect(adb, capture, log, run, errors):
                         marker = marker_fields(raw_line.decode(errors="replace"))
                         if not run.observe(marker):
                             continue
+                        prefix = run.snapshot_request(marker)
+                        if prefix and prefix not in seen:
+                            seen.add(prefix)
+                            print(f"Collecting native snapshots for {prefix}", flush=True)
+                            pending.extend(
+                                executor.submit(dump_service, adb, service, capture / f"{prefix}_{service}.txt")
+                                for service in SERVICES
+                            )
                         if run.terminal:
                             break
-                        prefix = run.snapshot_request(marker)
-                        if not prefix or prefix in seen:
-                            continue
-                        seen.add(prefix)
-                        stage = (
-                            "external preflight or measurement checkpoint" if isinstance(run, ExternalAttachmentRun)
-                            else "first public playback snapshot" if isinstance(run, ExternalObservationRun)
-                            else f"{marker['experiment_id']}, step {marker['step_id']}"
-                        )
-                        print(f"Collecting dumps for {stage}", flush=True)
-                        pending.extend(
-                            executor.submit(dump_service, adb, service, capture / f"{prefix}_{service}.txt")
-                            for service in SERVICES
-                        )
                     if not run.terminal:
                         return_code = process.wait(timeout=5)
                         stderr.seek(0)
@@ -365,6 +368,20 @@ def digest(path):
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             result.update(chunk)
     return result.hexdigest()
+
+
+def installed_apk_digest(adb, errors):
+    paths = command_text([*adb, "shell", "pm", "path", BASS_NOIR_PACKAGE], "installed_apk_path", errors)
+    base = re.findall(r"(?m)^package:(/[A-Za-z0-9_/.=+~-]+/base\.apk)$", paths)
+    if len(base) != 1:
+        errors.append({"operation": "installed_apk", "message": "A unique installed base APK was unavailable."})
+        return None
+    with tempfile.TemporaryDirectory(prefix="bassnoir-apk-") as directory:
+        apk = Path(directory) / "base.apk"
+        command_text([*adb, "pull", base[0], str(apk)], "installed_apk_pull", errors)
+        if not apk.is_file():
+            return None
+        return digest(apk)
 
 
 def archive_run(capture, metadata, archive_root=ARCHIVE):
@@ -436,6 +453,7 @@ def main():
     parser.add_argument("--kind", choices=("automated", "external-session", "external-attachment"), default="automated")
     parser.add_argument("--experiment", help="label for an external observation experiment")
     parser.add_argument("--playback-app", help="package intentionally used for an external observation")
+    parser.add_argument("--verify-installed-apk", action="store_true", help="compare the installed base APK with --apk")
     args = parser.parse_args()
     external = args.kind != "automated"
     if external and not args.experiment:
@@ -444,6 +462,9 @@ def main():
         parser.error("--experiment and --playback-app require an external run kind")
     if args.playback_app and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*", args.playback_app):
         parser.error("--playback-app must be an Android package name")
+    verify_apk = args.verify_installed_apk or args.playback_app == "com.spotify.music" and args.kind == "external-attachment"
+    if verify_apk and args.apk is None:
+        parser.error("Installed APK verification requires --apk")
     adb = ["adb", "-s", args.serial] if args.serial else ["adb"]
     errors = []
     os.umask(0o077)
@@ -461,12 +482,19 @@ def main():
     device = {}
     before = after = {}
     commit = args.commit
+    installed_hash = None
     try:
         with log:
             commit = commit or command_text(["git", "-C", str(ROOT), "rev-parse", "HEAD"], "git_commit", errors)
             device = device_context(adb, errors)
             before = media_volume(adb, "media_volume_before", errors)
-            collect(adb, capture, log, run, errors)
+            if verify_apk:
+                installed_hash = installed_apk_digest(adb, errors)
+                if installed_hash != apk_hash:
+                    errors.append({"operation": "installed_apk", "message": "Installed and local APK checksums differ or are unavailable."})
+                    print("Installed APK verification failed. Archiving without starting capture.", flush=True)
+            if not verify_apk or installed_hash == apk_hash:
+                collect(adb, capture, log, run, errors)
             after = media_volume(adb, "media_volume_after", errors)
     except KeyboardInterrupt:
         errors.append({"operation": "collector", "message": "Interrupted during metadata collection."})
@@ -480,6 +508,7 @@ def main():
         "git_commit": commit or None,
         "build_variant": args.variant,
         "apk_sha256": apk_hash,
+        **({"installed_apk_sha256": installed_hash} if verify_apk else {}),
         "device": {key: value for key, value in device.items() if key != "offset"},
         "expected_output_route": args.expected_route,
         "route_expectation_met": (

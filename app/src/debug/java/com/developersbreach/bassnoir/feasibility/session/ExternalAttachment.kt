@@ -4,6 +4,7 @@ import com.developersbreach.bassnoir.audio.engine.ProbeEffect
 import com.developersbreach.bassnoir.audio.engine.ProbeEngine
 import com.developersbreach.bassnoir.audio.session.ProbeMode
 import com.developersbreach.bassnoir.feasibility.probe.ProbeState
+import com.developersbreach.bassnoir.feasibility.probe.ToneAmplitude
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -11,12 +12,16 @@ import kotlinx.coroutines.flow.asStateFlow
 internal data class ExternalAttachmentState(
     val candidate: SessionAnnouncement? = null,
     val lease: FixtureLease? = null,
+    val spotifyCandidate: SpotifyCandidate? = null,
+    val spotifyTrial: SpotifyTrial? = null,
     val runId: String? = null,
     val isolatedChainConfirmed: Boolean = false,
     val labProbe: ProbeState = ProbeState(engine = ProbeEngine.DYNAMICS_PROCESSING, mode = ProbeMode.GLOBAL, depth = 0),
     val message: String? = null,
     val finishing: Boolean = false
-)
+) {
+    val sessionId: Int? get() = lease?.sessionId ?: spotifyTrial?.candidate?.sessionId
+}
 
 // The test session and the mix measurement target are intentionally separate.
 internal class ExternalAttachment(
@@ -38,22 +43,103 @@ internal class ExternalAttachment(
     private var cleanupFailed = false
 
     fun onAnnouncement(event: SessionAnnouncement) {
+        if (event.isSpotifyAnnouncement()) {
+            onSpotifyAnnouncement(event)
+            return
+        }
         val current = state.value
         if (event.reportedPackage != FIXTURE_PACKAGE || event.senderPackage != FIXTURE_PACKAGE ||
             event.identity != SenderIdentity.VERIFIED_MATCH || event.senderUid == null ||
             event.delivery != AnnouncementDelivery.PACKAGE_TARGETED || (event.sessionId ?: 0) <= 0) return
         when {
             event.result == AnnouncementResult.OPENED -> {
-                if (current.runId != null && event.sessionId != current.lease?.sessionId) finish("candidate_replaced")
+                if (current.lease != null && event.sessionId != current.lease.sessionId) finish("candidate_replaced")
                 mutable.value = state.value.copy(candidate = event)
             }
             event.action == AnnouncementAction.CLOSE &&
                 event.result in setOf(AnnouncementResult.CLOSED, AnnouncementResult.UNMATCHED_CLOSE) &&
                 current.candidate?.sessionId == event.sessionId && current.candidate?.senderUid == event.senderUid -> {
                 mutable.value = current.copy(candidate = null)
-                finish("fixture_close")
+                if (current.lease != null) finish("fixture_close")
             }
         }
+    }
+
+    private fun onSpotifyAnnouncement(event: SessionAnnouncement) {
+        val current = state.value
+        when {
+            event.action == AnnouncementAction.OPEN && event.result == AnnouncementResult.OPENED -> {
+                val trial = current.spotifyTrial
+                if (trial != null && event.sessionId != trial.candidate.sessionId) {
+                    finish("spotify_candidate_replaced")
+                }
+                mutable.value = state.value.copy(spotifyCandidate = SpotifyCandidate(event, elapsed()))
+            }
+            event.action == AnnouncementAction.CLOSE &&
+                event.result in setOf(AnnouncementResult.CLOSED, AnnouncementResult.UNMATCHED_CLOSE) -> {
+                if (current.spotifyCandidate?.sessionId == event.sessionId) {
+                    mutable.value = current.copy(spotifyCandidate = null)
+                }
+                if (current.spotifyTrial?.candidate?.sessionId == event.sessionId) {
+                    event("EXTERNAL_ATTACHMENT_INVALIDATED", "reason=spotify_close sender_identity=${event.identity}")
+                    finish("spotify_close")
+                }
+            }
+        }
+    }
+
+    fun authorizeSpotify(candidate: SpotifyCandidate) {
+        val current = state.value
+        if (current.runId != null || current.spotifyCandidate !== candidate) return
+        val expectedRoute = route()
+        if (!candidate.isFresh(elapsed()) || !expectedRoute.startsWith("expected:") || !reserve()) {
+            mutable.value = current.copy(message = "Spotify OPEN is stale, the route is unknown, or the probe is busy.")
+            return
+        }
+        val announcement = candidate.announcement
+        val id = begin(current.copy(spotifyTrial = SpotifyTrial(candidate, expectedRoute)), null)
+        log("EXTERNAL_ATTACHMENT_START", id,
+            "authorized_session=${candidate.sessionId} package=$SPOTIFY_PACKAGE eligibility=spotify_operator " +
+                "provenance=implicit_open sender_identity=${announcement.identity} " +
+                "sender_uid=${announcement.senderUid ?: "-"} open_received_at_ms=${announcement.receivedAtMs} " +
+                "owner_evidence=pending user_authorized=true route=$expectedRoute")
+    }
+
+    fun confirmSpotifyPreflight() {
+        if (!canAttachSpotify()) return
+        if (state.value.isolatedChainConfirmed) return
+        mutable.value = state.value.copy(isolatedChainConfirmed = true)
+        logSpotifyPreflight("baseline")
+    }
+
+    fun clearSpotifyHistory() {
+        mutable.value = state.value.copy(spotifyCandidate = null)
+        if (state.value.spotifyTrial != null) finish("spotify_history_cleared")
+    }
+
+    fun startSpotifyEffect() {
+        if (!canAttachSpotify() || !state.value.isolatedChainConfirmed) return
+        val session = state.value.spotifyTrial?.candidate?.sessionId ?: return
+        logSpotifyPreflight("repeat_immediately_before_attach")
+        startEffect(session)
+    }
+
+    private fun canAttachSpotify(): Boolean {
+        val current = state.value
+        val trial = current.spotifyTrial ?: return false
+        if (trial.released || current.finishing || current.labProbe.requested || failed) return false
+        if (current.spotifyCandidate !== trial.candidate || !trial.candidate.isFresh(elapsed())) {
+            observationEnded("spotify_open_stale_or_changed")
+            return false
+        }
+        if (!verifyRoute(trial.expectedRoute)) return false
+        return true
+    }
+
+    private fun logSpotifyPreflight(stage: String) {
+        event("EXTERNAL_ATTACHMENT_PREFLIGHT", "stage=$stage session=${state.value.sessionId} route=${route()} " +
+            "native_evidence=operator_confirmed active_track_match=true route_match=true " +
+            "own_tone_stopped=true fixture_inactive=true chain_isolated=true")
     }
 
     fun authorize(candidate: SessionAnnouncement, lease: FixtureLease?) {
@@ -64,18 +150,23 @@ internal class ExternalAttachment(
             mutable.value = current.copy(message = "Fixture consent is unavailable or the probe is busy.")
             return
         }
+        val id = begin(current.copy(lease = lease), lease.amplitude)
+        log("EXTERNAL_ATTACHMENT_START", id,
+            "authorized_session=${lease.sessionId} package=$FIXTURE_PACKAGE sender_uid=${lease.uid} " +
+                "provenance=verified_targeted_open owner_evidence=same_signature_fixture_binder " +
+                "user_authorized=true pcm_amplitude=${lease.amplitude} route=${route()}")
+    }
+
+    private fun begin(current: ExternalAttachmentState, amplitude: ToneAmplitude?): String {
         val id = UUID.randomUUID().toString()
         startMs = elapsed()
         checkpoint = 0
         failed = false
         cleanupFailed = false
-        mutable.value = current.copy(lease = lease, runId = id, message = null,
-            labProbe = current.labProbe.copy(depth = 0, playingAmplitude = lease.amplitude,
+        mutable.value = current.copy(runId = id, message = null,
+            labProbe = current.labProbe.copy(depth = 0, playingAmplitude = amplitude,
                 measurementRevision = current.labProbe.measurementRevision + 1))
-        log("EXTERNAL_ATTACHMENT_START", id,
-            "authorized_session=${lease.sessionId} package=$FIXTURE_PACKAGE sender_uid=${lease.uid} " +
-                "provenance=verified_targeted_open owner_evidence=same_signature_fixture_binder " +
-                "user_authorized=true pcm_amplitude=${lease.amplitude} route=${route()}")
+        return id
     }
 
     fun confirmIsolation() {
@@ -93,11 +184,16 @@ internal class ExternalAttachment(
             revoke("consent_changed")
             return
         }
+        startEffect(lease.sessionId)
+    }
+
+    private fun startEffect(session: Int) {
+        check(session > 0)
         val attempt = ++generation
-        updateProbe { it.copy(requested = true, attemptedSessionId = lease.sessionId, depth = 0) }
-        event("EXTERNAL_ATTACHMENT_ATTEMPT", "session=${lease.sessionId} depth=0")
+        updateProbe { it.copy(requested = true, attemptedSessionId = session, depth = 0) }
+        event("EXTERNAL_ATTACHMENT_ATTEMPT", "session=$session depth=0")
         try {
-            val effect = attach(lease.sessionId) { interrupted ->
+            val effect = attach(session) { interrupted ->
                 if (generation == attempt && interrupted) fail("Native effect control or enabled state was lost.")
             }
             if (generation != attempt) {
@@ -115,18 +211,28 @@ internal class ExternalAttachment(
     }
 
     fun depth(value: Int) {
-        if (state.value.lease == null || !state.value.labProbe.awakened || state.value.finishing || failed) return
+        if (!state.value.labProbe.awakened || state.value.finishing || failed) return
         val depth = value.coerceIn(0, 100)
         if (depth == state.value.labProbe.depth) return
         updateProbe { it.copy(depth = depth) }
         event("EXTERNAL_ATTACHMENT_DEPTH", "depth=$depth")
         val effect = handle ?: return
         try {
+            val trial = state.value.spotifyTrial
+            if (trial != null && !verifyRoute(trial.expectedRoute)) return
+            val actual = effect.read()
+            check(actual.controllable && actual.enabled) { "Native effect control or enabled state was lost." }
             effect.setDepth(depth)
             confirmReading(effect)
         } catch (error: RuntimeException) {
             fail(error.message ?: error.javaClass.simpleName)
         }
+    }
+
+    fun verifyRoute(expected: String): Boolean {
+        if (route() == expected) return true
+        observationEnded("route_changed")
+        return false
     }
 
     fun verify(confirmed: FixtureLease?) {
@@ -137,19 +243,27 @@ internal class ExternalAttachment(
 
     fun release() {
         if (state.value.finishing || !state.value.labProbe.requested) return
-        if (!closeHandle()) fail("Effect cleanup failed.")
-        mutable.value = state.value.copy(isolatedChainConfirmed = false, labProbe = state.value.labProbe.copy(depth = 0))
+        if (!closeHandle()) {
+            fail("Effect cleanup failed.")
+            return
+        }
+        val current = state.value
+        mutable.value = current.copy(isolatedChainConfirmed = false,
+            spotifyCandidate = current.spotifyCandidate.takeUnless { current.spotifyTrial != null },
+            spotifyTrial = current.spotifyTrial?.copy(released = true), labProbe = current.labProbe.copy(depth = 0))
     }
 
     fun recordCheckpoint(revision: Long, details: String) {
         val current = state.value
-        if (current.finishing || current.lease == null || revision != current.labProbe.measurementRevision || failed) return
-        event("EXTERNAL_ATTACHMENT_CHECKPOINT", "checkpoint=${++checkpoint} session=${current.lease.sessionId} " +
+        val session = current.sessionId ?: return
+        if (current.finishing || revision != current.labProbe.measurementRevision || failed) return
+        if (current.spotifyTrial?.released == false && !current.isolatedChainConfirmed) return
+        event("EXTERNAL_ATTACHMENT_CHECKPOINT", "checkpoint=${++checkpoint} session=$session " +
             "awakened=${current.labProbe.awakened} depth=${current.labProbe.depth} revision=$revision $details")
     }
 
     fun observationEnded(reason: String) {
-        mutable.value = state.value.copy(candidate = null)
+        mutable.value = state.value.copy(candidate = null, spotifyCandidate = null)
         finish(reason)
     }
 
@@ -157,7 +271,9 @@ internal class ExternalAttachment(
         val current = state.value
         val run = current.runId ?: return
         if (current.finishing) return
-        mutable.value = current.copy(finishing = true)
+        mutable.value = current.copy(finishing = true,
+            spotifyCandidate = current.spotifyCandidate.takeUnless { current.spotifyTrial != null },
+            message = current.message ?: if (current.spotifyTrial != null) "Spotify test ended ($reason)." else null)
         val released = closeHandle()
         stopCapture { captureReleased ->
             val good = released && captureReleased && !cleanupFailed
@@ -168,7 +284,8 @@ internal class ExternalAttachment(
             }
             log("EXTERNAL_ATTACHMENT_STOP", run, "terminal=true status=$status reason=$reason " +
                 "duration_ms=${elapsed() - startMs} resources_released=$good checkpoints=$checkpoint route=${route()}")
-            mutable.value = state.value.copy(runId = null, lease = null, finishing = false, isolatedChainConfirmed = false)
+            mutable.value = state.value.copy(runId = null, lease = null, spotifyTrial = null,
+                finishing = false, isolatedChainConfirmed = false)
             unlock()
         }
     }

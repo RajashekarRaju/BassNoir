@@ -54,9 +54,8 @@ internal class ExternalAttachmentRuntime(
     private val consent = FixtureConsentClient(context)
     private val profile = DynamicsProbeProfile()
     private var capture: Job? = null
-    private var loggingId: String? = null
     private val diagnostics = ProbeDiagnostics(sink = { message ->
-        loggingId?.let { Log.d(BASS_DIAG_TAG, "$message external_run_id=$it") }
+        logProbe(message)
     }, expectedRoute = expectedRoute)
 
     val monitor = AudioSpectrumMonitor(diagnostics)
@@ -90,12 +89,10 @@ internal class ExternalAttachmentRuntime(
         stopCapture = { done ->
             val job = capture
             if (job == null) {
-                loggingId = null
                 done(true)
             } else {
                 job.invokeOnCompletion { cause ->
                     capture = null
-                    loggingId = null
                     done(cause == null || cause is CancellationException)
                 }
                 job.cancel()
@@ -110,10 +107,13 @@ internal class ExternalAttachmentRuntime(
         diagnostics.state = { attachment.state.value.labProbe }
     }
 
+    private fun logProbe(message: String) {
+        attachment.state.value.runId?.let { Log.d(BASS_DIAG_TAG, "$message external_run_id=$it") }
+    }
+
     fun beginCapture(id: String) {
         val state = attachment.state.value
         if (state.runId != id || state.finishing || capture != null) return
-        loggingId = id
         capture = scope.launch { monitor.capture(SpectrumTarget(0, compareGlobal = false), meterState) }
     }
 
@@ -144,6 +144,8 @@ internal fun ExternalAttachmentPanel(runtime: ExternalAttachmentRuntime, granted
     }
     val candidate = state.candidate
     val lease = state.lease
+    val trial = state.spotifyTrial
+    val spotify = trial?.candidate ?: state.spotifyCandidate
     val run = state.runId
     val probe = state.labProbe
     val average = spectrum.bassAverages?.takeIf { it.revision == probe.measurementRevision }?.global
@@ -153,30 +155,29 @@ internal fun ExternalAttachmentPanel(runtime: ExternalAttachmentRuntime, granted
         runtime.beginCapture(run)
     }
     LaunchedEffect(run) {
-        if (run == null || candidate == null) return@LaunchedEffect
-        val route = runtime.expectedRoute()
+        if (run == null) return@LaunchedEffect
+        val route = trial?.expectedRoute ?: runtime.expectedRoute()
         while (true) {
             delay(350)
-            if (route != runtime.expectedRoute()) {
-                attachment.observationEnded("route_changed")
-                return@LaunchedEffect
-            }
-            attachment.verify(runtime.confirm(candidate))
+            if (!attachment.verifyRoute(route)) return@LaunchedEffect
+            if (lease != null && candidate != null) attachment.verify(runtime.confirm(candidate))
         }
     }
 
     HorizontalDivider()
     Text("External DynamicsProcessing", style = MaterialTheme.typography.titleMedium)
-    Text(candidate?.let { "Fixture session ${it.sessionId} · verified delivery sender" } ?: "Awaiting a fixture announcement")
-    Text(when {
-        lease == null -> "Fixture consent and user authorization required"
-        !state.isolatedChainConfirmed -> "Authorized · native effect chain check pending"
-        else -> "Authorized · isolated chain confirmed"
-    })
+    if (trial == null) {
+        Text(candidate?.let { "Fixture session ${it.sessionId} · verified delivery sender" } ?: "Awaiting a fixture announcement")
+        Text(when {
+            lease == null -> "Fixture consent and user authorization required"
+            !state.isolatedChainConfirmed -> "Authorized · native effect chain check pending"
+            else -> "Authorized · isolated chain confirmed"
+        })
+    }
     if (!permission) {
         OutlinedButton(onClick = { permissionRequest.launch(Manifest.permission.RECORD_AUDIO) }) { Text("Allow spectrum capture") }
     }
-    if (lease == null && candidate != null) {
+    if (run == null && candidate != null) {
         OutlinedButton(enabled = !checking, onClick = {
             checking = true
             runtime.launch {
@@ -185,17 +186,44 @@ internal fun ExternalAttachmentPanel(runtime: ExternalAttachmentRuntime, granted
             }
         }) { Text("Authorize fixture test") }
     }
-    if (lease != null) {
-        Text("PCM · ${lease.amplitude} · mix capture")
+    if (lease == null) {
+        Text("Spotify operator test · debug only", style = MaterialTheme.typography.titleSmall)
+        Text("Previous Spotify OPENs had no public sender identity. Corroborate the active native track and its route in AudioFlinger and audio policy.")
+        Text(spotify?.let {
+            "${it.announcement.reportedPackage} · Session ${it.sessionId} · ${it.announcement.identity.label}"
+        } ?: "Awaiting a fresh Spotify OPEN")
+        if (trial == null && spotify != null) {
+            OutlinedButton(enabled = run == null, onClick = { attachment.authorizeSpotify(spotify) }) {
+                Text("Authorize this Spotify test")
+            }
+        }
+    }
+    if (run != null) {
+        if (lease != null) Text("PCM · ${lease.amplitude} · mix capture")
+        if (trial != null) {
+            Text(when {
+                trial.released -> "Released · fresh OPEN and authorization required to attach again"
+                state.isolatedChainConfirmed -> "Operator authorized · initial native preflight confirmed"
+                else -> "Operator authorized · native preflight pending"
+            })
+            if (!trial.released && !probe.requested) {
+                Text("Verify Spotify is playing this session on the expected route, both test tones are stopped, and the target has no effect chain. Repeat this check immediately before attaching. A shared engine can change between the check and attachment.")
+            }
+        }
         Text("Requested ${probe.requested} · Attached ${probe.attached} · Control ${probe.reading?.controllable ?: "—"} · Enabled ${probe.reading?.enabled ?: "—"}")
         Text("Depth · ${probe.depth}%")
-        if (!state.isolatedChainConfirmed) {
+        if (lease != null && !state.isolatedChainConfirmed) {
             OutlinedButton(enabled = !state.finishing, onClick = attachment::confirmIsolation) { Text("Confirm isolated effect chain") }
+        }
+        if (trial != null && !trial.released && !state.isolatedChainConfirmed) {
+            OutlinedButton(enabled = !state.finishing, onClick = attachment::confirmSpotifyPreflight) {
+                Text("Confirm native preflight")
+            }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (probe.requested) {
                 OutlinedButton(enabled = !state.finishing, onClick = attachment::release) { Text("Release external effect") }
-            } else {
+            } else if (lease != null) {
                 OutlinedButton(enabled = state.isolatedChainConfirmed && !checking && !state.finishing, onClick = {
                     val current = state.candidate ?: return@OutlinedButton
                     checking = true
@@ -204,8 +232,18 @@ internal fun ExternalAttachmentPanel(runtime: ExternalAttachmentRuntime, granted
                         finally { checking = false }
                     }
                 }) { Text("Attach external effect") }
+            } else if (trial != null && !trial.released) {
+                OutlinedButton(enabled = state.isolatedChainConfirmed && !state.finishing,
+                    onClick = attachment::startSpotifyEffect) { Text("Confirm repeated preflight and attach") }
             }
-            OutlinedButton(enabled = !state.finishing, onClick = { attachment.finish() }) { Text("Finish fixture test") }
+            if (trial != null && !trial.released) {
+                OutlinedButton(enabled = !state.finishing, onClick = { attachment.finish("operator_aborted") }) {
+                    Text("Abort Spotify test")
+                }
+            }
+            OutlinedButton(enabled = !state.finishing, onClick = { attachment.finish() }) {
+                Text(if (lease != null) "Finish fixture test" else "Finish Spotify test")
+            }
         }
         if (probe.awakened) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -222,10 +260,16 @@ internal fun ExternalAttachmentPanel(runtime: ExternalAttachmentRuntime, granted
             settled -> "Settled FFT is below the tap resolution"
             else -> spectrum.message ?: "Waiting for a settled measurement"
         })
-        OutlinedButton(enabled = settled && !state.finishing, onClick = {
-            val fft = if (average?.levelDb == null) "below_resolution" else "measured"
-            attachment.recordCheckpoint(probe.measurementRevision, "global_fft=$fft ${average.describe("global")}")
-        }) { Text("Record measurement checkpoint") }
+        val preflightReady = trial == null || trial.released || state.isolatedChainConfirmed
+        OutlinedButton(enabled = preflightReady && (settled || trial != null) && !state.finishing, onClick = {
+            val fft = when {
+                !settled -> "unavailable"
+                average?.levelDb == null -> "below_resolution"
+                else -> "measured"
+            }
+            val measurement = if (settled) " ${average.describe("global")}" else ""
+            attachment.recordCheckpoint(probe.measurementRevision, "global_fft=$fft$measurement")
+        }) { Text(if (trial != null && !settled) "Record checkpoint without settled FFT" else "Record measurement checkpoint") }
     }
     probe.reading?.dynamics?.let { DynamicsDetails(it) }
     state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }

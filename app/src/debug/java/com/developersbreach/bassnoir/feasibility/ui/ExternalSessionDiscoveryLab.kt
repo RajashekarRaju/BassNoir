@@ -69,7 +69,10 @@ internal fun ExternalSessionDiscoveryLab(
             } else {
                 OutlinedButton(onClick = observer::start) { Text("Start observation") }
             }
-            OutlinedButton(onClick = observer::clear, enabled = state.history.isNotEmpty()) {
+            OutlinedButton(onClick = {
+                runtime.attachment.clearSpotifyHistory()
+                observer.clear()
+            }, enabled = state.history.isNotEmpty()) {
                 Text("Clear history")
             }
         }
@@ -124,7 +127,7 @@ private val ObservationRegistration.label: String
         ObservationRegistration.UNAVAILABLE -> "Unavailable"
     }
 
-private val SenderIdentity.label: String
+internal val SenderIdentity.label: String
     get() = when (this) {
         SenderIdentity.VERIFIED_MATCH -> "Delivery sender matches reported package"
         SenderIdentity.UNAVAILABLE -> "Sender identity unavailable"
