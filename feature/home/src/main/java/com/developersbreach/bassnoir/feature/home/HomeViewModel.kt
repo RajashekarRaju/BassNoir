@@ -14,9 +14,7 @@ class HomeViewModel(private val store: PlaybackStore) : ViewModel() {
 
     internal fun onEvent(event: HomeEvent) {
         when (event) {
-            HomeEvent.ToggleRequest -> if (store.state.value.canToggleFromHome()) {
-                store.dispatch(PlaybackIntent.Toggle)
-            }
+            HomeEvent.ToggleRequest -> store.dispatch(PlaybackIntent.Toggle)
             is HomeEvent.ChangeDepth -> store.dispatch(PlaybackIntent.SetDepth(event.percent))
             HomeEvent.OpenServiceStatus -> Unit
         }

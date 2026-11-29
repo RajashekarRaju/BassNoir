@@ -1,5 +1,6 @@
 package com.developersbreach.bassnoir.core.ui
 
+import com.developersbreach.bassnoir.core.datastore.PreferenceFailure
 import com.developersbreach.bassnoir.production.domain.Availability
 import com.developersbreach.bassnoir.production.domain.ExpectedRoute
 import com.developersbreach.bassnoir.production.domain.PlaybackFailure
@@ -41,4 +42,10 @@ fun PlaybackFailure.message() = UiText.Resource(when (this) {
     PlaybackFailure.ServiceFailed -> R.string.failure_service
     PlaybackFailure.DepthWriteFailed -> R.string.failure_depth
     PlaybackFailure.ReleaseFailed -> R.string.failure_release
+})
+
+fun PreferenceFailure.message() = UiText.Resource(when (this) {
+    PreferenceFailure.Read -> R.string.preference_error_read
+    PreferenceFailure.Write -> R.string.preference_error_write
+    PreferenceFailure.Corruption -> R.string.preference_error_corruption
 })

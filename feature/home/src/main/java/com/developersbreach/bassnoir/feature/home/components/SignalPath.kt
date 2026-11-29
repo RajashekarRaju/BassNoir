@@ -5,9 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,11 +13,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -28,6 +23,10 @@ import com.developersbreach.bassnoir.feature.home.R
 import com.developersbreach.bassnoir.feature.home.SignalPathState
 import com.developersbreach.bassnoir.core.ui.resolve
 import com.developersbreach.bassnoir.core.designsystem.NoirColors
+import com.developersbreach.bassnoir.core.designsystem.NoirIcon
+import com.developersbreach.bassnoir.core.designsystem.NoirIcons
+import com.developersbreach.bassnoir.core.designsystem.NoirText
+import com.developersbreach.bassnoir.core.designsystem.NoirTextRole
 
 @Composable
 internal fun SignalPath(route: SignalPathState, compact: Boolean, modifier: Modifier = Modifier) {
@@ -59,17 +58,16 @@ internal fun SignalPath(route: SignalPathState, compact: Boolean, modifier: Modi
                 }
             }
         })
-        Icon(
-            painterResource(route.deviceIcon), contentDescription = null, modifier = Modifier.size(30.dp),
+        NoirIcon(
+            route.deviceIcon, modifier = Modifier.size(30.dp),
             tint = if (route.unknown) NoirColors.Quiet else NoirColors.Violet,
         )
-        Text(
-            name, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
+        NoirText(
+            name, NoirTextRole.Route, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
             color = if (route.unknown) NoirColors.Quiet else NoirColors.RouteText,
         )
         if (route.bluetooth) {
-            Icon(painterResource(R.drawable.noir_bluetooth), contentDescription = null,
+            NoirIcon(NoirIcons.Bluetooth,
                 modifier = Modifier.size(16.dp, 22.dp), tint = NoirColors.Violet)
         }
     }

@@ -16,9 +16,7 @@ class ServiceStatusViewModel(private val store: PlaybackStore) : ViewModel() {
     internal fun onEvent(event: ServiceStatusEvent) {
         when (event) {
             ServiceStatusEvent.Back -> Unit
-            ServiceStatusEvent.DisableRequest -> if (store.state.value.request == PlaybackRequest.Awakened) {
-                store.dispatch(PlaybackIntent.Toggle)
-            }
+            ServiceStatusEvent.DisableRequest -> store.dispatch(PlaybackIntent.SetRequest(PlaybackRequest.Dormant))
         }
     }
 }

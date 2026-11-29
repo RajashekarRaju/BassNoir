@@ -45,6 +45,8 @@ object NoirSpacing {
     val Content = 25.dp
     val Section = 24.dp
     val Target = 48.dp
+    val ContentWidth = 600.dp
+    val HeroLineHeight = 34.sp
 }
 
 object NoirMotion {
@@ -71,7 +73,7 @@ private val typography = Typography(
     displayLarge = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold, fontSize = 34.sp,
         lineHeight = 41.sp, letterSpacing = (-.65).sp),
     headlineMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 28.sp,
-        lineHeight = 34.sp, letterSpacing = (-.25).sp),
+        lineHeight = NoirSpacing.HeroLineHeight, letterSpacing = (-.25).sp),
     titleLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 23.sp, lineHeight = 29.sp),
     titleMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 19.sp, lineHeight = 25.sp),
     bodyLarge = TextStyle(fontSize = 15.sp, lineHeight = 22.sp),

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -12,10 +13,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
-import androidx.activity.ComponentActivity
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -73,6 +70,8 @@ import com.developersbreach.bassnoir.production.domain.PlaybackCommand
 import com.developersbreach.bassnoir.production.domain.PlaybackIntent
 import com.developersbreach.bassnoir.production.domain.PlaybackStore
 import kotlinx.coroutines.flow.MutableStateFlow
+import com.developersbreach.bassnoir.di.createBassNoirGraph
+import org.koin.dsl.module
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -134,15 +133,16 @@ class HomeRefinementTest {
     @androidx.compose.runtime.Composable
     private fun ControlledHome(backend: UnconfirmedPlayback, requestChanges: Int) {
         val scope = rememberCoroutineScope()
-        val host = LocalContext.current as ComponentActivity
-        val models = remember(host) {
+        val context = LocalContext.current.applicationContext
+        val graph = remember(context) {
             val store = PlaybackStore(backend, scope)
             repeat(requestChanges) { store.dispatch(PlaybackIntent.Toggle) }
-            ViewModelProvider.create(host, viewModelFactory {
-                initializer { DestinationModels(store) }
-            })[DestinationModels::class]
+            createBassNoirGraph(context, listOf(module { single { store } }))
         }
-        BassNoirApp(models, motion = false)
+        DisposableEffect(graph) {
+            onDispose { graph.close() }
+        }
+        BassNoirApp(graph, motion = false)
     }
 
     @Test

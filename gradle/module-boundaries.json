@@ -1,0 +1,31 @@
+{
+  ":app": [
+    ":core:audio",
+    ":core:datastore",
+    ":core:designsystem",
+    ":core:navigation",
+    ":feature:home",
+    ":feature:servicestatus"
+  ],
+  ":core:audio": [
+    ":core:datastore"
+  ],
+  ":core:datastore": [],
+  ":core:designsystem": [],
+  ":core:navigation": [],
+  ":core:ui": [
+    ":core:audio"
+  ],
+  ":feature:home": [
+    ":core:audio",
+    ":core:designsystem",
+    ":core:navigation",
+    ":core:ui"
+  ],
+  ":feature:servicestatus": [
+    ":core:audio",
+    ":core:designsystem",
+    ":core:ui"
+  ],
+  ":session-fixture": []
+}

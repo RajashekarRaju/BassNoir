@@ -2,8 +2,11 @@
 
 Read README and all docs before editing. Follow the [repository blueprints](docs/blueprints/README.md)
 for production module boundaries, destination state and navigation, styling, localization, and errors.
-Run `python3 scripts/check_architecture.py` when changing production modules. Code examples are
-illustrative. Use Home and Service status as the compiled references.
+Run `python3 scripts/check_architecture.py` and `bash gradlew --offline --no-configuration-cache verifyResolvedProjectEdges`
+when changing production boundaries. Use Home and Service Status as the compiled references.
+Put Koin definitions in the owning module's `di` package. App assembles the graph. Keep State,
+Event and applicable Effect contracts in separate feature-root files. Persist only implemented
+preferences through `core:datastore`. Enforce request and recovery restrictions in the audio store.
 
 Use the exact state IDs in `design/state-index.json` for
 previews and screenshot tests. `home_active`, `home_off` and `home_route_bt_speaker` are the

@@ -1,6 +1,5 @@
 package com.developersbreach.bassnoir.feature.home.screen
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
@@ -15,10 +14,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,8 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -37,18 +30,21 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.developersbreach.bassnoir.feature.home.R
 import com.developersbreach.bassnoir.core.designsystem.NoirColors
 import com.developersbreach.bassnoir.core.designsystem.NoirSpacing
 
-import com.developersbreach.bassnoir.core.designsystem.NoirIconButton
+import com.developersbreach.bassnoir.core.designsystem.NoirMenu
+import com.developersbreach.bassnoir.core.designsystem.NoirMenuItem
+import com.developersbreach.bassnoir.core.designsystem.NoirOverflowButton
+import com.developersbreach.bassnoir.core.designsystem.NoirText
+import com.developersbreach.bassnoir.core.designsystem.NoirTextRole
+import com.developersbreach.bassnoir.core.designsystem.NoirWordmark
+import com.developersbreach.bassnoir.core.designsystem.noirRequestChanged
 import com.developersbreach.bassnoir.core.designsystem.NoirNotice
 import com.developersbreach.bassnoir.core.designsystem.NoirScreenSurface
 import com.developersbreach.bassnoir.core.ui.UiText
@@ -75,7 +71,7 @@ internal fun HomeScreen(state: HomeState, motion: Boolean, onEvent: (HomeEvent) 
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = NoirSpacing.Section),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                HomeHeader({ onEvent(HomeEvent.OpenServiceStatus) }, Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = side))
+                HomeHeader({ onEvent(HomeEvent.OpenServiceStatus) }, Modifier.widthIn(max = NoirSpacing.ContentWidth).fillMaxWidth().padding(horizontal = side))
                 HomeHero(
                     status = status,
                     label = state.label,
@@ -88,7 +84,7 @@ internal fun HomeScreen(state: HomeState, motion: Boolean, onEvent: (HomeEvent) 
                     side = side,
                     onToggle = { onEvent(HomeEvent.ToggleRequest) },
                 )
-                Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = side)) {
+                Column(Modifier.widthIn(max = NoirSpacing.ContentWidth).fillMaxWidth().padding(horizontal = side)) {
                     DepthControl(
                         state.depth, state.fixedDepth, status == HeroVisual.Awakened,
                         onChange = { onEvent(HomeEvent.ChangeDepth(it)) },
@@ -98,6 +94,9 @@ internal fun HomeScreen(state: HomeState, motion: Boolean, onEvent: (HomeEvent) 
                         state.failure?.let {
                             NoirNotice(it.resolve(), warning = true, modifier = Modifier.padding(top = 8.dp))
                         }
+                    }
+                    state.preferenceFailure?.let {
+                        NoirNotice(it.resolve(), warning = true, modifier = Modifier.padding(top = 8.dp))
                     }
                     SignalPath(state.route, compact, Modifier.fillMaxWidth().padding(top = routeGap))
                 }
@@ -128,8 +127,7 @@ private fun HomeHero(
     } else {
         request
     }
-    val type = MaterialTheme.typography.headlineMedium
-    val labelSpace = with(LocalDensity.current) { type.lineHeight.toDp() }
+    val labelSpace = with(LocalDensity.current) { NoirSpacing.HeroLineHeight.toDp() }
     val extraHeight = (labelSpace - 34.dp).coerceAtLeast(0.dp)
 
     Box(
@@ -137,7 +135,7 @@ private fun HomeHero(
             .toggleable(
                 value = requested, enabled = enabled, role = Role.Switch, interactionSource = interactions, indication = null,
                 onValueChange = {
-                    haptics.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                    haptics.noirRequestChanged(it)
                     onToggle()
                 },
             )
@@ -147,9 +145,9 @@ private fun HomeHero(
             },
     ) {
         LivingStrings(status, depth, motion, Modifier.fillMaxWidth().height(artworkHeight))
-        Text(
+        NoirText(
             text = label.resolve(),
-            style = type,
+            role = NoirTextRole.Hero,
             color = when (status) {
                 HeroVisual.Dormant, HeroVisual.Releasing -> NoirColors.Muted
                 HeroVisual.Unavailable, HeroVisual.Interrupted -> NoirColors.Warning
@@ -172,34 +170,14 @@ private fun HomeHeader(openStatus: () -> Unit, modifier: Modifier = Modifier) {
         modifier.padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            buildAnnotatedString {
-                append(bass)
-                append(" ")
-                withStyle(SpanStyle(color = NoirColors.Violet)) { append(noir) }
-            },
-            style = MaterialTheme.typography.displayLarge,
-            modifier = Modifier.weight(1f),
-        )
+        NoirWordmark(bass, noir, modifier = Modifier.weight(1f))
         Box {
-            NoirIconButton(label = menuLabel, onClick = { menuOpen = true }) {
-                Canvas(Modifier.fillMaxSize(.5f)) {
-                    for (index in -1..1) {
-                        drawCircle(NoirColors.Muted, 1.5.dp.toPx(),
-                            Offset(center.x, center.y + index * 5.dp.toPx()))
-                    }
+            NoirOverflowButton(menuLabel) { menuOpen = true }
+            NoirMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                NoirMenuItem(stringResource(CommonR.string.service_status)) {
+                    menuOpen = false
+                    openStatus()
                 }
-            }
-            DropdownMenu(
-                expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-                shape = MaterialTheme.shapes.medium,
-                containerColor = NoirColors.Surface,
-            ) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(CommonR.string.service_status)) },
-                    onClick = { menuOpen = false; openStatus() },
-                )
             }
         }
     }

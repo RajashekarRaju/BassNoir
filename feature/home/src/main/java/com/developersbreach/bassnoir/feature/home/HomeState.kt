@@ -14,6 +14,7 @@ internal data class HomeState(
     val fixedDepth: Boolean,
     val route: SignalPathState,
     val failure: UiText?,
+    val preferenceFailure: UiText?,
 )
 
 internal data class SignalPathState(
@@ -22,9 +23,3 @@ internal data class SignalPathState(
     val bluetooth: Boolean,
     val unknown: Boolean,
 )
-
-internal sealed interface HomeEvent {
-    data object ToggleRequest : HomeEvent
-    data class ChangeDepth(val percent: Int) : HomeEvent
-    data object OpenServiceStatus : HomeEvent
-}

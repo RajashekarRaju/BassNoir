@@ -41,7 +41,7 @@ private fun PreviewHome(route: ExpectedRoute, awake: Boolean) {
     val state by store.state.collectAsState()
     HomeScreen(state.toHomeState(), motion = false) { event ->
         when (event) {
-            HomeEvent.ToggleRequest -> if (state.canToggleFromHome()) store.dispatch(PlaybackIntent.Toggle)
+            HomeEvent.ToggleRequest -> store.dispatch(PlaybackIntent.Toggle)
             is HomeEvent.ChangeDepth -> store.dispatch(PlaybackIntent.SetDepth(event.percent))
             HomeEvent.OpenServiceStatus -> Unit
         }

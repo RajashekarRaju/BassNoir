@@ -11,3 +11,9 @@ android {
         targetCompatibility = JavaVersion.toVersion(libs.versions.javaBytecode.get())
     }
 }
+
+dependencies {
+    api(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.koin.viewmodel)
+    testImplementation(libs.junit)
+}

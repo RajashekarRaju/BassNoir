@@ -36,3 +36,5 @@ include(":session-fixture")
 
 include(":core:audio", ":core:designsystem", ":core:navigation", ":core:ui")
 include(":feature:home", ":feature:servicestatus")
+
+include(":core:datastore")

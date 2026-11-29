@@ -40,6 +40,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:datastore"))
+    implementation(libs.koin.compose.viewmodel)
     implementation(project(":core:audio"))
     implementation(project(":core:designsystem"))
     implementation(project(":core:navigation"))

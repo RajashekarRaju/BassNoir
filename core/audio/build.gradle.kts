@@ -13,6 +13,8 @@ android {
 }
 
 dependencies {
+    api(project(":core:datastore"))
+    implementation(libs.koin.core)
     api(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.annotation)
     testImplementation(libs.junit)

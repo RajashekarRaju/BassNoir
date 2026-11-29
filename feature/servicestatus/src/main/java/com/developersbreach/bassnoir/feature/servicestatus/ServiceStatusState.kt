@@ -8,10 +8,9 @@ internal data class ServiceStatusState(
     val requestedDepth: Int,
     val attachmentAvailability: UiText?,
     val failure: UiText?,
+    val preferenceFailure: UiText?,
     val showAppliedDepth: Boolean,
     val appliedDepth: Int?,
     val route: UiText,
     val canDisable: Boolean,
 )
-
-internal enum class ServiceStatusEvent { Back, DisableRequest }

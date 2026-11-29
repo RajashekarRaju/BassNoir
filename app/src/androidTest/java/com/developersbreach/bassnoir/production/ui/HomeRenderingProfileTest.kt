@@ -20,9 +20,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -31,6 +28,8 @@ import com.developersbreach.bassnoir.production.domain.ExpectedRoute
 import com.developersbreach.bassnoir.production.domain.PlaybackIntent
 import com.developersbreach.bassnoir.production.domain.PlaybackStore
 import java.util.Locale
+import com.developersbreach.bassnoir.di.createBassNoirGraph
+import org.koin.dsl.module
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -47,6 +46,7 @@ class HomeRenderingProfileTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val worker = HandlerThread("home-frame-metrics").apply { start() }
         val samples = HomeFrameSamples()
+        var graph: org.koin.core.KoinApplication? = null
         try {
             ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
                 lateinit var store: PlaybackStore
@@ -63,12 +63,11 @@ class HomeRenderingProfileTest {
                     viewport.set(activity.windowManager.currentWindowMetrics.bounds)
                     store.dispatch(PlaybackIntent.Toggle)
                     activity.window.addOnFrameMetricsAvailableListener(samples, Handler(worker.looper))
-                    val models = ViewModelProvider.create(activity, viewModelFactory {
-                        initializer { DestinationModels(store) }
-                    })[DestinationModels::class]
+                    val testGraph = createBassNoirGraph(activity, listOf(module { single { store } }))
+                    graph = testGraph
                     activity.setContent {
                         val lifecycle by activity.lifecycle.currentStateFlow.collectAsState()
-                        BassNoirApp(models, lifecycle.isAtLeast(Lifecycle.State.RESUMED))
+                        BassNoirApp(testGraph, lifecycle.isAtLeast(Lifecycle.State.RESUMED))
                     }
                 }
                 SystemClock.sleep(1600)
@@ -104,6 +103,7 @@ class HomeRenderingProfileTest {
                 instrumentation.runOnMainSync { host.window.removeOnFrameMetricsAvailableListener(samples) }
             }
         } finally {
+            graph?.close()
             worker.quitSafely()
         }
     }

@@ -14,6 +14,7 @@ internal fun PlaybackState.toServiceStatus() = ServiceStatusState(
     requestedDepth = requestedDepth,
     attachmentAvailability = processing.availability.explanation(),
     failure = processing.failure?.message(),
+    preferenceFailure = preferenceFailure?.message(),
     showAppliedDepth = processing.failure == PlaybackFailure.DepthWriteFailed,
     appliedDepth = processing.actualDepth,
     route = expectedRoute.label(),

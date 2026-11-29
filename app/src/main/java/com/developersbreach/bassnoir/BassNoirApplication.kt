@@ -1,17 +1,16 @@
 package com.developersbreach.bassnoir
 
 import android.app.Application
-import com.developersbreach.bassnoir.production.backend.UnavailablePlaybackBackend
-import com.developersbreach.bassnoir.production.domain.PlaybackStore
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import com.developersbreach.bassnoir.di.createBassNoirGraph
+import org.koin.core.KoinApplication
 
 class BassNoirApplication : Application() {
-    internal val playbackStore by lazy {
-        PlaybackStore(
-            backend = UnavailablePlaybackBackend(),
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-        )
+    internal lateinit var graph: KoinApplication
+        private set
+    internal val dependencies get() = graph.koin
+
+    override fun onCreate() {
+        super.onCreate()
+        graph = createBassNoirGraph(this)
     }
 }

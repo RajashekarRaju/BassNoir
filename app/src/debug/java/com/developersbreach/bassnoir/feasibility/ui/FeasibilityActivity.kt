@@ -7,7 +7,6 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -18,12 +17,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.developersbreach.bassnoir.audio.session.ProbeMode
 import com.developersbreach.bassnoir.audio.session.diagRoute
-import com.developersbreach.bassnoir.feasibility.diagnostics.AutomatedDiagnostics
-import com.developersbreach.bassnoir.feasibility.diagnostics.BASS_DIAG_TAG
-import com.developersbreach.bassnoir.feasibility.diagnostics.ProbeDiagnostics
-import com.developersbreach.bassnoir.feasibility.probe.AndroidAudioProbe
-import com.developersbreach.bassnoir.feasibility.probe.AudioProbeController
-import com.developersbreach.bassnoir.feasibility.visualization.AudioSpectrumMonitor
 import com.developersbreach.bassnoir.ui.theme.BassNoirTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,26 +26,25 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
+import com.developersbreach.bassnoir.BassNoirApplication
+import com.developersbreach.bassnoir.feasibility.di.DiagnosticInputs
+import com.developersbreach.bassnoir.feasibility.di.DiagnosticSession
+import org.koin.core.parameter.parametersOf
+
 open class FeasibilityActivity : ComponentActivity() {
 
-    private val diagnostics by lazy {
-        if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
-            ProbeDiagnostics(sink = { Log.d(BASS_DIAG_TAG, it) }, expectedRoute = ::expectedMediaRoute)
-        } else {
-            ProbeDiagnostics()
-        }
+    private val session by lazy {
+        val inputs = DiagnosticInputs(
+            lifecycleScope,
+            (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0,
+            ::expectedMediaRoute,
+        )
+        (application as BassNoirApplication).dependencies.get<DiagnosticSession> { parametersOf(inputs) }
     }
-    private val spectrumMonitor by lazy { AudioSpectrumMonitor(diagnostics) }
-    private val audioProbe by lazy {
-        AudioProbeController(AndroidAudioProbe(diagnostics = diagnostics), diagnostics, spectrumMonitor)
-    }
-    private val automatedDiagnostics by lazy {
-        if (diagnostics.enabled) {
-            AutomatedDiagnostics(lifecycleScope, audioProbe, spectrumMonitor.state, { spectrumMonitor.isCapturing }, diagnostics)
-        } else {
-            null
-        }
-    }
+    private val diagnostics get() = session.diagnostics
+    private val spectrumMonitor get() = session.spectrum
+    private val audioProbe get() = session.audio
+    private val automatedDiagnostics get() = session.automation
     private val recordAudioGranted = MutableStateFlow(false)
     private var permissionRequested = false
     private val spectrumPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {

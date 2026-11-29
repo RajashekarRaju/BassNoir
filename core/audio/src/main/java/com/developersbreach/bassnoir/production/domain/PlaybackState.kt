@@ -1,5 +1,8 @@
 package com.developersbreach.bassnoir.production.domain
 
+import com.developersbreach.bassnoir.core.datastore.DepthPreferences
+import com.developersbreach.bassnoir.core.datastore.PreferenceFailure
+
 enum class PlaybackRequest { Dormant, Awakened }
 enum class Availability { Unknown, Available, Unavailable, Unsupported }
 enum class Attachment { Unknown, Checking, Detached, Attached }
@@ -27,20 +30,39 @@ data class ProcessingEvidence(
     val failure: PlaybackFailure? = null,
 )
 
+enum class RequestRecovery { CanRequest, CanCancel, AwaitingCleanup, CleanupFailed }
+
+internal val ProcessingEvidence.cleanupConfirmed: Boolean
+    get() = attachment == Attachment.Detached && enabled == NativeEnabled.Disabled &&
+        control != NativeControl.Held && failure != PlaybackFailure.ReleaseFailed
+
 enum class PlaybackStatus { Dormant, Awakening, Awakened, Waiting, Unavailable, Releasing, Interrupted }
 
 data class PlaybackState(
     val request: PlaybackRequest = PlaybackRequest.Dormant,
-    val requestedDepth: Int = 65,
+    val requestedDepth: Int = DepthPreferences.DefaultDepth,
     val processing: ProcessingEvidence = ProcessingEvidence(),
     val expectedRoute: ExpectedRoute = ExpectedRoute.Unknown,
     val releaseRequested: Boolean = false,
+    val preferenceFailure: PreferenceFailure? = null,
 ) {
+    private val cleanupUncertain: Boolean
+        get() = processing.attachment == Attachment.Attached || processing.enabled == NativeEnabled.Enabled ||
+            processing.control == NativeControl.Held ||
+            (releaseRequested && !processing.cleanupConfirmed)
+
+    val requestRecovery: RequestRecovery
+        get() = when {
+            request == PlaybackRequest.Awakened -> RequestRecovery.CanCancel
+            processing.failure == PlaybackFailure.ReleaseFailed -> RequestRecovery.CleanupFailed
+            cleanupUncertain -> RequestRecovery.AwaitingCleanup
+            else -> RequestRecovery.CanRequest
+        }
+
     val status: PlaybackStatus
         get() = when {
             processing.failure == PlaybackFailure.ReleaseFailed -> PlaybackStatus.Interrupted
-            request == PlaybackRequest.Dormant && releaseRequested &&
-                (processing.attachment != Attachment.Detached || processing.enabled != NativeEnabled.Disabled) ->
+            request == PlaybackRequest.Dormant && cleanupUncertain ->
                 PlaybackStatus.Releasing
             request == PlaybackRequest.Dormant -> PlaybackStatus.Dormant
             processing.control == NativeControl.Lost ||

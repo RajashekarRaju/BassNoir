@@ -58,13 +58,27 @@ class PlaybackStoreTest {
         assertEquals(PlaybackStatus.Interrupted, store.state.value.status)
         assertEquals(PlaybackRequest.Dormant, store.state.value.request)
         store.dispatch(PlaybackIntent.Toggle)
+        store.dispatch(PlaybackIntent.SetRequest(PlaybackRequest.Awakened))
+        store.dispatch(PlaybackIntent.Retry)
+        assertEquals(disable, backend.lastRequest)
+        assertEquals(PlaybackStatus.Interrupted, store.state.value.status)
+        backend.processing.value = ProcessingEvidence(generation = disable.generation)
+        runCurrent()
+        assertEquals(PlaybackFailure.ReleaseFailed, store.state.value.processing.failure)
+        assertEquals(RequestRecovery.CleanupFailed, store.state.value.requestRecovery)
+
+        backend.processing.value = ProcessingEvidence(
+            generation = disable.generation, attachment = Attachment.Detached, enabled = NativeEnabled.Disabled,
+        )
+        runCurrent()
+        store.dispatch(PlaybackIntent.Toggle)
         val attempt = backend.lastRequest
         store.dispatch(PlaybackIntent.Retry)
-        val retry = backend.lastRequest
-        backend.processing.value = activeEvidence(attempt.generation)
+        assertEquals(attempt, backend.lastRequest)
+        backend.processing.value = activeEvidence(first.generation)
         runCurrent()
         assertEquals(PlaybackStatus.Awakening, store.state.value.status)
-        backend.processing.value = activeEvidence(retry.generation)
+        backend.processing.value = activeEvidence(attempt.generation)
         runCurrent()
         assertEquals(PlaybackStatus.Awakened, store.state.value.status)
     }
