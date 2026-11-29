@@ -1,7 +1,9 @@
 # Agent instructions — Bass Noir v2
 
-Read README and all docs before editing. Follow the [repository blueprints](docs/blueprints/README.md)
-for production module boundaries, destination state and navigation, styling, localization, and errors.
+Read README and all docs before editing. Phase 1.2.2 is the approved production architecture
+baseline. Follow the [repository blueprints](docs/blueprints/README.md) when adding or changing
+feature screens. Review material changes to the baseline and update the affected blueprints and
+verification checks alongside the implementation.
 Run `python3 scripts/check_architecture.py` and `bash gradlew --offline --no-configuration-cache verifyResolvedProjectEdges`
 when changing production boundaries. Use Home and Service Status as the compiled references.
 Put Koin definitions in the owning module's `di` package. App assembles the graph. Keep State,

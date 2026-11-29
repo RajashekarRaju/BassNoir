@@ -146,4 +146,11 @@ does not attribute changes to dependency injection. [Android FrameMetrics](https
 
 A full-period visual motion review and a spoken TalkBack walkthrough remain open.
 External attachment and recovery still need separately approved backend evidence.
-This is the architecture and visual review gate before Phase 1.3.
+
+## Review decision
+
+The user accepted the Phase 1.2.2 foundations on 2026-11-29. Implementation `8ecd405` and
+verification `4386d4a` establish the approved baseline for subsequent feature screens. Use the
+[blueprints](../blueprints/README.md) and the compiled Home and Service Status implementations
+as references. The verification limits above remain open, and the production audio backend
+remains unavailable.

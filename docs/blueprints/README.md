@@ -1,8 +1,11 @@
 # Bass Noir implementation blueprints
 
+Phase 1.2.2 is the approved production architecture baseline for subsequent feature screens.
+The baseline consists of the implementation at `8ecd405` and the verification at `4386d4a`.
 Use these conventions with the approved product and visual references. Home and Service Status
-are the compiled reference implementations. The phase record contains the verified graph and
-remaining limits. [Phase 1.2.2 record](../phase-1/02-architecture-finalization.md)
+are the compiled reference implementations. Review material changes to the baseline and update
+the affected blueprints and verification checks alongside the implementation.
+[Phase 1.2.2 record](../phase-1/02-architecture-finalization.md)
 
 | Work | Reference |
 | --- | --- |
