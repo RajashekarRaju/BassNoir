@@ -26,6 +26,9 @@ and the diagnostic evidence index.
 The [Phase 0.7 discovery research](docs/phase-0.7/README.md) covers public Android signals for
 observing external playback and audio effect session announcements.
 
+The [Phase 1.1 foundation](docs/phase-1/01-production-foundation.md) records the production UI
+architecture, screen sequence and debug diagnostic entry point.
+
 ## Visual files
 
 - `design/screens/`: 45 full-screen state examples, 1170 × 2532 px (390 × 844 logical units, 3x).

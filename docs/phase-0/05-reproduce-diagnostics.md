@@ -10,7 +10,8 @@
    Bluetooth A2DP. Use the same device and media settings when comparing against that baseline.
    Confirm the actual track route in the resulting run. Keep route, media volume and foreground
    activity stable until the run ends.
-3. Put the probe in Dormant with the manual tone stopped. If needed, grant the Visualizer's
+3. Open **Bass Noir Diagnostics** from the debug launcher and put the probe in Dormant with the
+   manual tone stopped. If needed, grant the Visualizer's
    audio permission through the app prompt, then stop the tone before starting the automated
    run. Run instrumentation separately from a capture. Launching another activity while the
    runner is active can cancel the run.

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <queries>
@@ -7,6 +9,16 @@
         <provider android:authorities="com.developersbreach.bassnoir.sessionfixture.ownership" />
     </queries>
     <application>
+        <activity android:name=".feasibility.ui.FeasibilityActivity"
+            android:exported="true"
+            android:label="@string/diagnostics_name"
+            android:theme="@style/Theme.BassNoir"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <activity android:name=".feasibility.provenance.EffectPanelProbeActivity"
             android:enabled="false" android:exported="true">
             <intent-filter>

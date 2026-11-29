@@ -68,7 +68,7 @@ ADB is only the researcher’s launch and verification tool.
 
 ```sh
 adb shell am start -W -n com.developersbreach.bassnoir.sessionfixture/.FixtureActivity --es scenario B
-adb shell am start -W -n com.developersbreach.bassnoir/.MainActivity
+adb shell am start -W -n com.developersbreach.bassnoir/.feasibility.ui.FeasibilityActivity
 ```
 
 The predefined cases begin playback after six seconds, except `A_BEFORE`, which starts
