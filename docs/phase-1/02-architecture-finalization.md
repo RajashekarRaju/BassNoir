@@ -88,3 +88,62 @@ from user request and preferred Depth.
   construction and replacement. The DEX check is scoped to the sampled markers.
 - The [blueprint index](../blueprints/README.md) lists the six revised guides and the
   dedicated Koin and DataStore guides. The examples correspond to current files.
+
+## Verification and remaining limits
+
+Implementation commit `8ecd405` follows `526508b` on `ui`. The following evidence
+commit contains the recorded results and native captures.
+
+- Debug, optimized release, instrumentation and fixture APKs built. Per-module debug and
+  release lint reported zero errors. The source and resolved-variant graph checks passed.
+- Passed 87 JVM tests across the app and production modules, 6 fixture JVM tests, and
+  18 host tests. Storage tests reopened a real temporary DataStore and covered typed
+  IO failures, corruption and cancellation. Store tests verified startup/edit ordering,
+  coalescing, durable failures, stale evidence and blocked retries.
+- Android 16 passed 14 instrumentation checks. The suite checked process singleton
+  identity, isolated graph overrides, destination ownership, all three Home previews,
+  gestures and focus, shared errors, Activity recreation, the diagnostics launcher and two
+  existing non-playback diagnostic checks. The Pixel's Android 17 Espresso
+  incompatibility remains open.
+- The Pixel 6a debug app persisted a changed Depth across process death and returned
+  Dormant. Optimized release startup, navigation and persistence passed on Android 16.
+  One initial smoke attempt encountered an emulator System UI stall prompt. Home had
+  launched behind it, and the checks passed after dismissal. Release APK inspection
+  passed the diagnostic/preview DEX checks and contained no probe audio permissions.
+  Debug permission declarations matched baseline. The Pixel's original Depth and
+  animation setting were restored.
+- No audio playback, capture, or external attachment experiments were used for these
+  checks.
+
+### Visual parity
+
+Pixel 6a comparison used the 1080 × 2210 RGB app content crop starting at y=110,
+excluding the system chrome. Each comparison had **zero changed pixels**. Home
+uses the checked-in Phase 1.2.1 anchors. Service Status uses a refreshed baseline
+from the unmodified app before this refactor.
+
+| State ID | Before | After |
+| --- | --- | --- |
+| `home_active` | [Baseline](architecture-review/home_active.png) | [Final](finalization-review/home_active.png) |
+| `home_off` | [Baseline](architecture-review/home_off.png) | [Final](finalization-review/home_off.png) |
+| `home_route_bt_speaker` | [Baseline](architecture-review/home_route_bt_speaker.png) | [Final](finalization-review/home_route_bt_speaker.png) |
+| `status_blocked` | [Baseline](finalization-review/before/status_blocked.png) | [Final](finalization-review/status_blocked.png) |
+
+### Frame sampling
+
+Same Pixel 6a and debug host as the modularization record. Baseline values below
+are its two final samples. Durations are milliseconds.
+
+| Window | Phase 1.2.1 draw p95 | Phase 1.2.2 draw p95 | Final total p95 | Frames | Deadline misses |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Steady Awakened | 1.97–2.16 | 2.03 | 30.33 | 241 | 0 |
+| Depth drag | 6.62–6.71 | 6.60 | 46.29 | 128 | 2 |
+
+Steady motion caused zero recorded Compose changes. Home submitted zero settled frames
+when backgrounded and at system animation scale zero. Draw p95 was comparable to the
+Phase 1.2.1 samples. Depth deadline misses and variability remain open, and the sample
+does not attribute changes to dependency injection. [Android FrameMetrics](https://developer.android.com/reference/android/view/FrameMetrics)
+
+A full-period visual motion review and a spoken TalkBack walkthrough remain open.
+External attachment and recovery still need separately approved backend evidence.
+This is the architecture and visual review gate before Phase 1.3.
