@@ -9,6 +9,13 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -29,6 +36,7 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
@@ -48,15 +56,23 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.developersbreach.bassnoir.production.domain.Attachment
+import com.developersbreach.bassnoir.production.domain.Availability
+import com.developersbreach.bassnoir.production.domain.NativeControl
 import com.developersbreach.bassnoir.production.domain.ExpectedRoute
 import com.developersbreach.bassnoir.production.domain.ExpectedRoute.Kind
 import com.developersbreach.bassnoir.production.domain.NativeEnabled
 import com.developersbreach.bassnoir.production.domain.PlaybackFailure
 import com.developersbreach.bassnoir.production.domain.PlaybackState
 import com.developersbreach.bassnoir.production.domain.ProcessingEvidence
-import com.developersbreach.bassnoir.production.ui.components.DepthControl
-import com.developersbreach.bassnoir.production.ui.components.SignalPath
-import com.developersbreach.bassnoir.production.ui.theme.NoirTheme
+import com.developersbreach.bassnoir.feature.home.PreviewDepthControl as DepthControl
+import com.developersbreach.bassnoir.feature.home.PreviewSignalPath as SignalPath
+import com.developersbreach.bassnoir.core.designsystem.NoirTheme
+import com.developersbreach.bassnoir.feature.home.PreviewHomeSnapshot
+import com.developersbreach.bassnoir.production.domain.PlaybackBackend
+import com.developersbreach.bassnoir.production.domain.PlaybackCommand
+import com.developersbreach.bassnoir.production.domain.PlaybackIntent
+import com.developersbreach.bassnoir.production.domain.PlaybackStore
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -69,26 +85,64 @@ class HomeRefinementTest {
 
     @Test
     fun offRequestShowsPendingAndFailedCleanupWithoutClaimingDormant() {
-        var state by mutableStateOf(PlaybackState(releaseRequested = true))
-        compose.setContent { BassNoirApp(state, {}, motion = false) }
+        val backend = UnconfirmedPlayback()
+        compose.setContent { ControlledHome(backend, requestChanges = 2) }
         compose.onNodeWithText("Turning off…").assertIsOff()
         compose.onNodeWithText("Dormant").assertDoesNotExist()
         compose.runOnIdle {
-            state = state.copy(processing = ProcessingEvidence(failure = PlaybackFailure.ReleaseFailed))
+            backend.processing.value = ProcessingEvidence(generation = 2, failure = PlaybackFailure.ReleaseFailed)
         }
-        compose.onNodeWithText("Interrupted").assertIsOff()
+        compose.onNodeWithText("Interrupted").assertIsOff().assertIsNotEnabled()
         compose.onNodeWithText("Dormant").assertDoesNotExist()
         compose.onNodeWithContentDescription("Open menu").assertWidthIsAtLeast(48.dp)
             .assertHeightIsAtLeast(48.dp).performClick()
         compose.onNodeWithText("Service status").performClick()
         compose.onNodeWithText("Bass Noir could not confirm effect cleanup.").assertExists()
         compose.runOnIdle {
-            state = PlaybackState(processing = ProcessingEvidence(
-                attachment = Attachment.Detached, enabled = NativeEnabled.Disabled,
-            ))
+            backend.processing.value = ProcessingEvidence(
+                generation = 2, attachment = Attachment.Detached, enabled = NativeEnabled.Disabled,
+            )
         }
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("Dormant").assertIsOff()
+    }
+
+    @Test
+    fun depthFailureIsVisibleOnHomeAndDetailsKeepTheActualValueSeparate() {
+        val backend = UnconfirmedPlayback()
+        compose.setContent { ControlledHome(backend, requestChanges = 1) }
+        compose.runOnIdle {
+            backend.processing.value = ProcessingEvidence(
+                generation = 1, availability = Availability.Available,
+                attachment = Attachment.Attached, control = NativeControl.Held, enabled = NativeEnabled.Enabled,
+                actualDepth = 42, failure = PlaybackFailure.DepthWriteFailed,
+            )
+        }
+        val warning = "Bass Noir could not apply the requested Depth."
+        compose.onNodeWithText("Awakened").assertExists()
+        compose.onNodeWithText(warning).assertExists()
+        compose.onNodeWithContentDescription("Open menu").performClick()
+        compose.onNodeWithText("Service status").performClick()
+        compose.onNodeWithText(warning).assertExists()
+        compose.onNodeWithText("Requested Depth").assertExists()
+        compose.onNodeWithText("65%").assertExists()
+        compose.onNodeWithText("Last confirmed applied Depth").assertExists()
+        compose.onNodeWithText("42%").assertExists()
+        compose.onNodeWithText("Retry").assertDoesNotExist()
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun ControlledHome(backend: UnconfirmedPlayback, requestChanges: Int) {
+        val scope = rememberCoroutineScope()
+        val host = LocalContext.current as ComponentActivity
+        val models = remember(host) {
+            val store = PlaybackStore(backend, scope)
+            repeat(requestChanges) { store.dispatch(PlaybackIntent.Toggle) }
+            ViewModelProvider.create(host, viewModelFactory {
+                initializer { DestinationModels(store) }
+            })[DestinationModels::class]
+        }
+        BassNoirApp(models, motion = false)
     }
 
     @Test
@@ -196,7 +250,7 @@ class HomeRefinementTest {
                     DeviceConfigurationOverride.ForcedSize(configuration.first) then
                         DeviceConfigurationOverride.FontScale(configuration.second),
                 ) {
-                    BassNoirApp(state, {}, motion = false)
+                    PreviewHomeSnapshot(state)
                 }
             }
         }
@@ -210,6 +264,12 @@ class HomeRefinementTest {
             compose.onNodeWithContentDescription("Expected media output: $name, Bluetooth")
                 .performScrollTo().assertIsDisplayed()
         }
+    }
+
+    private class UnconfirmedPlayback : PlaybackBackend {
+        override val processing = MutableStateFlow(ProcessingEvidence())
+        override val expectedRoute = MutableStateFlow<ExpectedRoute>(ExpectedRoute.Unknown)
+        override fun submit(command: PlaybackCommand) = Unit
     }
 
     private class RecordingFeedback : HapticFeedback {

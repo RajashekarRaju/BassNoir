@@ -1,6 +1,20 @@
 # Error handling blueprint
 
-Status: Proposed — applies to every production feature
+Status: Reviewed for Phase 1.2.1. See the phase record for verification and open work.
+
+## Phase 1.2.1 policy boundary
+
+The existing reducer and generation checks carry over. The store still accepts Retry for an
+on request. Production exposes no Retry action because its evidence model cannot authorize
+a safe restart. Home rejects an attempted restart while an off request has uncertain or failed
+cleanup. Service status only dispatches Disable if the authoritative request is still on.
+These are presentation safeguards. Future adapter eligibility and reducer policy require
+their own review.
+
+Home keeps Turning off and Interrupted visible, includes failure detail in accessibility
+semantics, and shows an inline warning when the headline does not express the failure.
+Service status renders availability and fault independently, including separate requested and
+last reported applied Depth on write failure. Shared copy lives in `core:ui`.
 
 ## Use When
 
@@ -57,9 +71,8 @@ explicitly rethrown.
 | Notification denied/cancelled (future) | Notifications not enabled                 | Continue; explain optional settings access                                                                  |
 | Preference read/write failure (future) | Could not load/save preferences           | Safe defaults or retain previous value, disclose unsaved changes; retry only bounded/safe                   |
 
-These recovery policies are proposed constraints for review, not proof that all are already
-implemented. Current store supports `Retry` while requested Awakened; audit this against
-failure-specific policy and document any discrepancy. Do not silently alter native behavior during
+The recovery rows distinguish current presentation from future backend eligibility. The store
+still accepts `Retry` while requested Awakened. Revisit that policy before exposing a retry action. Do not silently alter native behavior during
 refactor. Existing diagnostics authorization is unchanged.
 
 ## Mapper Placement

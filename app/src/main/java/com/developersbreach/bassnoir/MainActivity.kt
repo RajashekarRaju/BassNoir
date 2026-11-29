@@ -8,7 +8,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.flowWithLifecycle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.developersbreach.bassnoir.production.ui.DestinationModels
 import com.developersbreach.bassnoir.production.ui.BassNoirApp
 
 class MainActivity : ComponentActivity() {
@@ -19,12 +22,12 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         val store = (application as BassNoirApplication).playbackStore
-        val initialState = store.state.value
-        val visibleState = store.state.flowWithLifecycle(lifecycle)
+        val models = ViewModelProvider.create(this, viewModelFactory {
+            initializer { DestinationModels(store) }
+        })[DestinationModels::class]
         setContent {
-            val state by visibleState.collectAsState(initial = initialState)
             val lifecycleState by lifecycle.currentStateFlow.collectAsState()
-            BassNoirApp(state, store::dispatch, motion = lifecycleState.isAtLeast(Lifecycle.State.RESUMED))
+            BassNoirApp(models, motion = lifecycleState.isAtLeast(Lifecycle.State.RESUMED))
         }
     }
 }

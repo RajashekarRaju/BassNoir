@@ -1,6 +1,11 @@
 # Agent instructions — Bass Noir v2
 
-Read README and all docs before editing. Use the exact state IDs in `design/state-index.json` for
+Read README and all docs before editing. Follow the [repository blueprints](docs/blueprints/README.md)
+for production module boundaries, destination state and navigation, styling, localization, and errors.
+Run `python3 scripts/check_architecture.py` when changing production modules. Code examples are
+illustrative. Use Home and Service status as the compiled references.
+
+Use the exact state IDs in `design/state-index.json` for
 previews and screenshot tests. `home_active`, `home_off` and `home_route_bt_speaker` are the
 approved design-direction anchors. Do not replace the hero with a card, a neon mountain, a standard
 switch or duplicate status content. Keep the selected Depth and Signal Path concepts; do not revive

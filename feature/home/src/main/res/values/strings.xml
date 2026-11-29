@@ -1,0 +1,16 @@
+<resources>
+    <string name="wordmark_bass" translatable="false">Bass</string>
+    <string name="wordmark_noir" translatable="false">Noir</string>
+    <string name="home_open_menu">Open menu</string>
+    <string name="request_awakened">Awakened requested</string>
+    <string name="request_dormant">Dormant requested</string>
+    <string name="depth">Depth</string>
+    <string name="depth_requested_percent">%1$d%% requested</string>
+    <string name="depth_fixed">—</string>
+    <string name="depth_not_adjustable">Not adjustable</string>
+    <string name="depth_natural">Natural</string>
+    <string name="depth_extra">Extra deep</string>
+    <string name="route_expected">Expected media output: %1$s</string>
+    <string name="route_expected_bluetooth">Expected media output: %1$s, Bluetooth</string>
+    <string name="home_request_with_issue">%1$s. %2$s</string>
+</resources>

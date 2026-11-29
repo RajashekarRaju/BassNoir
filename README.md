@@ -29,7 +29,9 @@ observing external playback and audio effect session announcements.
 The [Phase 1.1 foundation](docs/phase-1/01-production-foundation.md) records the production UI
 architecture, screen sequence and debug diagnostic entry point. The
 [Phase 1.2 Home review](docs/phase-1/02-home-refinement.md) contains the Pixel 6a comparisons,
-motion findings and verification.
+motion findings and verification. The
+[Phase 1.2.1 architecture record](docs/phase-1/02-architecture-modularization.md) and
+[repository blueprints](docs/blueprints/README.md) describe the module and feature conventions.
 
 ## Visual files
 

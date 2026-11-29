@@ -4,17 +4,17 @@ plugins {
 
 android {
     namespace = "com.developersbreach.bassnoir.sessionfixture"
-    compileSdk { version = release(37) }
+    compileSdk { version = release(libs.versions.compileSdk.get().toInt()) }
     defaultConfig {
         applicationId = "com.developersbreach.bassnoir.sessionfixture"
-        minSdk = 31
-        targetSdk = 37
+        minSdk = libs.versions.minSdk.get().toInt()
+        targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1
         versionName = "1.0"
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.toVersion(libs.versions.javaBytecode.get())
+        targetCompatibility = JavaVersion.toVersion(libs.versions.javaBytecode.get())
     }
     sourceSets.named("debug") {
         kotlin.directories += rootProject.file("test-support/shared-effect").absolutePath

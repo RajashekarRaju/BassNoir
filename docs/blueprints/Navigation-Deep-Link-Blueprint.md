@@ -1,6 +1,15 @@
 # Navigation and deep-link blueprint
 
-Status: Proposed
+Status: Reviewed for Phase 1.2.1. See the phase record for verification and open work.
+
+## Current route host
+
+`core:navigation` owns the typed `NoirRoute` enum and the parent relationship for Home and Service
+status. The app owns the saveable destination and feature registration. Its activity-retained
+`DestinationModels` creates a ViewModel store for each route, retains it through activity
+recreation, and clears Service status on pop. Home emits the typed Service status target.
+The device and toolbar Back paths share the same pop operation. There are no deep links or
+added exports in this milestone.
 
 ## Use When
 
@@ -9,9 +18,8 @@ notification details, tile long press or system settings actions.
 
 ## Good Existing Examples
 
-Phase 1.1/1.2 `BassNoirApp.kt` currently owns a small Home/ServiceStatus destination enum and
-saveable state. `01-product.md` defines the intended graph. These are migration inputs, not an
-existing dedicated navigation module.
+Use `NoirRoute.kt` and `BassNoirApp.kt` as the typed route and host examples.
+`01-product.md` defines the intended future graph.
 
 ## Expected Files And Module Placement
 
@@ -104,5 +112,5 @@ speculative deep links or permissions.
 
 ## Related Guards
 
-Proposed route ownership/dependency check, manifest export review, navigation tests. See Module
-Scaffold and ViewModel State blueprints.
+The literal dependency check, APK manifest inspection and `ProductionHomeTest` cover different
+parts of the current graph. Add external route validation tests when an external entry exists.

@@ -1,6 +1,15 @@
 # UI feature screen blueprint
 
-Status: Proposed
+Status: Reviewed for Phase 1.2.1. See the phase record for verification and open work.
+
+## Copy the implemented features
+
+Each destination has one Route, Screen, ViewModel, State/Event source and StateMapper.
+Pure screens accept domain-free presentation state. Components and rendering stay under the
+feature when their design is unique. Debug previews call the pure Screen. The app instrumentation
+suite proves navigation and cross-feature consistency. Share resources or styled controls when
+there are real consumers. Use Material Text with design-system typography, and keep the
+approved Home menu and custom slider in the Home feature.
 
 ## Use When
 
@@ -9,8 +18,7 @@ Adding or changing a Compose destination, route adapter or screen-owned reusable
 ## Good Existing Examples
 
 Phase 1.2 `HomeScreen`, `LivingStrings`, `DepthControl`, `SignalPath`, `RibbonGeometry` and
-`ServiceStatusScreen`. Preserve approved visual baselines; these files currently consume shared
-domain directly and are migration inputs.
+`ServiceStatusScreen`. Use the compiled route/screen separation and preserve approved visual baselines.
 
 ## Expected Files And Module Placement
 
@@ -139,5 +147,5 @@ preview.
 
 ## Related Guards
 
-Proposed pure-screen import rules, design system consumption check, resource lint, screenshot
-baseline verification. See ViewModel and Error blueprints.
+`scripts/check_architecture.py` checks selected pure-screen imports. Visual parity is verified by
+native captures, and resource usage separately by lint and review.

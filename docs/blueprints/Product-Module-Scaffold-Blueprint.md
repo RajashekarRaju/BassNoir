@@ -1,6 +1,24 @@
 # Product module scaffold blueprint
 
-Status: Proposed
+Status: Reviewed for Phase 1.2.1. See the phase record for verification and open work.
+
+## Implemented foundation
+
+`app` assembles the graph and binds the unavailable backend. The current modules are
+`core:audio`, `core:designsystem`, `core:navigation`, `core:ui`, `feature:home` and
+`feature:servicestatus`. `core:ui` has two real consumers and owns resource resolution plus
+shared playback labels and messages. `core:audio` uses an Android library variant so the test
+backend can live in its debug source set. The production store and audio evidence model
+have no Android framework or Compose dependency.
+
+SDK and Java values come from the catalog. Existing Activity resolution is made explicit
+for standalone Compose library graphs. Use manual constructor injection and Lifecycle
+ViewModel factories. A change to DI or navigation framework, dependency versions, audio
+policy, or platform authorization requires separate review.
+
+Legacy diagnostics and their theme live in `app/src/debug`, and research-specific JVM tests
+in `app/src/testDebug`. Preserve fully qualified component names, manifests and authorization.
+A separate diagnostics module is deferred.
 
 ## Use When
 
@@ -9,9 +27,7 @@ production code into modules.
 
 ## Good Existing Examples
 
-Current `production.domain/PlaybackStore.kt` and `PlaybackBackend.kt` (Phase 1.1), and Phase 1.2's
-generation-aware release status. These are starting points, not already modularized references. Home
-and Service status become the reference features after review.
+Use the store and backend port in `core:audio`, the app composition root, and the two feature modules as references.
 
 ## Expected Files And Module Placement
 
@@ -121,6 +137,5 @@ changing package/application identity incidentally; mass reformat of research so
 
 ## Related Guards
 
-Proposed: module dependency allowlist/cycle check; variant dependency/manifest checks; lint resource
-checks; build-convention coverage; architecture and release artifact verification. Add only after
-confirming repository tooling.
+Run `scripts/check_architecture.py` for literal project dependency and selected import boundaries.
+Use APK manifest/DEX inspection for release exclusions. The script does not resolve the Gradle graph.

@@ -20,6 +20,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -60,10 +63,12 @@ class HomeRenderingProfileTest {
                     viewport.set(activity.windowManager.currentWindowMetrics.bounds)
                     store.dispatch(PlaybackIntent.Toggle)
                     activity.window.addOnFrameMetricsAvailableListener(samples, Handler(worker.looper))
+                    val models = ViewModelProvider.create(activity, viewModelFactory {
+                        initializer { DestinationModels(store) }
+                    })[DestinationModels::class]
                     activity.setContent {
-                        val state by store.state.collectAsState()
                         val lifecycle by activity.lifecycle.currentStateFlow.collectAsState()
-                        BassNoirApp(state, store::dispatch, lifecycle.isAtLeast(Lifecycle.State.RESUMED))
+                        BassNoirApp(models, lifecycle.isAtLeast(Lifecycle.State.RESUMED))
                     }
                 }
                 SystemClock.sleep(1600)

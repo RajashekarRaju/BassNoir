@@ -1,6 +1,15 @@
 # Design system and localization blueprint
 
-Status: Proposed
+Status: Reviewed for Phase 1.2.1. See the phase record for verification and open work.
+
+## Shared implementation
+
+`core:designsystem` ships the Noir theme, backdrop, icon button, primary button and notice.
+The two screens reuse these roles and standard Material Text for typography. `core:ui`
+provides typed text resource IDs, route labels and shared playback messages. Per-feature
+resources own their screen copy and accessibility templates. Preserve the current localized
+resource formatting for Depth and the established device-name data boundary. Home continues
+to own its glyphs, Living Strings, Depth track, layout and Signal Path art.
 
 ## Use When
 
@@ -115,6 +124,6 @@ modularization.
 
 ## Related Guards
 
-Proposed feature import allowlist for styled Material controls (document justified exceptions);
-resource prefix/lint checks; screenshot and accessibility tests. See UI and Error Handling
-blueprints.
+The architecture script checks duplicate main string ownership. Lint, the native preview captures
+and the Compose accessibility checks cover additional behavior. There is no general styled
+Material import or resource-prefix scanner.

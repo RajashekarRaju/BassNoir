@@ -1,7 +1,9 @@
 # Bass Noir implementation blueprints
 
-Status: Proposed for Phase 1.2.1 review — not yet implemented or enforced.
-Baseline: `ui` at `acb2832` (as reported; reviewed Phase 1.1/1.2 patches, not a live checkout).
+Status: Reviewed against the checkout and adopted for Phase 1.2.1.
+The [phase record](../phase-1/02-architecture-modularization.md) lists the implemented boundaries,
+deliberate deviations, and the verified enforcement. The Home and Service status features are
+the copyable references.
 
 ## Purpose
 
@@ -24,13 +26,15 @@ approved; production external audio attachment is not.
 
 Use When; Good Existing Examples; Expected Files And Module Placement; Ownership Boundaries;
 State/Data Flow; Mapper Placement; DI Ownership; Error Handling; Tests; Verification; Anti-Patterns;
-Related Guards. Keep examples small but realistic. Code blocks are proposed target contracts, not
-compiled source; adapt signatures and imports against the actual checkout. Do not add dummy files
+Related Guards. Keep examples small but realistic. Blueprint snippets are illustrative. Follow the compiled feature and test sources for exact APIs. Do not add dummy files
 just to match a tree.
 
 ## Usage rule and lifecycle
 
-Before editing, name the relevant blueprints and any product contracts in the implementation plan.
+Before editing, read the relevant blueprints and product contracts. Run
+`python3 scripts/check_architecture.py` when touching production modules. It checks literal project
+dependencies, selected Kotlin imports and duplicate main string names. Gradle dependency reports,
+lint, variant inspection and device tests cover separate checks.
 Follow them for new and changed production code; error handling and localization apply to every
 feature. Document proposed deviations and obtain review for architectural/safety changes. If a
 recurring pattern is corrected, update its blueprint in the same change. One-off decisions belong in

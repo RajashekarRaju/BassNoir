@@ -1,0 +1,9 @@
+<resources>
+    <string name="navigate_back">Back</string>
+    <string name="status_request">Request</string>
+    <string name="status_requested_depth">Requested Depth</string>
+    <string name="status_expected_route">Expected media output</string>
+    <string name="status_disable">Disable request</string>
+    <string name="status_applied_depth">Last confirmed applied Depth</string>
+    <string name="status_applied_depth_unknown">Unknown</string>
+</resources>

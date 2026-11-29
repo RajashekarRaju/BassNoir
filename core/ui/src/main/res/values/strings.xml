@@ -1,0 +1,28 @@
+<resources>
+    <string name="status_dormant">Dormant</string>
+    <string name="status_awakening">Awakening</string>
+    <string name="status_awakened">Awakened</string>
+    <string name="status_waiting">Waiting</string>
+    <string name="status_unavailable">Unavailable</string>
+    <string name="status_releasing">Turning off…</string>
+    <string name="status_interrupted">Interrupted</string>
+    <string name="depth_percent">%1$d%%</string>
+    <string name="route_unknown">Output unknown</string>
+    <string name="route_multiple">Multiple audio outputs</string>
+    <string name="route_phone">Phone speaker</string>
+    <string name="route_speaker">Speaker</string>
+    <string name="route_headphones">Headphones</string>
+    <string name="route_wired">Wired headphones</string>
+    <string name="route_earbuds">Earbuds</string>
+    <string name="route_usb">USB audio device</string>
+    <string name="route_bluetooth">Bluetooth audio</string>
+    <string name="route_other">External audio</string>
+    <string name="service_status">Service status</string>
+    <string name="backend_unavailable">Bass enhancement is unavailable in this build.</string>
+    <string name="backend_unsupported">Bass enhancement is unsupported for this audio session.</string>
+    <string name="failure_attach">Bass Noir could not attach to the audio session.</string>
+    <string name="failure_control">Bass Noir lost control of the effect.</string>
+    <string name="failure_service">Audio processing was interrupted.</string>
+    <string name="failure_depth">Bass Noir could not apply the requested Depth.</string>
+    <string name="failure_release">Bass Noir could not confirm effect cleanup.</string>
+</resources>

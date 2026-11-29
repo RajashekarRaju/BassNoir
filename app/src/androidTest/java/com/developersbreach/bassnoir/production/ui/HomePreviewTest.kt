@@ -7,6 +7,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.developersbreach.bassnoir.feature.home.HomeActive
+import com.developersbreach.bassnoir.feature.home.HomeBluetoothSpeaker
+import com.developersbreach.bassnoir.feature.home.HomeOff
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

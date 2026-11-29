@@ -1,6 +1,14 @@
 # ViewModel state blueprint
 
-Status: Proposed
+Status: Reviewed for Phase 1.2.1. See the phase record for verification and open work.
+
+## Current lifecycle and state
+
+Both feature ViewModels map the same injected PlaybackStore into an immutable StateFlow in
+`viewModelScope`. They keep the small presentation mapping current for the destination owner
+lifetime. Routes collect with `collectAsStateWithLifecycle`. Motion runs in drawing code and
+its resume gate is provided by the activity, independent of store observation. The two
+features use typed events and direct host navigation callbacks. They need no effect flow.
 
 ## Use When
 

@@ -12,6 +12,9 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import com.developersbreach.bassnoir.feature.home.HomeActive
+import com.developersbreach.bassnoir.feature.home.HomeBluetoothSpeaker
+import com.developersbreach.bassnoir.feature.home.HomeOff
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
