@@ -17,6 +17,8 @@ internal object NoirColors {
     val Background = Color(0xFF100B15)
     val Edge = Color(0xFF0D0A11)
     val Center = Color(0xFF1B1021)
+    val DormantCenter = Color(0xFF17111D)
+    val DormantEdge = Color(0xFF0E0B13)
     val Text = Color(0xFFF2EBF4)
     val Muted = Color(0xFFB6A7BF)
     val Quiet = Color(0xFF94839F)
@@ -26,6 +28,8 @@ internal object NoirColors {
     val Surface = Color(0xFF211827)
     val Warning = Color(0xFFE7B48D)
     val DepthValue = Color(0xFFE5C0DC)
+    val DepthTrack = Color(0xFF49384F)
+    val RouteText = Color(0xFFE1D3E8)
     val Ribbon = arrayOf(
         0f to Color(0xFF733C95), .36f to Color(0xFFA45FBA),
         .74f to Color(0xFFDB8D75), 1f to Color(0xFF70348F),
@@ -45,9 +49,6 @@ internal object NoirSpacing {
 
 internal object NoirMotion {
     const val RibbonTransitionMillis = 550
-    // 40π is a full cycle across the three frequencies in the ribbon geometry.
-    const val RibbonPhaseTravel = 125.663704f
-    const val RibbonCycleMillis = 193_329
 }
 
 private val colors = darkColorScheme(
@@ -68,9 +69,9 @@ private val colors = darkColorScheme(
 
 private val typography = Typography(
     displayLarge = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold, fontSize = 34.sp,
-        lineHeight = 41.sp, letterSpacing = (-1.2).sp),
+        lineHeight = 41.sp, letterSpacing = (-.65).sp),
     headlineMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 28.sp,
-        lineHeight = 34.sp, letterSpacing = (-.5).sp),
+        lineHeight = 34.sp, letterSpacing = (-.25).sp),
     titleLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 23.sp, lineHeight = 29.sp),
     titleMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 19.sp, lineHeight = 25.sp),
     bodyLarge = TextStyle(fontSize = 15.sp, lineHeight = 22.sp),

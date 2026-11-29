@@ -45,6 +45,7 @@ private fun reduce(state: PlaybackState, event: PlaybackEvent): PlaybackState = 
 
 private fun PlaybackState.withRequest(value: PlaybackRequest) = copy(
     request = value,
+    releaseRequested = value == PlaybackRequest.Dormant,
     processing = ProcessingEvidence(
         generation = processing.generation + 1,
         availability = processing.availability,

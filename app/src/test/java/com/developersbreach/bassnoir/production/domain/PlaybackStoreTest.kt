@@ -70,12 +70,14 @@ class PlaybackStoreTest {
         assertEquals(PlaybackRequest.Dormant, disable.request)
         backend.processing.value = first
         runCurrent()
-        assertEquals(PlaybackStatus.Dormant, store.state.value.status)
+        assertEquals(PlaybackStatus.Releasing, store.state.value.status)
         assertEquals(NativeEnabled.Unknown, store.state.value.processing.enabled)
 
         backend.processing.value = ProcessingEvidence(generation = disable.generation, failure = PlaybackFailure.ReleaseFailed)
         runCurrent()
         assertEquals(PlaybackFailure.ReleaseFailed, store.state.value.processing.failure)
+        assertEquals(PlaybackStatus.Interrupted, store.state.value.status)
+        assertEquals(PlaybackRequest.Dormant, store.state.value.request)
         store.dispatch(PlaybackIntent.Toggle)
         val attempt = backend.lastRequest
         store.dispatch(PlaybackIntent.Retry)
@@ -86,6 +88,33 @@ class PlaybackStoreTest {
         backend.processing.value = activeEvidence(retry.generation)
         runCurrent()
         assertEquals(PlaybackStatus.Awakened, store.state.value.status)
+    }
+
+    @Test
+    fun dormantAfterDisableRequiresDetachedAndDisabledEvidence() = runTest {
+        val backend = TestBackend()
+        val store = PlaybackStore(backend, backgroundScope)
+        store.dispatch(PlaybackIntent.Toggle)
+        store.dispatch(PlaybackIntent.Toggle)
+        val generation = backend.lastRequest.generation
+        val detached = ProcessingEvidence(generation = generation, attachment = Attachment.Detached)
+        backend.processing.value = detached
+        runCurrent()
+        assertEquals(PlaybackStatus.Releasing, store.state.value.status)
+
+        backend.processing.value = detached.copy(
+            enabled = NativeEnabled.Disabled, failure = PlaybackFailure.ReleaseFailed,
+        )
+        runCurrent()
+        assertEquals(PlaybackStatus.Interrupted, store.state.value.status)
+
+        backend.processing.value = detached.copy(enabled = NativeEnabled.Disabled)
+        runCurrent()
+        assertEquals(PlaybackStatus.Dormant, store.state.value.status)
+
+        backend.processing.value = detached.copy(enabled = NativeEnabled.Enabled)
+        runCurrent()
+        assertEquals(PlaybackStatus.Releasing, store.state.value.status)
     }
 
     @Test

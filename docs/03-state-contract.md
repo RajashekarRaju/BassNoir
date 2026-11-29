@@ -19,12 +19,12 @@ implementation.
 
 | ID suffix   | Request | Effect                                       | Hero        | Notification / tile                                                         |
 |-------------|---------|----------------------------------------------|-------------|-----------------------------------------------------------------------------|
-| off         | Off     | released or releasing                        | Dormant     | Cancel ongoing when legal; inactive tile                                    |
+| off         | Off     | no request yet or release confirmed           | Dormant     | Cancel ongoing when legal; inactive tile                                    |
 | starting    | On      | Starting                                     | Awakening   | Starting / inactive or transitional                                         |
 | active      | On      | confirmed enabled                            | Awakened    | Active / active tile                                                        |
 | waiting     | On      | no eligible session confirmed                | Waiting     | Waiting / inactive, labeled                                                 |
 | blocked     | On      | rejected or unsupported                      | Unavailable | Unavailable / unavailable if no valid action; otherwise inactive + recovery |
-| interrupted | On      | control lost or service failed after attempt | Interrupted | Interrupted / inactive or unavailable                                       |
+| interrupted | On/Off  | control lost, service failure or failed cleanup | Interrupted | Interrupted / inactive or unavailable                                       |
 
 Active means effect successfully enabled on an eligible session while control is held, not proof of
 acoustic gain or other apps' playback. For multiple eligible sessions active if at least one
@@ -40,8 +40,10 @@ warning. Notification denied never overrides the effect state.
   probe. Success + control → Active; no confirmed session → Waiting; unsupported/error →
   Unavailable. No backend success → no Awakened.
 - Tap any requested-on state → Off, increment generation, cancel pending work and release owned
-  effects; cancel notification/stop service where appropriate; if release fails record error and
-  surface it in details. Reject stale callbacks from prior generation.
+  effects. While cleanup is unresolved, Home shows Turning off with the request unchecked. A
+  current-generation report must confirm detached and disabled before Home presents Dormant.
+  Failed cleanup shows Interrupted and the details screen explains the error. Reject stale
+  callbacks from a prior generation. Cancel notification or stop service where appropriate.
 - Session appears while Waiting → attempt attach if allowed → Starting → result. Session ends →
   release that session; if none eligible → Waiting. Loss of control → Interrupted if no other
   confirmed enabled session. Explicit retry → Starting, not a busy loop. Limit automatic

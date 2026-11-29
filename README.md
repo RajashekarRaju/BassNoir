@@ -27,7 +27,9 @@ The [Phase 0.7 discovery research](docs/phase-0.7/README.md) covers public Andro
 observing external playback and audio effect session announcements.
 
 The [Phase 1.1 foundation](docs/phase-1/01-production-foundation.md) records the production UI
-architecture, screen sequence and debug diagnostic entry point.
+architecture, screen sequence and debug diagnostic entry point. The
+[Phase 1.2 Home review](docs/phase-1/02-home-refinement.md) contains the Pixel 6a comparisons,
+motion findings and verification.
 
 ## Visual files
 

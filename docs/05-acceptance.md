@@ -24,7 +24,8 @@
 | Enable → success              | Starting then Awakened only after confirmed engine success               |
 | Enable → no session           | Waiting, not Active                                                      |
 | Enable → unsupported          | Unavailable, recovery details                                            |
-| Disable before async callback | Dormant; generation rejects late success; release any orphan handle      |
+| Disable before async callback | Turning off until detached and disabled; generation rejects late success |
+| Native cleanup fails          | Request off; Interrupted on Home, cleanup error in Service status         |
 | Lose control while on         | Interrupted or scoped Active if another session still confirmed          |
 | Disconnect device             | Route updated/Unknown; no artificial effect success/failure              |
 | Multiple routes               | Neutral Multiple audio outputs                                           |

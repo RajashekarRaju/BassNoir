@@ -20,6 +20,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -35,7 +36,7 @@ internal fun ExpectedRoute.displayName(): String = when (this) {
         when (kind) {
             ExpectedRoute.Kind.Phone -> R.string.route_phone
             ExpectedRoute.Kind.Speaker -> R.string.route_speaker
-            ExpectedRoute.Kind.Headphones -> R.string.route_headphones
+            ExpectedRoute.Kind.Headphones -> if (bluetooth) R.string.route_headphones else R.string.route_wired
             ExpectedRoute.Kind.Earbuds -> R.string.route_earbuds
             ExpectedRoute.Kind.Usb -> R.string.route_usb
             ExpectedRoute.Kind.Other -> if (bluetooth) R.string.route_bluetooth else R.string.route_other
@@ -88,8 +89,8 @@ internal fun SignalPath(route: ExpectedRoute, compact: Boolean, modifier: Modifi
         )
         Text(
             name, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (route == ExpectedRoute.Unknown) NoirColors.Quiet else NoirColors.Text,
+            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
+            color = if (route == ExpectedRoute.Unknown) NoirColors.Quiet else NoirColors.RouteText,
         )
         if (bluetooth) {
             Icon(painterResource(R.drawable.noir_bluetooth), contentDescription = null,

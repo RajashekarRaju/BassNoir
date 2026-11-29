@@ -27,16 +27,21 @@ internal data class ProcessingEvidence(
     val failure: PlaybackFailure? = null,
 )
 
-internal enum class PlaybackStatus { Dormant, Awakening, Awakened, Waiting, Unavailable, Interrupted }
+internal enum class PlaybackStatus { Dormant, Awakening, Awakened, Waiting, Unavailable, Releasing, Interrupted }
 
 internal data class PlaybackState(
     val request: PlaybackRequest = PlaybackRequest.Dormant,
     val requestedDepth: Int = 65,
     val processing: ProcessingEvidence = ProcessingEvidence(),
     val expectedRoute: ExpectedRoute = ExpectedRoute.Unknown,
+    val releaseRequested: Boolean = false,
 ) {
     val status: PlaybackStatus
         get() = when {
+            processing.failure == PlaybackFailure.ReleaseFailed -> PlaybackStatus.Interrupted
+            request == PlaybackRequest.Dormant && releaseRequested &&
+                (processing.attachment != Attachment.Detached || processing.enabled != NativeEnabled.Disabled) ->
+                PlaybackStatus.Releasing
             request == PlaybackRequest.Dormant -> PlaybackStatus.Dormant
             processing.control == NativeControl.Lost ||
                 processing.failure == PlaybackFailure.ControlLost ||

@@ -32,9 +32,12 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
@@ -42,6 +45,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.developersbreach.bassnoir.R
 import com.developersbreach.bassnoir.production.domain.DepthCapability
@@ -62,58 +66,84 @@ internal fun HomeScreen(
     motion: Boolean,
     openStatus: () -> Unit,
 ) {
-    val requestIsOn = state.request == PlaybackRequest.Awakened
-    val isActive = state.status == PlaybackStatus.Awakened
-    val heroInteractions = remember { MutableInteractionSource() }
-    val heroFocused by heroInteractions.collectIsFocusedAsState()
-    val haptics = LocalHapticFeedback.current
-    val requestDescription = stringResource(
-        if (requestIsOn) R.string.request_awakened else R.string.request_dormant,
-    )
+    val status = state.status
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val compact = maxWidth < 360.dp
         val side = if (compact) NoirSpacing.Compact else NoirSpacing.Content
-        val heroHeight = (maxHeight - 414.dp).coerceIn(210.dp, 352.dp)
-        val routeGap = if (maxHeight < 680.dp) NoirSpacing.Section else 43.dp
+        val tallSpace = (maxHeight - 790.dp).coerceIn(0.dp, 110.dp)
+        val heroHeight = (maxHeight - 414.dp).coerceIn(196.dp, 352.dp) + tallSpace * .20f
+        val routeGap = if (maxHeight < 680.dp) NoirSpacing.Section else 43.dp + tallSpace * .25f
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = NoirSpacing.Section),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             HomeHeader(openStatus, Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = side))
-            Box(
-                Modifier.fillMaxWidth().height(heroHeight).clipToBounds()
-                    .toggleable(
-                        value = requestIsOn, role = Role.Switch, interactionSource = heroInteractions, indication = null,
-                        onValueChange = {
-                            haptics.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
-                            dispatch(PlaybackIntent.Toggle)
-                        },
-                    )
-                    .semantics { stateDescription = requestDescription },
-            ) {
-                LivingStrings(state.status, state.requestedDepth, motion, Modifier.matchParentSize())
-                Text(
-                    text = stringResource(state.status.labelResource()),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = when (state.status) {
-                        PlaybackStatus.Dormant -> NoirColors.Muted
-                        PlaybackStatus.Unavailable, PlaybackStatus.Interrupted -> NoirColors.Warning
-                        else -> NoirColors.Text
-                    },
-                    textAlign = TextAlign.Center,
-                    textDecoration = if (heroFocused) TextDecoration.Underline else null,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(start = side, end = side, bottom = 52.dp),
-                )
-            }
+            HomeHero(
+                status = status,
+                requested = state.request == PlaybackRequest.Awakened,
+                depth = state.requestedDepth,
+                motion = motion,
+                artworkHeight = heroHeight,
+                side = side,
+                onToggle = { dispatch(PlaybackIntent.Toggle) },
+            )
             Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = side)) {
                 DepthControl(
-                    state.requestedDepth, state.processing.depthCapability == DepthCapability.Fixed, isActive,
+                    state.requestedDepth, state.processing.depthCapability == DepthCapability.Fixed, status == PlaybackStatus.Awakened,
                     onChange = { dispatch(PlaybackIntent.SetDepth(it)) },
-                    modifier = Modifier.padding(top = NoirSpacing.Section),
+                    modifier = Modifier.padding(top = NoirSpacing.Section + tallSpace * .10f),
                 )
                 SignalPath(state.expectedRoute, compact, Modifier.fillMaxWidth().padding(top = routeGap))
             }
         }
+    }
+}
+
+@Composable
+private fun HomeHero(
+    status: PlaybackStatus,
+    requested: Boolean,
+    depth: Int,
+    motion: Boolean,
+    artworkHeight: Dp,
+    side: Dp,
+    onToggle: () -> Unit,
+) {
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
+    val haptics = LocalHapticFeedback.current
+    val request = stringResource(if (requested) R.string.request_awakened else R.string.request_dormant)
+    val type = MaterialTheme.typography.headlineMedium
+    val labelSpace = with(LocalDensity.current) { type.lineHeight.toDp() }
+    val extraHeight = (labelSpace - 34.dp).coerceAtLeast(0.dp)
+
+    Box(
+        Modifier.fillMaxWidth().height(artworkHeight + extraHeight).clipToBounds()
+            .toggleable(
+                value = requested, role = Role.Switch, interactionSource = interactions, indication = null,
+                onValueChange = {
+                    haptics.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                    onToggle()
+                },
+            )
+            .semantics {
+                stateDescription = request
+                liveRegion = LiveRegionMode.Polite
+            },
+    ) {
+        LivingStrings(status, depth, motion, Modifier.fillMaxWidth().height(artworkHeight))
+        Text(
+            text = stringResource(status.labelResource()),
+            style = type,
+            color = when (status) {
+                PlaybackStatus.Dormant, PlaybackStatus.Releasing -> NoirColors.Muted
+                PlaybackStatus.Unavailable, PlaybackStatus.Interrupted -> NoirColors.Warning
+                else -> NoirColors.Text
+            },
+            textAlign = TextAlign.Center,
+            textDecoration = if (focused) TextDecoration.Underline else null,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(start = side, end = side, bottom = 56.dp),
+        )
     }
 }
 
@@ -124,7 +154,7 @@ private fun HomeHeader(openStatus: () -> Unit, modifier: Modifier = Modifier) {
     val noir = stringResource(R.string.wordmark_noir)
     val menuLabel = stringResource(R.string.home_open_menu)
     Row(
-        modifier.padding(vertical = 8.dp),
+        modifier.padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -169,5 +199,6 @@ internal fun PlaybackStatus.labelResource(): Int = when (this) {
     PlaybackStatus.Awakened -> R.string.status_awakened
     PlaybackStatus.Waiting -> R.string.status_waiting
     PlaybackStatus.Unavailable -> R.string.status_unavailable
+    PlaybackStatus.Releasing -> R.string.status_releasing
     PlaybackStatus.Interrupted -> R.string.status_interrupted
 }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
@@ -55,7 +58,9 @@ internal fun DepthControl(
 ) {
     val label = stringResource(R.string.depth)
     val value = stringResource(if (fixed) R.string.depth_fixed else R.string.depth_percent, depth)
-    val description = stringResource(if (fixed) R.string.depth_not_adjustable else R.string.depth_percent, depth)
+    val description = if (fixed) stringResource(R.string.depth_not_adjustable)
+        else stringResource(R.string.depth_requested_percent, depth)
+    val haptics = LocalHapticFeedback.current
     var focused by remember { mutableStateOf(false) }
     Column(modifier) {
         Row(
@@ -68,7 +73,9 @@ internal fun DepthControl(
                 buildAnnotatedString {
                     append(value)
                     val unitIndex = value.indexOf('%')
-                    if (unitIndex >= 0) addStyle(SpanStyle(fontSize = 16.sp), unitIndex, unitIndex + 1)
+                    if (unitIndex >= 0) {
+                        addStyle(SpanStyle(fontSize = 16.sp, color = NoirColors.Muted), unitIndex, unitIndex + 1)
+                    }
                 },
                 style = DepthValueStyle,
                 color = if (active) NoirColors.DepthValue else NoirColors.Muted,
@@ -80,11 +87,18 @@ internal fun DepthControl(
         } else {
             Slider(
                 value = depth.toFloat(),
-                onValueChange = { onChange(it.roundToInt()) },
+                onValueChange = {
+                    val next = it.roundToInt()
+                    if (next != depth && (next == 0 || next == 100)) {
+                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    }
+                    onChange(next)
+                },
                 valueRange = 0f..100f,
                 steps = 99,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(top = 6.dp)
                     .onFocusChanged { focused = it.isFocused }
                     .then(if (focused) Modifier.border(1.dp, NoirColors.Violet, MaterialTheme.shapes.small) else Modifier)
                     .semantics { contentDescription = label; stateDescription = description },
@@ -104,7 +118,7 @@ internal fun DepthControl(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DepthTrack(slider: SliderState?, active: Boolean) {
-    Spacer(Modifier.fillMaxWidth().height(100.dp).drawWithCache {
+    Spacer(Modifier.fillMaxWidth().height(94.dp).drawWithCache {
         val strings = List(15) { index ->
             val p = index / 14f - .5f
             Path().apply {
@@ -122,7 +136,8 @@ private fun DepthTrack(slider: SliderState?, active: Boolean) {
         onDrawBehind {
             val marker = slider?.value?.div(100f)?.times(size.width)
             scale(if (layoutDirection == LayoutDirection.Rtl) -1f else 1f, 1f) {
-                strings.forEach { drawPath(it, NoirColors.Line, style = backgroundStroke) }
+                val remainder = if (active) NoirColors.DepthTrack else NoirColors.Line
+                strings.forEach { drawPath(it, remainder, style = backgroundStroke) }
                 if (marker != null) {
                     clipRect(right = marker) {
                         strings.forEach { drawPath(it, selected, alpha = if (active) 1f else .55f, style = selectedStroke) }
