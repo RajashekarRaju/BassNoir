@@ -138,3 +138,61 @@ separate approvals. The app runtime backend remains unavailable.
   Pixel measurements and native UI inspection are separate evidence. Use Android 16 for the
   Compose runner and test-signed optimized release launch. The release smoke install leaves
   the Pixel's research debug build permissions alone.
+
+### Results
+
+Implementation commit `7da4a35` follows the blueprint-only baseline `59d7868` and the
+approved Home implementation `acb2832`. The follow-up evidence commit contains this record
+and the three final captures.
+
+- Built app debug, app optimized release, debug instrumentation and fixture debug. Debug
+  and release lint across the applicable modules reported zero errors. The runtime dependency
+  comparison retained the baseline Compose UI, Material, Activity, Lifecycle and coroutine
+  versions.
+- Passed 81 JVM tests across app (70), audio (5), Home (4), and Service status (2), plus
+  6 fixture and 18 host tests. The app has no configured release JVM test task. Release was
+  verified via its optimized build, artifact inspection and native launch.
+- Android 16 passed 13 instrumentation checks. Eleven cover Home previews, touch/keyboard
+  behavior, cross-feature failure presentation, recreation and the debug launcher. Two
+  cover diagnostic component defaults and synthetic registration/delivery without playback.
+- The Pixel 6a passed native production taps, accessibility node checks, navigation and
+  the debug lab launch. Both before and after completed three screenshot cases. All three
+  1080 × 2400 captures had zero changed pixels in the 1080 × 2210 app-content comparison
+  starting at y=110, excluding Android status and navigation chrome. The Phase 1.2 captures
+  remain in their original directory.
+- Packaged debug permissions matched the baseline exactly. The test-signed optimized release
+  presented Dormant on launch, Unavailable on request, and returned to Dormant from Service
+  status. Release kept only the production launcher and declared no probe audio permissions.
+  Sixteen sampled DEX markers for the preview backend, lab, native probe engines, observation,
+  guarded attachment, capture and provenance were present in debug and absent from release.
+  The baseline release had still included the Android probe implementation.
+
+| Pixel capture | Final |
+| --- | --- |
+| `home_active` | [Pixel 6a screenshot](architecture-review/home_active.png) |
+| `home_off` | [Pixel 6a screenshot](architecture-review/home_off.png) |
+| `home_route_bt_speaker` | [Pixel 6a screenshot](architecture-review/home_route_bt_speaker.png) |
+
+### Native frame sampling
+
+Same Pixel 6a and debug host, one baseline run and two final runs. Frame duration values are
+milliseconds. ART allocation and Compose changes are process-level observations.
+
+| Window | Build | Frames | Draw p50 / p95 | Total p95 | Deadline misses | Applied Compose changes |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Steady Awakened | Baseline | 241 | 1.63 / 1.98 | 30.33 | 0 | 0 |
+| Steady Awakened | Final A | 241 | 1.59 / 1.97 | 30.21 | 0 | 0 |
+| Steady Awakened | Final B | 240 | 1.69 / 2.16 | 30.26 | 0 | 0 |
+| Depth drag | Baseline | 128 | 1.50 / 5.99 | 47.54 | 1 | 64 |
+| Depth drag | Final A | 127 | 5.66 / 6.62 | 47.53 | 2 | 81 |
+| Depth drag | Final B | 128 | 1.46 / 6.71 | 47.67 | 1 | 62 |
+
+Both final runs submitted zero settled Home frames in the background. A separate system
+animation-scale-zero run submitted zero steady frames, and the previous scale was restored.
+Steady animation stayed near 60 frames per second. Depth draw p95 was higher in both final
+samples. The median and applied changes varied between final runs, while total p95 was close
+to baseline. The sample does not establish the cause. Depth drag performance remains open.
+
+The Android 17 Espresso compatibility issue, full-period visual review and spoken TalkBack
+review remain open. Production attachment and recovery still await a separate policy and
+evidence review. This phase stops at architecture and visual review.
