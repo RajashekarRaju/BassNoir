@@ -22,7 +22,9 @@ internal fun createBassNoirGraph(context: Context, overrides: List<Module> = emp
         allowOverride(overrides.isNotEmpty())
         modules(
             module { single<Context> { context.applicationContext } },
-            dataStoreModule(), audioModule(), navigationModule(), homeModule(), serviceStatusModule(), appModule(),
+            dataStoreModule(), audioModule(), navigationModule(),
+            homeModule(), serviceStatusModule(), onboardingModule(), settingsModule(),
+            notificationsModule(), quicksettingsModule(), compatibilityModule(), aboutModule(), appModule(),
         )
         modules(variantModules() + overrides)
     }
@@ -30,7 +32,12 @@ internal fun createBassNoirGraph(context: Context, overrides: List<Module> = emp
 
 Keep platform composition and resolving references at entry points. Renderers and
 stateless helpers have no Koin dependency. For an isolated test pass
-`listOf(module { single<PlaybackBackend> { fakeBackend }; single<DepthPreferencesRepository> { fakePrefs } })`
+`listOf(module { single<PlaybackBackend> { fakeBackend }; single<DepthPreferencesRepository> { fakeDepth }; single<AppPreferencesRepository> { fakeApp } })`
 when those dependencies need replacing. Close the graph when finished. Never change the
 process production binding for a preview. Check unique singleton identity and destination
 scope recreation in `KoinGraphTest` and the production navigation test.
+
+Onboarding's module uses `parametersOf(step)` for each destination-owned instance. App also
+binds actual package `AboutMetadata`, LaunchViewModel and ExpectedMediaOutput. Android tile and
+receiver entry points resolve the same process PlaybackStore; no feature or composable acts as a
+service locator. Native presentation builders and pure mappers require no injectable wrapper.

@@ -8,9 +8,12 @@ import com.developersbreach.bassnoir.production.domain.PlaybackBackend
 import com.developersbreach.bassnoir.production.domain.PlaybackCommand
 import com.developersbreach.bassnoir.production.domain.ProcessingEvidence
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-internal class UnavailablePlaybackBackend : PlaybackBackend {
+internal class UnavailablePlaybackBackend(
+    override val expectedRoute: StateFlow<ExpectedRoute> = MutableStateFlow<ExpectedRoute>(ExpectedRoute.Unknown).asStateFlow(),
+) : PlaybackBackend {
     private val unavailable = ProcessingEvidence(
         availability = Availability.Unavailable,
         attachment = Attachment.Detached,
@@ -18,7 +21,6 @@ internal class UnavailablePlaybackBackend : PlaybackBackend {
     )
     private val observations = MutableStateFlow(unavailable)
     override val processing = observations.asStateFlow()
-    override val expectedRoute = MutableStateFlow<ExpectedRoute>(ExpectedRoute.Unknown).asStateFlow()
 
     override fun submit(command: PlaybackCommand) {
         if (command is PlaybackCommand.Request) {

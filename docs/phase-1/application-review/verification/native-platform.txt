@@ -1,0 +1,47 @@
+Debug cold startup: Stopping: com.developersbreach.bassnoir
+Starting: Intent { cmp=com.developersbreach.bassnoir/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.developersbreach.bassnoir/.MainActivity
+TotalTime: 742
+WaitTime: 743
+Complete
+
+[Warning] Multiple displays were found, but no display id was specified! Defaulting to the first display found, however this default is not guaranteed to be consistent across captures. A display id should be specified.
+A display ID can be specified with the [-d display-id] option.
+See "dumpsys SurfaceFlinger --display-id" for valid display IDs.
+/sdcard/bass-review.png: 1 file pulled, 0 skipped. 119.5 MB/s (612925 bytes in 0.005s)
+Requested unavailable; no active enhancement
+Returning process startup: Stopping: com.developersbreach.bassnoir
+Starting: Intent { cmp=com.developersbreach.bassnoir/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.developersbreach.bassnoir/.MainActivity
+TotalTime: 719
+WaitTime: 722
+Complete
+
+Persisted request restored as inert preference; Home remained Dormant
+[Warning] Multiple displays were found, but no display id was specified! Defaulting to the first display found, however this default is not guaranteed to be consistent across captures. A display id should be specified.
+A display ID can be specified with the [-d display-id] option.
+See "dumpsys SurfaceFlinger --display-id" for valid display IDs.
+/sdcard/bass-review.png: 1 file pulled, 0 skipped. 128.0 MB/s (636213 bytes in 0.005s)
+[Warning] Multiple displays were found, but no display id was specified! Defaulting to the first display found, however this default is not guaranteed to be consistent across captures. A display id should be specified.
+A display ID can be specified with the [-d display-id] option.
+See "dumpsys SurfaceFlinger --display-id" for valid display IDs.
+/sdcard/bass-review.png: 1 file pulled, 0 skipped. 57.3 MB/s (633718 bytes in 0.011s)
+[Warning] Multiple displays were found, but no display id was specified! Defaulting to the first display found, however this default is not guaranteed to be consistent across captures. A display id should be specified.
+A display ID can be specified with the [-d display-id] option.
+See "dumpsys SurfaceFlinger --display-id" for valid display IDs.
+/sdcard/bass-review.png: 1 file pulled, 0 skipped. 150.8 MB/s (899499 bytes in 0.006s)
+[Warning] Multiple displays were found, but no display id was specified! Defaulting to the first display found, however this default is not guaranteed to be consistent across captures. A display id should be specified.
+A display ID can be specified with the [-d display-id] option.
+See "dumpsys SurfaceFlinger --display-id" for valid display IDs.
+/sdcard/bass-review.png: 1 file pulled, 0 skipped. 42.4 MB/s (76933 bytes in 0.002s)
+Bound tile: CustomTile:    QSTile$State[spec=custom(com.developersbreach.bassnoir/.production.system.BassNoirTileService),icon=null,iconSupplier=com.android.systemui.qs.external.CustomTile$$ExternalSyntheticLambda0@fa6b2b1,label=BassNoir,secondaryLabel=Enhancement unavailable,contentDescription=Bass Noir: Enhancement unavailable,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Button,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=0,sideViewCustomDrawable=null]
+Native tile long press opened Quick Settings setup
+[Warning] Multiple displays were found, but no display id was specified! Defaulting to the first display found, however this default is not guaranteed to be consistent across captures. A display id should be specified.
+A display ID can be specified with the [-d display-id] option.
+See "dumpsys SurfaceFlinger --display-id" for valid display IDs.
+/sdcard/bass-review.png: 1 file pulled, 0 skipped. 46.6 MB/s (73314 bytes in 0.002s)
+Native notification settings returned and reconciled blocked status

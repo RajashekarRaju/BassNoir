@@ -35,6 +35,7 @@ fun NoirPercentSlider(
     label: String,
     description: String,
     onChange: (Int) -> Unit,
+    onFinished: () -> Unit = {},
     track: @Composable (fraction: () -> Float) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -48,6 +49,7 @@ fun NoirPercentSlider(
             }
             onChange(next)
         },
+        onValueChangeFinished = onFinished,
         valueRange = 0f..100f,
         steps = 99,
         modifier = Modifier.fillMaxWidth()

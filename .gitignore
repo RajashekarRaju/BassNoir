@@ -1,5 +1,6 @@
 *.iml
 .gradle
+/.kotlin/
 /local.properties
 /.idea/caches
 /.idea/libraries
@@ -23,3 +24,9 @@ local.properties
 /.idea/misc.xml
 /.idea/runConfigurations.xml
 /.idea/vcs.xml
+/.idea/androidTestResultsUserPreferences.xml
+
+# Local work, research exports and disposable emulator captures
+/work/
+/research-share/
+/docs/phase-1/emulator-screenshots/

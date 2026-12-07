@@ -71,7 +71,7 @@ internal fun HomeScreen(state: HomeState, motion: Boolean, onEvent: (HomeEvent) 
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = NoirSpacing.Section),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                HomeHeader({ onEvent(HomeEvent.OpenServiceStatus) }, Modifier.widthIn(max = NoirSpacing.ContentWidth).fillMaxWidth().padding(horizontal = side))
+                HomeHeader(onEvent, Modifier.widthIn(max = NoirSpacing.ContentWidth).fillMaxWidth().padding(horizontal = side))
                 HomeHero(
                     status = status,
                     label = state.label,
@@ -87,6 +87,7 @@ internal fun HomeScreen(state: HomeState, motion: Boolean, onEvent: (HomeEvent) 
                 Column(Modifier.widthIn(max = NoirSpacing.ContentWidth).fillMaxWidth().padding(horizontal = side)) {
                     DepthControl(
                         state.depth, state.fixedDepth, status == HeroVisual.Awakened,
+                        onFinished = { onEvent(HomeEvent.FinishDepth) },
                         onChange = { onEvent(HomeEvent.ChangeDepth(it)) },
                         modifier = Modifier.padding(top = NoirSpacing.Section + tallSpace * .10f),
                     )
@@ -97,6 +98,12 @@ internal fun HomeScreen(state: HomeState, motion: Boolean, onEvent: (HomeEvent) 
                     }
                     state.preferenceFailure?.let {
                         NoirNotice(it.resolve(), warning = true, modifier = Modifier.padding(top = 8.dp))
+                    }
+                    if (state.restoringPreferences) {
+                        NoirNotice(stringResource(R.string.home_restoring_preferences), warning = false)
+                    }
+                    if (state.canRetryPreferences) {
+                        com.developersbreach.bassnoir.core.designsystem.NoirPrimaryButton(stringResource(R.string.home_retry_preferences), { onEvent(HomeEvent.RetryPreferences) })
                     }
                     SignalPath(state.route, compact, Modifier.fillMaxWidth().padding(top = routeGap))
                 }
@@ -161,7 +168,7 @@ private fun HomeHero(
 }
 
 @Composable
-private fun HomeHeader(openStatus: () -> Unit, modifier: Modifier = Modifier) {
+private fun HomeHeader(onEvent: (HomeEvent) -> Unit, modifier: Modifier = Modifier) {
     var menuOpen by remember { mutableStateOf(false) }
     val bass = stringResource(R.string.wordmark_bass)
     val noir = stringResource(R.string.wordmark_noir)
@@ -174,10 +181,13 @@ private fun HomeHeader(openStatus: () -> Unit, modifier: Modifier = Modifier) {
         Box {
             NoirOverflowButton(menuLabel) { menuOpen = true }
             NoirMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                NoirMenuItem(stringResource(R.string.home_settings)) { menuOpen = false; onEvent(HomeEvent.OpenSettings) }
+
                 NoirMenuItem(stringResource(CommonR.string.service_status)) {
                     menuOpen = false
-                    openStatus()
+                    onEvent(HomeEvent.OpenServiceStatus)
                 }
+                NoirMenuItem(stringResource(R.string.home_about)) { menuOpen = false; onEvent(HomeEvent.OpenAbout) }
             }
         }
     }

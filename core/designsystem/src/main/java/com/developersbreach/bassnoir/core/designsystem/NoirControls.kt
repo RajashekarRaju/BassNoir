@@ -1,6 +1,7 @@
 package com.developersbreach.bassnoir.core.designsystem
 
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -18,8 +19,8 @@ fun NoirIconButton(label: String, onClick: () -> Unit, icon: @Composable () -> U
 }
 
 @Composable
-fun NoirPrimaryButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Button(onClick, modifier, shape = MaterialTheme.shapes.medium) { Text(label) }
+fun NoirPrimaryButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Button(onClick, modifier.heightIn(min = NoirSpacing.Target), enabled = enabled, shape = MaterialTheme.shapes.medium) { Text(label) }
 }
 
 @Composable

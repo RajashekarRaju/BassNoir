@@ -6,7 +6,7 @@ import subprocess
 from zipfile import ZipFile
 
 DEBUG_ONLY = (
-    b"PreviewPlaybackBackend", b"HomePreviewsKt", b"FeasibilityActivity", b"DiagnosticSession",
+    b"PreviewPlaybackBackend", b"AtlasFixtures", b"AppPreviewGalleryKt", b"PreviewGalleryCase", b"HomePreviewsKt", b"FeasibilityActivity", b"DiagnosticSession",
     b"EffectPanelProbeActivity", b"PanelProbeReceiver", b"AndroidAudioProbe",
     b"DynamicsProcessingProbe", b"BassBoostProbe", b"EqualizerProbe", b"AudioSpectrumMonitor",
     b"ExternalSessionObserver", b"ExternalAttachment", b"SpotifyAttachment", b"FixtureCaptureService",

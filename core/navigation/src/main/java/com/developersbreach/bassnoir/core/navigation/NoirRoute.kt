@@ -1,13 +1,17 @@
 package com.developersbreach.bassnoir.core.navigation
 
-/** Only registered destinations belong here. Route identity grants no platform or audio authority. */
+/** Route identity grants no platform or audio authority. */
 enum class NoirRoute {
-    Home,
-    ServiceStatus;
+    Welcome, OnboardingCompatibility, Permissions, Ready,
+    Home, Settings, Notifications, QuickSettings, Compatibility, ServiceStatus, About;
 
-    val parent: NoirRoute?
-        get() = when (this) {
-            Home -> null
-            ServiceStatus -> Home
-        }
+    val onboarding: Boolean get() = this in setOf(Welcome, OnboardingCompatibility, Permissions, Ready)
+    val parent: NoirRoute? get() = when (this) {
+        Welcome, Home -> null
+        OnboardingCompatibility -> Welcome
+        Permissions -> OnboardingCompatibility
+        Ready -> Permissions
+        Settings, ServiceStatus, About -> Home
+        Notifications, QuickSettings, Compatibility -> Settings
+    }
 }

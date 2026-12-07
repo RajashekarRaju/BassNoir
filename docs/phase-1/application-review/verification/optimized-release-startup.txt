@@ -1,0 +1,33 @@
+Release fresh startup: Stopping: com.developersbreach.bassnoir
+Starting: Intent { cmp=com.developersbreach.bassnoir/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.developersbreach.bassnoir/.MainActivity
+TotalTime: 346
+WaitTime: 350
+Complete
+
+Release task restoration: Starting: Intent { cmp=com.developersbreach.bassnoir/.MainActivity }
+Warning: Activity not started, its current task has been brought to the front
+Status: ok
+LaunchState: COLD
+Activity: com.developersbreach.bassnoir/.MainActivity
+TotalTime: 247
+WaitTime: 253
+Complete
+
+Onboarding compatibility restored after background process kill
+Release returning startup: Stopping: com.developersbreach.bassnoir
+Starting: Intent { cmp=com.developersbreach.bassnoir/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.developersbreach.bassnoir/.MainActivity
+TotalTime: 380
+WaitTime: 382
+Complete
+
+[Warning] Multiple displays were found, but no display id was specified! Defaulting to the first display found, however this default is not guaranteed to be consistent across captures. A display id should be specified.
+A display ID can be specified with the [-d display-id] option.
+See "dumpsys SurfaceFlinger --display-id" for valid display IDs.
+/sdcard/bass-review.png: 1 file pulled, 0 skipped. 127.6 MB/s (533261 bytes in 0.004s)
+Release startup/real storage onboarding/returning launch passed

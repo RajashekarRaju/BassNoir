@@ -12,5 +12,9 @@ internal data class ServiceStatusState(
     val showAppliedDepth: Boolean,
     val appliedDepth: Int?,
     val route: UiText,
+    val attachment: UiText,
+    val control: UiText,
+    val nativeEnabled: UiText,
+    val recovery: UiText,
     val canDisable: Boolean,
 )

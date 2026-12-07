@@ -5,7 +5,13 @@
     ":core:designsystem",
     ":core:navigation",
     ":feature:home",
-    ":feature:servicestatus"
+    ":feature:servicestatus",
+    ":feature:onboarding",
+    ":feature:settings",
+    ":feature:notifications",
+    ":feature:quicksettings",
+    ":feature:compatibility",
+    ":feature:about"
   ],
   ":core:audio": [
     ":core:datastore"
@@ -27,5 +33,42 @@
     ":core:designsystem",
     ":core:ui"
   ],
-  ":session-fixture": []
+  ":session-fixture": [],
+  ":feature:onboarding": [
+    ":core:audio",
+    ":core:datastore",
+    ":core:designsystem",
+    ":core:navigation",
+    ":core:ui"
+  ],
+  ":feature:settings": [
+    ":core:audio",
+    ":core:datastore",
+    ":core:designsystem",
+    ":core:navigation",
+    ":core:ui"
+  ],
+  ":feature:notifications": [
+    ":core:audio",
+    ":core:datastore",
+    ":core:designsystem",
+    ":core:navigation",
+    ":core:ui"
+  ],
+  ":feature:quicksettings": [
+    ":core:designsystem",
+    ":core:navigation",
+    ":core:ui"
+  ],
+  ":feature:compatibility": [
+    ":core:audio",
+    ":core:designsystem",
+    ":core:navigation",
+    ":core:ui"
+  ],
+  ":feature:about": [
+    ":core:designsystem",
+    ":core:navigation",
+    ":core:ui"
+  ]
 }

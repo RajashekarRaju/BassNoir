@@ -24,7 +24,7 @@
     <string name="failure_service">Audio processing was interrupted.</string>
     <string name="failure_depth">Bass Noir could not apply the requested Depth.</string>
     <string name="failure_release">Bass Noir could not confirm effect cleanup.</string>
-    <string name="preference_error_read">Bass Noir could not read your saved Depth.</string>
-    <string name="preference_error_write">Bass Noir could not save your preferred Depth.</string>
-    <string name="preference_error_corruption">Bass Noir could not open your saved Depth.</string>
+    <string name="preference_error_read">Bass Noir could not read your saved preferences.</string>
+    <string name="preference_error_write">Bass Noir could not save your preferences.</string>
+    <string name="preference_error_corruption">Bass Noir could not open your saved preferences.</string>
 </resources>

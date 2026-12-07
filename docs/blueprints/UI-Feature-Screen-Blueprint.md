@@ -3,8 +3,7 @@
 Keep the ViewModel, State, Event and separately named mapper at the feature package root.
 Keep navigation adapters and stateless screens under `screen`, and move distinctive
 rendering into feature-owned components only when it improves readability. An Effect gets
-its own file when a destination has an implemented effect. The two current destinations
-have none.
+its own file when a destination has an implemented effect. Current destinations use synchronous host callbacks and durable state; none need an Effect contract.
 
 ```text
 feature/home/src/main/java/com/developersbreach/bassnoir/feature/home/
@@ -32,7 +31,9 @@ fun HomeRoute(viewModel: HomeViewModel, motion: Boolean, navigate: (NoirRoute) -
     HomeScreen(state, motion) { event ->
         when (event) {
             HomeEvent.OpenServiceStatus -> navigate(NoirRoute.ServiceStatus)
-            HomeEvent.ToggleRequest, is HomeEvent.ChangeDepth -> viewModel.onEvent(event)
+            HomeEvent.OpenSettings -> navigate(NoirRoute.Settings)
+            HomeEvent.OpenAbout -> navigate(NoirRoute.About)
+            else -> viewModel.onEvent(event)
         }
     }
 }
@@ -41,3 +42,9 @@ fun HomeRoute(viewModel: HomeViewModel, motion: Boolean, navigate: (NoirRoute) -
 Use Noir components and resource-backed text. Home owns Living Strings and its track art.
 Use a pure screen preview with fixture state. Verify labels, focus and gestures with
 Compose. Capture app content with the exact approved Home IDs to detect visual drift.
+
+The scanner discovers every `*ViewModel` in every feature, requires its own named State, Event,
+StateMapper and owning `di` registration, and prohibits nesting ViewModels/mappers. Multiple
+destinations per feature are supported. These source checks are heuristics, backed by resolved
+module edges and APK inspection; human review still verifies event delivery, cancellation,
+recovery meaning, token consistency, unscanned copy call sites and truthful capability claims.

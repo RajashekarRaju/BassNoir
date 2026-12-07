@@ -7,11 +7,11 @@ the app or sibling features. The catalog owns Android, Kotlin and dependency ver
 | Owner | Current responsibilities |
 | --- | --- |
 | `core:audio` | Evidence reducer, shared store, request policy, backend interface and Koin bindings |
-| `core:datastore` | Preferred Depth repository, DataStore singleton, storage failures |
+| `core:datastore` | Typed app/Depth repositories, one DataStore singleton, storage failures |
 | `core:navigation` | Typed route transitions and destination ViewModel owners |
 | `core:designsystem` | Style tokens, roles and shared controls |
 | `core:ui` | Shared resource and localized presentation mappings |
-| `feature:home`, `feature:servicestatus` | Destination adapter, screen and presentation contract |
+| `feature:*` | Home, Service Status, onboarding, settings, notifications, quicksettings, compatibility and about destination adapters and contracts |
 | `app/src/debug` | Guarded diagnostics and its Koin bindings |
 | `session-fixture` | Independent research fixture and existing authorization tests |
 
@@ -29,3 +29,10 @@ implementation(libs.koin.core)
 Preserve variant-specific manifests, existing test launch paths, application identity,
 and private evidence. Verify both the resolved Gradle graph and the actual APK. Neither
 the architecture source scan nor a successful compile proves release exclusion.
+
+The six added feature modules use the same layout as Home. Onboarding groups its four
+closely related steps in one module with a separate destination ViewModel instance per step.
+App owns native Android adapters in `production/system`; they receive the process graph only
+at Android entry points. Expected media output is a process singleton with activity listener leases.
+No production processing service exists. Library instrumentation APKs are unnecessary for this
+suite; assemble `:app:assembleDebugAndroidTest` with bounded Gradle workers on this host.

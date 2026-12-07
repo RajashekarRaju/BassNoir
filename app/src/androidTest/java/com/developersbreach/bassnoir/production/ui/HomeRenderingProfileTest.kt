@@ -63,7 +63,7 @@ class HomeRenderingProfileTest {
                     viewport.set(activity.windowManager.currentWindowMetrics.bounds)
                     store.dispatch(PlaybackIntent.Toggle)
                     activity.window.addOnFrameMetricsAvailableListener(samples, Handler(worker.looper))
-                    val testGraph = createBassNoirGraph(activity, listOf(module { single { store } }))
+                    val testGraph = createBassNoirGraph(activity, listOf(module { single { store }; single<com.developersbreach.bassnoir.core.datastore.AppPreferencesRepository> { TestAppPreferences() } }))
                     graph = testGraph
                     activity.setContent {
                         val lifecycle by activity.lifecycle.currentStateFlow.collectAsState()

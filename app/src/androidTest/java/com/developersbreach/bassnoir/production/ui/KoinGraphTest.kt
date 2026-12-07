@@ -33,6 +33,7 @@ class KoinGraphTest {
 
             val override = UnavailablePlaybackBackend()
             val replacementGraph = createBassNoirGraph(app, listOf(module {
+                single<com.developersbreach.bassnoir.core.datastore.AppPreferencesRepository> { TestAppPreferences() }
                 single<PlaybackBackend> { override }
                 single<DepthPreferencesRepository> { repository }
             }))

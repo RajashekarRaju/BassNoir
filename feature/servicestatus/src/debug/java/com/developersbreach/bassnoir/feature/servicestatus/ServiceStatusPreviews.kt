@@ -11,7 +11,7 @@ import com.developersbreach.bassnoir.production.domain.ProcessingEvidence
 
 @Preview(name = "status_blocked", widthDp = 390)
 @Composable
-private fun UnavailableStatus() = ServiceStatusScreen(
+fun UnavailableStatusPreview() = ServiceStatusScreen(
     PlaybackState(
         request = PlaybackRequest.Awakened,
         processing = ProcessingEvidence(availability = Availability.Unavailable),
@@ -21,7 +21,7 @@ private fun UnavailableStatus() = ServiceStatusScreen(
 
 @Preview(name = "status_interrupted", widthDp = 390)
 @Composable
-private fun FailedCleanupStatus() = ServiceStatusScreen(
+fun FailedCleanupStatusPreview() = ServiceStatusScreen(
     PlaybackState(
         releaseRequested = true,
         processing = ProcessingEvidence(failure = PlaybackFailure.ReleaseFailed),

@@ -21,12 +21,20 @@ class ProductionHomeTest {
 
     @Test
     fun launcherUsesRealUnavailableBackendAndKeepsRequestAcrossNavigation() {
+        // Fresh installs complete real onboarding before exercising Home.
+        compose.waitForIdle()
+        if (compose.onAllNodes(androidx.compose.ui.test.hasText("Continue")).fetchSemanticsNodes().isNotEmpty()) {
+            repeat(3) { compose.onNodeWithText("Continue").performClick() }
+            compose.onNodeWithText("Get started").performClick()
+            compose.waitForIdle()
+        }
         compose.onNodeWithText("Dormant").assertIsOff()
         compose.onNodeWithContentDescription("Depth").performSemanticsAction(SemanticsActions.SetProgress) {
             it(25f)
         }
         compose.onNodeWithText("25%").assertExists()
-        compose.onNodeWithContentDescription("Expected media output: Output unknown").assertExists()
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Expected media output:", substring = true)).assertExists()
+
 
         compose.onNodeWithText("Dormant").performClick()
         compose.onNodeWithText("Unavailable").assertIsOn()

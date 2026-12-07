@@ -9,6 +9,11 @@ when changing production boundaries. Use Home and Service Status as the compiled
 Put Koin definitions in the owning module's `di` package. App assembles the graph. Keep State,
 Event and applicable Effect contracts in separate feature-root files. Persist only implemented
 preferences through `core:datastore`. Enforce request and recovery restrictions in the audio store.
+Both preference repository views must share one DataStore. Isolated tests replace both views.
+Remembered requests are inert; process startup remains Dormant. Do not request notification access
+or post the future live status notification while the production backend remains unavailable.
+Use `:app:assembleDebugAndroidTest` for the application suite; avoid assembling unused library test APKs.
+Keep the [application review and state checklist](docs/phase-1/03-application-review.md) current.
 
 Use the exact state IDs in `design/state-index.json` for
 previews and screenshot tests. `home_active`, `home_off` and `home_route_bt_speaker` are the

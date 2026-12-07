@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_back">Back</string>
+    <string name="notifications_retry">Retry saved preferences</string>
+    <string name="notifications_loading">Loading preferences…</string>
+    <string name="notifications_live">Live status</string>
+    <string name="notifications_gated">Live status notifications become available with a validated production audio backend. No processing service runs in this build. Android controls notification visibility and appearance.</string>
+    <string name="notifications_depth">Show Depth in status</string>
+    <string name="notifications_depth_description">Remember this content preference for supported status notifications.</string>
+    <string name="notifications_system">System notification settings</string>
+    <string name="notifications_system_description">View the actual Android notification permission and channel controls.</string>
+    <string name="notifications_allowed">Android allows app notifications.</string>
+    <string name="notifications_denied">Android currently blocks app notifications.</string>
+    <string name="notifications_system_failed">Notification settings could not be opened. You can find them in Android Settings under Apps, Bass Noir.</string>
+</resources>

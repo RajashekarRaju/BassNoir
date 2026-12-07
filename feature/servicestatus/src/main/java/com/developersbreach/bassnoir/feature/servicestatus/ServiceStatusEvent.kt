@@ -1,3 +1,6 @@
 package com.developersbreach.bassnoir.feature.servicestatus
 
-internal enum class ServiceStatusEvent { Back, DisableRequest }
+internal sealed interface ServiceStatusEvent {
+    data object Back : ServiceStatusEvent
+    data object DisableRequest : ServiceStatusEvent
+}

@@ -37,3 +37,11 @@ stack trace, file contents, or device/session identifiers.
 
 Tests cover lost control, stale observations, duplicate disable, blocked restart,
 preference write failure, corruption and cancellation.
+
+Native tile-add outcomes are typed Added/AlreadyAdded/NotAdded/Unavailable/Failed and remain in
+QuickSettingsState. System settings launch failures remain in NotificationsState. Expected output
+registration/query failures log typed permission/platform reasons and render Unknown. Native
+notification actions validate a process token and generation before dispatching; the domain
+revalidates recovery. Current production never posts the future live notification, requests its
+permission or starts a processing FGS. Onboarding corruption has a distinct explanation and no
+unsafe reset/retry. A failed launch read offers safe reread without starting onboarding anew.

@@ -27,7 +27,9 @@ internal fun PlaybackState.toHomeState() = HomeState(
     fixedDepth = processing.depthCapability == DepthCapability.Fixed,
     route = expectedRoute.toSignalPath(),
     failure = processing.failure?.message(),
-    preferenceFailure = preferenceFailure?.message(),
+    preferenceFailure = (preferenceFailure ?: requestPreferenceFailure)?.message(),
+    canRetryPreferences = preferenceFailure?.canRetryStorage == true || requestPreferenceFailure?.canRetryStorage == true,
+    restoringPreferences = preferenceInitialization == com.developersbreach.bassnoir.production.domain.PreferenceInitialization.Loading,
 )
 
 internal fun ExpectedRoute.toSignalPath(): SignalPathState {

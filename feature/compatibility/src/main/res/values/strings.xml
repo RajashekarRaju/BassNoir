@@ -1,0 +1,10 @@
+<resources>
+    <string name="compatibility_title">Audio compatibility</string>
+    <string name="compatibility_back">Back</string>
+    <string name="compatibility_headline">Sound, on Android’s terms.</string>
+    <string name="compatibility_description">Support depends on Android, the device and each audio session. An expected media output does not prove that enhancement is applied.</string>
+    <string name="compatibility_gated">Production audio attachment is unavailable. Experimental results do not establish app compatibility or permission to attach effects. No application compatibility list is claimed.</string>
+    <string name="compatibility_status">View service status</string>
+    <string name="compatibility_current">Current result: %1$s</string>
+    <string name="compatibility_output">Expected media output: %1$s</string>
+</resources>

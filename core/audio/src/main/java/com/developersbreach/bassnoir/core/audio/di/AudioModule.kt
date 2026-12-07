@@ -15,5 +15,5 @@ fun audioModule() = module {
     single(playbackScope) { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) } onClose {
         it?.cancel()
     }
-    single { PlaybackStore(backend = get(), scope = get(playbackScope), preferences = get()) }
+    single { PlaybackStore(backend = get(), scope = get(playbackScope), preferences = get(), appPreferences = get()) }
 }

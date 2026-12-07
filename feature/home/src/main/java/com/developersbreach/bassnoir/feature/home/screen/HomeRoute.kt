@@ -12,8 +12,10 @@ fun HomeRoute(viewModel: HomeViewModel, motion: Boolean, navigate: (NoirRoute) -
     val state by viewModel.state.collectAsStateWithLifecycle()
     HomeScreen(state, motion) { event ->
         when (event) {
+            HomeEvent.OpenSettings -> navigate(NoirRoute.Settings)
+            HomeEvent.OpenAbout -> navigate(NoirRoute.About)
             HomeEvent.OpenServiceStatus -> navigate(NoirRoute.ServiceStatus)
-            HomeEvent.ToggleRequest, is HomeEvent.ChangeDepth -> viewModel.onEvent(event)
+            HomeEvent.ToggleRequest, HomeEvent.FinishDepth, HomeEvent.RetryPreferences, is HomeEvent.ChangeDepth -> viewModel.onEvent(event)
         }
     }
 }

@@ -43,7 +43,9 @@ private fun PreviewHome(route: ExpectedRoute, awake: Boolean) {
         when (event) {
             HomeEvent.ToggleRequest -> store.dispatch(PlaybackIntent.Toggle)
             is HomeEvent.ChangeDepth -> store.dispatch(PlaybackIntent.SetDepth(event.percent))
-            HomeEvent.OpenServiceStatus -> Unit
+            HomeEvent.FinishDepth -> store.dispatch(PlaybackIntent.FinishDepth)
+            HomeEvent.RetryPreferences -> store.dispatch(PlaybackIntent.RetryPreferences)
+            HomeEvent.OpenServiceStatus, HomeEvent.OpenSettings, HomeEvent.OpenAbout -> Unit
         }
     }
 }

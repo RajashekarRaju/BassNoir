@@ -29,3 +29,27 @@ NoirPercentSlider(depth, label, description, onChange) { fraction ->
 locale's percent glyph. Preserve source resources for accessibility. The architecture
 scanner checks selected call sites and Material imports. Lint and visual review cover
 additional copy and behavior. No placeholder locales.
+
+The shared support layout pins Back/title above a scrollable body. Shared setting rows, switches,
+information rows and the static ribbon consume Noir tokens; features own their content, icons and
+illustration composition. Static ribbon paths are cached per size. Onboarding permission art uses
+the dormant palette. Notification/tile copy is app-owned because app owns their platform adapters.
+Upstream license texts are non-translatable resources split below Android's string-pool limit;
+feature-authored titles/actions remain translatable. No synthetic translations are included.
+
+Support Headline (35 sp) and Lead (15 sp) are distinct shared roles; Home's accepted Hero role
+remains 28 sp. Onboarding's local progress segments reflect its approved three-stage design, with
+Permissions and Ready sharing the final stage. Support art uses SVG-equivalent center-crop scaling;
+Home's optimized Living Strings renderer is separate and unchanged.
+
+`app/src/debug/.../preview/AppPreviewGallery.kt` provides extra consolidated Studio wrappers over
+feature-owned debug fixtures. Existing previews stay in their owning modules. Keep exact atlas IDs,
+label simulated laboratory groups separately, and add each central wrapper to PreviewGalleryCase.
+`check_preview_gallery.py` verifies wrapper/catalogue metadata; PreviewGalleryRenderTest executes
+all cases. Debug fixture exports never become production dependencies or Koin registrations.
+
+Every module owning Studio previews declares both `ui-tooling-preview` and `ui-tooling` using
+`debugImplementation`. The annotation artifact alone compiles previews but cannot supply
+`ComposeViewAdapter` to that module's layoutlib classpath. App dependencies do not flow backwards
+into feature modules. Run `verifyPreviewRuntimeClasspaths` to verify each owner's resolved debug
+renderer and its release exclusion; app-level native render tests do not cover this requirement.

@@ -1,0 +1,14 @@
+<resources>
+    <string name="quicksettings_title">Quick Settings</string>
+    <string name="quicksettings_back">Back</string>
+    <string name="quicksettings_headline">One swipe away.</string>
+    <string name="quicksettings_description">Add Bass Noir to Quick Settings for access to your enhancement request. The tile reflects processing evidence, not only your preference.</string>
+    <string name="quicksettings_gated">Production enhancement is unavailable. A tile cannot enable external audio processing in this build.</string>
+    <string name="quicksettings_add">Add tile</string>
+    <string name="quicksettings_added">Android added the Bass Noir tile.</string>
+    <string name="quicksettings_already_added">Android reports the tile is already added.</string>
+    <string name="quicksettings_not_added">The tile was not added. You can try again or edit Quick Settings manually.</string>
+    <string name="quicksettings_manual">Open Quick Settings, choose Edit, then drag Bass Noir into your tiles.</string>
+    <string name="quicksettings_failed">Android could not complete the tile request. Try editing Quick Settings manually.</string>
+    <string name="quicksettings_pending">Waiting for Android’s tile request result…</string>
+</resources>

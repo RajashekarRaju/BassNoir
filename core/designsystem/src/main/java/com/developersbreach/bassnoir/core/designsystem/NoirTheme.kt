@@ -70,6 +70,8 @@ private val colors = darkColorScheme(
 )
 
 private val typography = Typography(
+    displayMedium = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.SemiBold,
+        fontSize = 35.sp, lineHeight = 39.sp, letterSpacing = (-.8).sp),
     displayLarge = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold, fontSize = 34.sp,
         lineHeight = 41.sp, letterSpacing = (-.65).sp),
     headlineMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 28.sp,

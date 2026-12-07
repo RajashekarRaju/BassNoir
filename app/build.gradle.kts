@@ -40,6 +40,14 @@ android {
 }
 
 dependencies {
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(project(":feature:onboarding"))
+    implementation(project(":feature:settings"))
+    implementation(project(":feature:notifications"))
+    implementation(project(":feature:quicksettings"))
+    implementation(project(":feature:compatibility"))
+    implementation(project(":feature:about"))
+
     implementation(project(":core:datastore"))
     implementation(libs.koin.compose.viewmodel)
     implementation(project(":core:audio"))

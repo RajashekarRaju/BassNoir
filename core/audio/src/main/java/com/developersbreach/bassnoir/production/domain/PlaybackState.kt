@@ -30,6 +30,8 @@ data class ProcessingEvidence(
     val failure: PlaybackFailure? = null,
 )
 
+enum class PreferenceInitialization { Loading, Ready, Failed }
+
 enum class RequestRecovery { CanRequest, CanCancel, AwaitingCleanup, CleanupFailed }
 
 internal val ProcessingEvidence.cleanupConfirmed: Boolean
@@ -45,6 +47,9 @@ data class PlaybackState(
     val expectedRoute: ExpectedRoute = ExpectedRoute.Unknown,
     val releaseRequested: Boolean = false,
     val preferenceFailure: PreferenceFailure? = null,
+    val preferenceInitialization: PreferenceInitialization = PreferenceInitialization.Ready,
+    val requestPreferenceFailure: PreferenceFailure? = null,
+    val pendingRequest: PlaybackRequest? = null,
 ) {
     private val cleanupUncertain: Boolean
         get() = processing.attachment == Attachment.Attached || processing.enabled == NativeEnabled.Enabled ||

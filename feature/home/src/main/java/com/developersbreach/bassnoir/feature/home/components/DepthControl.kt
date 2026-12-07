@@ -37,6 +37,7 @@ internal fun DepthControl(
     active: Boolean,
     onChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onFinished: () -> Unit = {},
 ) {
     val label = stringResource(R.string.depth)
     val value = if (fixed) stringResource(R.string.depth_fixed) else depthText(depth)
@@ -55,7 +56,7 @@ internal fun DepthControl(
             DepthTrack(null, false)
             NoirText(description, NoirTextRole.Detail, color = NoirColors.Muted)
         } else {
-            NoirPercentSlider(depth, label, description, onChange) { fraction ->
+            NoirPercentSlider(depth, label, description, onChange, onFinished) { fraction ->
                 DepthTrack(fraction, active)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

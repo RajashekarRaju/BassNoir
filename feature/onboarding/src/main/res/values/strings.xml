@@ -1,0 +1,32 @@
+<resources>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_saving">Saving…</string>
+    <string name="onboarding_complete">Get started</string>
+    <string name="onboarding_welcome_title">Sound, with\nmore depth.</string>
+    <string name="onboarding_welcome_body">A quieter way to shape the low end. One gesture. Your own depth.</string>
+    <string name="onboarding_compatibility_title">Made for\nyour listening.</string>
+    <string name="onboarding_compatibility_body">Not every app or device allows audio effects. Production enhancement is currently unavailable.</string>
+    <string name="onboarding_permissions_title">Stay in control.</string>
+    <string name="onboarding_permissions_body">Bass Noir only asks for what an implemented feature needs. You can continue without granting access.</string>
+    <string name="onboarding_ready_title">Make it yours.</string>
+    <string name="onboarding_ready_body">Adjust your preferred Depth on Home. The strings represent your request, while Service status explains processing availability. External enhancement remains unavailable.</string>
+    <string name="onboarding_storage_error">Setup could not be saved. Your preferences have been preserved. Try again when storage is available.</string>
+    <string name="onboarding_bass">Bass</string>
+    <string name="onboarding_noir">Noir</string>
+    <string name="onboarding_step_welcome">01 / Welcome</string>
+    <string name="onboarding_step_compatibility">02 / Compatibility</string>
+    <string name="onboarding_step_permissions">03 / Permissions</string>
+    <string name="onboarding_step_ready">03 / Ready</string>
+    <string name="onboarding_supported">Works where supported</string>
+    <string name="onboarding_supported_body">Android support and session eligibility must be established before effects can be applied.</string>
+    <string name="onboarding_output">Your existing output</string>
+    <string name="onboarding_output_body">No Bluetooth scanning or routing changes.</string>
+    <string name="onboarding_transparent">Always transparent</string>
+    <string name="onboarding_transparent_body">Service status separates your request from processing evidence.</string>
+    <string name="onboarding_access">Audio access</string>
+    <string name="onboarding_access_body">External effect attachment is not authorized in this build.</string>
+    <string name="onboarding_notifications">Show live status</string>
+    <string name="onboarding_notifications_body">Notification access is not requested without a validated production backend. No audio processing service runs in this build.</string>
+    <string name="onboarding_storage_corrupt">Setup could not be saved because stored preferences could not be read safely. They have been preserved. Automatic reset is unavailable.</string>
+</resources>

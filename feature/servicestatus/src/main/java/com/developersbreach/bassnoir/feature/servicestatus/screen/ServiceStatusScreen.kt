@@ -44,6 +44,7 @@ internal fun ServiceStatusScreen(state: ServiceStatusState, onEvent: (ServiceSta
                 NoirText(stringResource(CommonR.string.service_status), NoirTextRole.ScreenTitle,
                     modifier = Modifier.semantics { heading() })
             }
+            com.developersbreach.bassnoir.core.designsystem.NoirSupportRibbon()
             NoirText(
                 state.status.resolve(),
                 NoirTextRole.Hero,
@@ -59,6 +60,10 @@ internal fun ServiceStatusScreen(state: ServiceStatusState, onEvent: (ServiceSta
                     ?: stringResource(R.string.status_applied_depth_unknown)
                 StatusFact(stringResource(R.string.status_applied_depth), applied)
             }
+            StatusFact(stringResource(R.string.status_attachment), state.attachment.resolve())
+            StatusFact(stringResource(R.string.status_control), state.control.resolve())
+            StatusFact(stringResource(R.string.status_native_enabled), state.nativeEnabled.resolve())
+            NoirNotice(state.recovery.resolve(), warning = false)
             StatusFact(stringResource(R.string.status_expected_route), state.route.resolve())
             if (state.canDisable) {
                 NoirPrimaryButton(

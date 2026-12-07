@@ -35,3 +35,32 @@ tasks.register("verifyResolvedProjectEdges") {
         }
     }
 }
+
+tasks.register("verifyPreviewRuntimeClasspaths") {
+    group = "verification"
+    description = "Checks each preview-owning module has its own debug renderer, excluded from release."
+    notCompatibleWithConfigurationCache("Inspects preview sources and resolved variant graphs.")
+    doLast {
+        val owners = subprojects.filter { module ->
+            module.file("src/debug").walkTopDown().any { source ->
+                source.isFile && source.extension == "kt" && source.readText().contains("@Preview(")
+            }
+        }
+        check(owners.isNotEmpty()) { "No preview-owning modules found." }
+        for (module in owners) {
+            for (variant in listOf("debug", "release")) {
+                val components = module.configurations.getByName("${variant}RuntimeClasspath")
+                    .incoming.resolutionResult.allComponents
+                val hasRenderer = components.any {
+                    val id = it.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier
+                    id?.group == "androidx.compose.ui" && id.module == "ui-tooling-android"
+                }
+                check(hasRenderer == (variant == "debug")) {
+                    "${module.path} $variant: preview renderer must be present only in debug. " +
+                        "Declare debugImplementation(libs.androidx.compose.ui.tooling) in each preview owner."
+                }
+            }
+            logger.lifecycle("${module.path}: standalone preview renderer present; release excluded")
+        }
+    }
+}

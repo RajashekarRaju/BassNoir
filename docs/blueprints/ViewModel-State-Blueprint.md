@@ -1,8 +1,7 @@
 # ViewModel state blueprint
 
 State and Event are separately named Kotlin files. Export an immutable StateFlow derived
-from the authoritative store. Changes to preference and playback evidence flow through that
-store. The Home and Service Status ViewModels keep their small mapped states current while
+from the authoritative store. Playback evidence flows through PlaybackStore; confirmed application preferences come from AppPreferencesRepository. Destination presentation state does not duplicate audio authority. The Home and Service Status ViewModels keep their small mapped states current while
 their destination owns them. Routes observe through `collectAsStateWithLifecycle`.
 
 ```kotlin
@@ -10,7 +9,11 @@ their destination owns them. Routes observe through `collectAsStateWithLifecycle
 internal sealed interface HomeEvent {
     data object ToggleRequest : HomeEvent
     data class ChangeDepth(val percent: Int) : HomeEvent
+    data object FinishDepth : HomeEvent
+    data object RetryPreferences : HomeEvent
     data object OpenServiceStatus : HomeEvent
+    data object OpenSettings : HomeEvent
+    data object OpenAbout : HomeEvent
 }
 
 // HomeViewModel.kt
@@ -32,3 +35,9 @@ events navigate synchronously. No effect flow or Effect file is needed.
 
 Test restoration, duplicate dispatch, stale generations, durable failure and cancellation.
 Collect mapped flows with a controlled Main dispatcher in local tests.
+
+Storage init state and queued requests are explicit PlaybackState fields. Depth write failure
+and request-memory write failure are independent, so one successful write cannot hide another
+failed preference. Onboarding owns durable saving/completed/failure state; launch independently
+observes the confirmed completion. Tile-add success is only a platform callback outcome, never an
+optimistic UI state. Notification permission is reconciled from Android on lifecycle changes.

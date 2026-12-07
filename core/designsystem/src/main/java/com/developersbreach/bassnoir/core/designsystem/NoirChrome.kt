@@ -20,6 +20,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 object NoirIcons {
+    val Bell = R.drawable.noir_bell
+    val Tile = R.drawable.noir_tile
+    val Shield = R.drawable.noir_shield
+    val Power = R.drawable.noir_power
+    val Alert = R.drawable.noir_alert
     val Phone = R.drawable.noir_phone
     val Speaker = R.drawable.noir_speaker
     val Headphones = R.drawable.noir_headphones

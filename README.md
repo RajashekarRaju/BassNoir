@@ -4,7 +4,7 @@
 
 Start here. This package supersedes the earlier visual and product handoff; it is not a replacement
 for an existing Android source tree. Review the new decisions and keep any working source code until
-migrated. No APK or tested audio engine is included.
+migrated. The original handoff did not include an APK or tested audio engine. The repository now contains the application and a separate guarded diagnostic laboratory; production external attachment remains unavailable.
 
 ## Read in this order
 
@@ -54,3 +54,16 @@ All product names and status-bar/system settings in the visuals are illustrative
 data. The approved home is reconstructed from the transcript's interactive design rather than a
 pixel-identical export from its original runtime. Other screens are proposed v2 designs, ready for
 review. Native system surfaces vary by Android version and OEM.
+
+## Remaining Phase 1 application review
+
+The [application implementation record](docs/phase-1/03-application-review.md) and
+[62-state coverage checklist](docs/phase-1/03-completion-checklist.md) describe the
+Phase 1.3–1.6 extension, its native capability gates and verification limits. No public release or
+production external audio attachment is authorized. The diagnostic laboratory remains debug-only.
+
+## All screen previews
+
+Open [AppPreviewGallery.kt](app/src/debug/java/com/developersbreach/bassnoir/preview/AppPreviewGallery.kt)
+in Android Studio's debug variant, or use the [searchable rendered gallery](docs/phase-1/preview-gallery/index.html).
+[Gallery instructions and render verification](docs/phase-1/preview-gallery/README.md) cover all 54 entries.

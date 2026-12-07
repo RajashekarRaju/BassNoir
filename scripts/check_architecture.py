@@ -17,28 +17,67 @@ def check(root: Path) -> list[str]:
     errors = []
     strings = {}
     graph = json.loads((root / "gradle/module-boundaries.json").read_text())
+    discovered = {":feature:" + p.parent.name for p in (root / "feature").glob("*/build.gradle.kts")}
+    for missing in sorted(discovered - graph.keys()):
+        errors.append(f"{missing}: missing module boundary declaration")
+    visiting, visited = set(), set()
+    def visit(module):
+        if module in visiting:
+            errors.append(f"{module}: cyclic module dependency")
+            return
+        if module in visited:
+            return
+        visiting.add(module)
+        for dependency in graph.get(module, []):
+            visit(dependency)
+        visiting.remove(module)
+        visited.add(module)
+    for module in graph:
+        visit(module)
     for module, allowed in graph.items():
         directory = root.joinpath(*module[1:].split(":"))
         build = directory / "build.gradle.kts"
         edges = set(PROJECT_EDGE.findall(build.read_text()))
+        if module.startswith(":feature:"):
+            for edge in edges:
+                if not edge.startswith(":core:"):
+                    errors.append(f"{module}: features may depend only on core modules, found {edge}")
         for edge in sorted(edges - set(allowed)):
             errors.append(f"{module}: disallowed literal project dependency {edge}")
         main = directory / "src/main"
         if module.startswith(":feature:"):
-            name = {"home": "Home", "servicestatus": "ServiceStatus"}[module.split(":")[-1]]
             feature_path = main / "java" / Path(*PREFIX.strip(".").split(".")) / "feature" / module.split(":")[-1]
-            for role in ("ViewModel", "StateMapper", "State", "Event"):
-                contract = name + role
-                path = feature_path / (contract + ".kt")
-                declaration = r"\bfun\b" if role == "StateMapper" else r"\b(?:class|interface)\s+" + contract + r"\b"
-                if not path.is_file() or not re.search(declaration, path.read_text()):
-                    errors.append(f"{module}: missing feature-root {contract}.kt declaration")
+            viewmodels = sorted(feature_path.rglob("*ViewModel.kt"))
+            names = [path.stem.removesuffix("ViewModel") for path in viewmodels]
+            if not names:
+                errors.append(f"{module}: no destination ViewModel contracts")
+            for vm, name in zip(viewmodels, names):
+                if vm.parent != feature_path:
+                    errors.append(f"{module}: {vm.stem} must be at feature root")
+                di_text = "\n".join(p.read_text() for p in (feature_path / "di").glob("*.kt"))
+                if name + "ViewModel" not in di_text:
+                    errors.append(f"{module}: {name}ViewModel needs module-owned DI registration")
+                for role in ("ViewModel", "StateMapper", "State", "Event"):
+                    contract = name + role
+                    path = feature_path / (contract + ".kt")
+                    declaration = r"\bfun\b" if role == "StateMapper" else r"\b(?:class|interface)\s+" + contract + r"\b"
+                    if not path.is_file() or not re.search(declaration, path.read_text()):
+                        errors.append(f"{module}: missing feature-root {contract}.kt declaration")
+                    elif role == "Event" and not re.search(r"\bsealed\s+(?:interface|class)\s+" + contract + r"\b", path.read_text()):
+                        errors.append(f"{module}: {contract} must be sealed")
+            for mapper in feature_path.rglob("*Mapper.kt"):
+                if mapper.parent != feature_path:
+                    errors.append(f"{module}: {mapper.stem} must be at feature root")
+            if not any((feature_path / "di").glob("*.kt")):
+                errors.append(f"{module}: missing module-owned di definitions")
         for source in sorted(main.rglob("*.kt")):
             text = source.read_text()
             relative = source.relative_to(main)
             di = "di" in relative.parts
+            if module != ":session-fixture" and re.search(r"PreviewPlaybackBackend|AtlasFixtures|\bfeasibility\.", text):
+                errors.append(f"{source.relative_to(root)}: debug-only code referenced from main")
             for declared in re.findall(r"\b(?:class|interface)\s+(\w+(?:State|Event|Effect))\b", text):
-                if module.startswith(":feature:") and declared.startswith(name) and declared != source.stem:
+                if module.startswith(":feature:") and any(declared.startswith(prefix) for prefix in names) and declared != source.stem:
                     errors.append(f"{source.relative_to(root)}: {declared} needs its own named file")
             for imported in IMPORT.findall(text):
                 if imported == "org.koin.dsl.module" and not di:
@@ -71,7 +110,7 @@ def check(root: Path) -> list[str]:
                     if (imported.startswith(PREFIX) and not permitted) or forbidden_platform:
                         errors.append(f"{source.relative_to(root)}: disallowed core import {imported}")
             if module.startswith(":feature:") and re.search(
-                r'\b(?:NoirText|NoirNotice|NoirMenuItem)\(\s*"|\bcontentDescription\s*=\s*"', text
+                r'\b(?:NoirText|NoirNotice|NoirMenuItem|NoirPrimaryButton|NoirSettingRow|NoirSettingSwitch|NoirInformationRow)\(\s*"|\bcontentDescription\s*=\s*"', text
             ):
                 errors.append(f"{source.relative_to(root)}: authored UI copy must use resources")
         if module == ":session-fixture":

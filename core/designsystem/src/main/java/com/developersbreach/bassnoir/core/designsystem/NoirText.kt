@@ -15,7 +15,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
 
-enum class NoirTextRole { Hero, ScreenTitle, Section, Body, Detail, Route }
+enum class NoirTextRole { Hero, Headline, Lead, ScreenTitle, Section, Body, Detail, Route }
 
 @Composable
 fun NoirText(
@@ -31,6 +31,8 @@ fun NoirText(
     val type = MaterialTheme.typography
     val style = when (role) {
         NoirTextRole.Hero -> type.headlineMedium
+        NoirTextRole.Headline -> type.displayMedium
+        NoirTextRole.Lead -> type.bodyLarge
         NoirTextRole.ScreenTitle -> type.titleLarge
         NoirTextRole.Section -> type.titleMedium
         NoirTextRole.Body -> type.bodyMedium

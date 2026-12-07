@@ -6,4 +6,19 @@
     <string name="status_disable">Disable request</string>
     <string name="status_applied_depth">Last confirmed applied Depth</string>
     <string name="status_applied_depth_unknown">Unknown</string>
+    <string name="status_attachment">Attachment</string>
+    <string name="status_control">Native control</string>
+    <string name="status_native_enabled">Native enablement</string>
+    <string name="status_evidence_unknown">Not confirmed</string>
+    <string name="status_evidence_checking">Checking</string>
+    <string name="status_evidence_detached">Detached</string>
+    <string name="status_evidence_attached">Attached</string>
+    <string name="status_evidence_held">Held</string>
+    <string name="status_evidence_lost">Lost</string>
+    <string name="status_evidence_enabled">Enabled</string>
+    <string name="status_evidence_disabled">Disabled</string>
+    <string name="status_recovery_cancel">You can revoke the current request. Production enhancement remains unavailable.</string>
+    <string name="status_recovery_request">No active request. A new request cannot authorize external attachment in this build.</string>
+    <string name="status_recovery_pending">Turning off. Cleanup is not confirmed, so new requests are blocked.</string>
+    <string name="status_recovery_failed">Cleanup failed. New requests remain blocked until safe cleanup is confirmed.</string>
 </resources>

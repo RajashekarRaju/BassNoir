@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import com.developersbreach.bassnoir.core.datastore.DataStoreDepthPreferences
 import com.developersbreach.bassnoir.core.datastore.DepthPreferencesRepository
+import com.developersbreach.bassnoir.core.datastore.AppPreferencesRepository
+import com.developersbreach.bassnoir.core.datastore.DataStoreAppPreferences
 import org.koin.dsl.module
 
 fun dataStoreModule() = module {
@@ -14,6 +16,11 @@ fun dataStoreModule() = module {
         val context = get<Context>()
         PreferenceDataStoreFactory.create {
             context.filesDir.resolve("datastore/bass_noir.preferences_pb")
+        }
+    }
+    single<AppPreferencesRepository> {
+        DataStoreAppPreferences(get()) { failure ->
+            Log.w("BassNoirPreferences", "event=storage_failure reason=${failure.name}")
         }
     }
     single<DepthPreferencesRepository> {

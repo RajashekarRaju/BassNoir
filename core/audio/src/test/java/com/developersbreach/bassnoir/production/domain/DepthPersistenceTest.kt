@@ -64,6 +64,76 @@ class DepthPersistenceTest {
         assertTrue(backend.commands.isEmpty())
     }
 
+    @Test
+    fun explicitTemporaryDefaultWinsAndFinalGestureFlushesImmediately() = runTest {
+        val repository = Repository()
+        val backend = NoAudioCommands()
+        val store = PlaybackStore(backend, backgroundScope, repository)
+        store.dispatch(PlaybackIntent.SetDepth(65))
+        store.dispatch(PlaybackIntent.FinishDepth)
+        repository.read.complete(PreferenceRead.Available(DepthPreferences(81)))
+        runCurrent()
+        assertEquals(65, store.state.value.requestedDepth)
+        assertEquals(listOf(DepthPreferences(65)), repository.writes)
+        store.dispatch(PlaybackIntent.SetDepth(43))
+        store.dispatch(PlaybackIntent.FinishDepth)
+        runCurrent()
+        assertEquals(listOf(DepthPreferences(65), DepthPreferences(43)), repository.writes)
+        assertTrue(backend.commands.isEmpty())
+    }
+
+    @Test
+    fun requestWaitsForRestoredDepthAndPendingCancellationIsCoalesced() = runTest {
+        val repository = Repository()
+        val backend = NoAudioCommands()
+        val store = PlaybackStore(backend, backgroundScope, repository)
+        store.dispatch(PlaybackIntent.Toggle)
+        assertTrue(backend.commands.isEmpty())
+        repository.read.complete(PreferenceRead.Available(DepthPreferences(81)))
+        runCurrent()
+        assertEquals(listOf(PlaybackCommand.Request(1, PlaybackRequest.Awakened, 81)), backend.commands)
+
+        val cancelledRepository = Repository()
+        val cancelledBackend = NoAudioCommands()
+        val cancelledStore = PlaybackStore(cancelledBackend, backgroundScope, cancelledRepository)
+        cancelledStore.dispatch(PlaybackIntent.Toggle)
+        cancelledStore.dispatch(PlaybackIntent.Toggle)
+        cancelledRepository.read.complete(PreferenceRead.Available(DepthPreferences(81)))
+        runCurrent()
+        assertTrue(cancelledBackend.commands.isEmpty())
+    }
+
+    @Test
+    fun failedReadRetainsEditsAndRequestUntilExplicitSuccessfulReread() = runTest {
+        var read: PreferenceRead = PreferenceRead.Failed(PreferenceFailure.Read)
+        val writes = mutableListOf<DepthPreferences>()
+        val repository = object : DepthPreferencesRepository {
+            override val preferences = flow { emit(read) }
+            override suspend fun save(value: DepthPreferences): PreferenceFailure? {
+                writes += value
+                return null
+            }
+        }
+        val backend = NoAudioCommands()
+        val store = PlaybackStore(backend, backgroundScope, repository)
+        store.dispatch(PlaybackIntent.Toggle)
+        runCurrent()
+        store.dispatch(PlaybackIntent.SetDepth(65))
+        store.dispatch(PlaybackIntent.FinishDepth)
+        runCurrent()
+        assertEquals(PreferenceFailure.Read, store.state.value.preferenceFailure)
+        assertEquals(PreferenceInitialization.Failed, store.state.value.preferenceInitialization)
+        assertTrue(backend.commands.isEmpty())
+        assertTrue(writes.isEmpty())
+        read = PreferenceRead.Available(DepthPreferences(81))
+        store.dispatch(PlaybackIntent.RetryPreferences)
+        runCurrent()
+        assertEquals(65, store.state.value.requestedDepth)
+        assertEquals(listOf(DepthPreferences(65)), writes)
+        assertEquals(listOf(PlaybackCommand.Request(1, PlaybackRequest.Awakened, 65)), backend.commands)
+        assertEquals(null, store.state.value.preferenceFailure)
+    }
+
     private class Repository : DepthPreferencesRepository {
         val read = CompletableDeferred<PreferenceRead>()
         override val preferences = flow { emit(read.await()) }

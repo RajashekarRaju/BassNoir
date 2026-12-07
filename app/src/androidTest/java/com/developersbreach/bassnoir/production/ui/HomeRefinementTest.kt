@@ -137,7 +137,7 @@ class HomeRefinementTest {
         val graph = remember(context) {
             val store = PlaybackStore(backend, scope)
             repeat(requestChanges) { store.dispatch(PlaybackIntent.Toggle) }
-            createBassNoirGraph(context, listOf(module { single { store } }))
+            createBassNoirGraph(context, listOf(module { single { store }; single<com.developersbreach.bassnoir.core.datastore.AppPreferencesRepository> { TestAppPreferences() } }))
         }
         DisposableEffect(graph) {
             onDispose { graph.close() }

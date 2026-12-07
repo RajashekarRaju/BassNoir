@@ -15,6 +15,8 @@ internal data class HomeState(
     val route: SignalPathState,
     val failure: UiText?,
     val preferenceFailure: UiText?,
+    val canRetryPreferences: Boolean = false,
+    val restoringPreferences: Boolean = false,
 )
 
 internal data class SignalPathState(

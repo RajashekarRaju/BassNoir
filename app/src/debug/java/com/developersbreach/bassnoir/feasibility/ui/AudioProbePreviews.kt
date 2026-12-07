@@ -21,32 +21,32 @@ import com.developersbreach.bassnoir.ui.theme.BassNoirTheme
 
 @Preview(name = "home_off", group = "BassBoost", widthDp = 390, heightDp = 844)
 @Composable
-private fun BassBoostDormantPreview() = ProbePreview()
+internal fun BassBoostDormantPreview() = ProbePreview()
 
 @Preview(name = "home_active", group = "BassBoost", widthDp = 390, heightDp = 844)
 @Composable
-private fun BassBoostGlobalPreview() = ProbePreview {
+internal fun BassBoostGlobalPreview() = ProbePreview {
     selectMode(ProbeMode.GLOBAL)
     requestEnable()
 }
 
 @Preview(name = "home_off", group = "BassBoost external session", widthDp = 390, heightDp = 844)
 @Composable
-private fun BassBoostExternalPreview() = ProbePreview {
+internal fun BassBoostExternalPreview() = ProbePreview {
     selectMode(ProbeMode.EXTERNAL)
     setExternalSession("42")
 }
 
 @Preview(name = "depth_fixed", group = "BassBoost", widthDp = 390, heightDp = 844)
 @Composable
-private fun BassBoostFixedDepthPreview() = ProbePreview(adjustable = false) {
+internal fun BassBoostFixedDepthPreview() = ProbePreview(adjustable = false) {
     toggleTone()
     requestEnable()
 }
 
 @Preview(name = "home_interrupted", group = "BassBoost", widthDp = 390, heightDp = 844)
 @Composable
-private fun BassBoostInterruptedPreview() = ProbePreview { backend ->
+internal fun BassBoostInterruptedPreview() = ProbePreview { backend ->
     selectMode(ProbeMode.GLOBAL)
     requestEnable()
     backend.loseControl()
@@ -54,7 +54,7 @@ private fun BassBoostInterruptedPreview() = ProbePreview { backend ->
 
 @Preview(name = "home_active", group = "Equalizer", widthDp = 390, heightDp = 844)
 @Composable
-private fun EqualizerActivePreview() = ProbePreview {
+internal fun EqualizerActivePreview() = ProbePreview {
     selectEngine(ProbeEngine.EQUALIZER)
     toggleTone()
     requestEnable()
@@ -62,7 +62,7 @@ private fun EqualizerActivePreview() = ProbePreview {
 
 @Preview(name = "home_blocked", group = "Equalizer", widthDp = 390, heightDp = 844)
 @Composable
-private fun EqualizerBlockedPreview() = ProbePreview(adjustable = false) {
+internal fun EqualizerBlockedPreview() = ProbePreview(adjustable = false) {
     selectEngine(ProbeEngine.EQUALIZER)
     selectMode(ProbeMode.GLOBAL)
     requestEnable()
@@ -70,7 +70,7 @@ private fun EqualizerBlockedPreview() = ProbePreview(adjustable = false) {
 
 @Preview(name = "home_active", group = "DynamicsProcessing", widthDp = 390, heightDp = 844)
 @Composable
-private fun DynamicsProcessingActivePreview() = ProbePreview {
+internal fun DynamicsProcessingActivePreview() = ProbePreview {
     selectEngine(ProbeEngine.DYNAMICS_PROCESSING)
     selectMode(ProbeMode.GLOBAL)
     requestEnable()
@@ -78,7 +78,7 @@ private fun DynamicsProcessingActivePreview() = ProbePreview {
 
 @Preview(name = "depth_0", group = "DynamicsProcessing", widthDp = 390, heightDp = 844)
 @Composable
-private fun DynamicsProcessingNeutralPreview() = ProbePreview {
+internal fun DynamicsProcessingNeutralPreview() = ProbePreview {
     selectEngine(ProbeEngine.DYNAMICS_PROCESSING)
     toggleTone()
     setDepth(0)

@@ -13,4 +13,8 @@
     <string name="route_expected">Expected media output: %1$s</string>
     <string name="route_expected_bluetooth">Expected media output: %1$s, Bluetooth</string>
     <string name="home_request_with_issue">%1$s. %2$s</string>
+    <string name="home_restoring_preferences">Restoring your preferences…</string>
+    <string name="home_retry_preferences">Retry saved preferences</string>
+    <string name="home_settings">Settings</string>
+    <string name="home_about">About</string>
 </resources>
