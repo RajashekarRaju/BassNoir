@@ -3,6 +3,7 @@ package com.developersbreach.bassnoir.production.ui
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.developersbreach.bassnoir.BassNoirApplication
+import com.developersbreach.bassnoir.core.datastore.AppPreferencesRepository
 import com.developersbreach.bassnoir.core.datastore.DepthPreferencesRepository
 import com.developersbreach.bassnoir.core.navigation.DestinationModels
 import com.developersbreach.bassnoir.core.navigation.NoirRoute
@@ -19,6 +20,7 @@ import org.koin.dsl.module
 
 @RunWith(AndroidJUnit4::class)
 class KoinGraphTest {
+
     @Test
     fun processBindingsAreUniqueAndDestinationOwnersControlLifetime() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -32,11 +34,18 @@ class KoinGraphTest {
             assertTrue(graph.get<PlaybackBackend>() is UnavailablePlaybackBackend)
 
             val override = UnavailablePlaybackBackend()
-            val replacementGraph = createBassNoirGraph(app, listOf(module {
-                single<com.developersbreach.bassnoir.core.datastore.AppPreferencesRepository> { TestAppPreferences() }
-                single<PlaybackBackend> { override }
-                single<DepthPreferencesRepository> { repository }
-            }))
+            val replacementGraph = createBassNoirGraph(
+                context = app,
+                overrides = listOf(
+                    module {
+                        single<AppPreferencesRepository> {
+                            TestAppPreferences()
+                        }
+                        single<PlaybackBackend> { override }
+                        single<DepthPreferencesRepository> { repository }
+                    },
+                ),
+            )
             try {
                 assertSame(override, replacementGraph.koin.get<PlaybackBackend>())
                 assertNotSame(processStore, replacementGraph.koin.get<PlaybackStore>())

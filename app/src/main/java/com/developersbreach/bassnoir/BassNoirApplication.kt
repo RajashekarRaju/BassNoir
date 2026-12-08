@@ -5,12 +5,13 @@ import com.developersbreach.bassnoir.di.createBassNoirGraph
 import org.koin.core.KoinApplication
 
 class BassNoirApplication : Application() {
+
     internal lateinit var graph: KoinApplication
         private set
     internal val dependencies get() = graph.koin
 
     override fun onCreate() {
         super.onCreate()
-        graph = createBassNoirGraph(this)
+        graph = createBassNoirGraph(context = this)
     }
 }

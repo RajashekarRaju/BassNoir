@@ -15,8 +15,11 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.developersbreach.bassnoir.BassNoirApplication
 import com.developersbreach.bassnoir.audio.session.ProbeMode
 import com.developersbreach.bassnoir.audio.session.diagRoute
+import com.developersbreach.bassnoir.feasibility.di.DiagnosticInputs
+import com.developersbreach.bassnoir.feasibility.di.DiagnosticSession
 import com.developersbreach.bassnoir.ui.theme.BassNoirTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,21 +28,19 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-
-import com.developersbreach.bassnoir.BassNoirApplication
-import com.developersbreach.bassnoir.feasibility.di.DiagnosticInputs
-import com.developersbreach.bassnoir.feasibility.di.DiagnosticSession
 import org.koin.core.parameter.parametersOf
 
 open class FeasibilityActivity : ComponentActivity() {
 
     private val session by lazy {
         val inputs = DiagnosticInputs(
-            lifecycleScope,
-            (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0,
-            ::expectedMediaRoute,
+            scope = lifecycleScope,
+            debuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0,
+            expectedRoute = ::expectedMediaRoute,
         )
-        (application as BassNoirApplication).dependencies.get<DiagnosticSession> { parametersOf(inputs) }
+        (application as BassNoirApplication).dependencies.get<DiagnosticSession> {
+            parametersOf(inputs)
+        }
     }
     private val diagnostics get() = session.diagnostics
     private val spectrumMonitor get() = session.spectrum
@@ -51,7 +52,9 @@ open class FeasibilityActivity : ComponentActivity() {
         recordAudioGranted.value = it
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(
+        savedInstanceState: Bundle?,
+    ) {
         super.onCreate(savedInstanceState)
         diagnostics.event("TEST_CONTEXT", audioProbe.state.value.selectedSessionId) {
             "action=start sdk=${Build.VERSION.SDK_INT} model=\"${Build.MODEL}\""
@@ -61,19 +64,35 @@ open class FeasibilityActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             BassNoirTheme(darkTheme = true, dynamicColor = false) {
-                AudioProbeScreen(audioProbe, spectrumMonitor.state, automatedDiagnostics) {
-                    ExternalSessionDiscoveryLab(lifecycle, audioProbe, recordAudioGranted, ::expectedMediaRoute)
+                AudioProbeScreen(
+                    controller = audioProbe,
+                    spectrum = spectrumMonitor.state,
+                    diagnostics = automatedDiagnostics,
+                ) {
+                    ExternalSessionDiscoveryLab(
+                        lifecycle = lifecycle,
+                        probe = audioProbe,
+                        recordAudioGranted = recordAudioGranted,
+                        expectedRoute = ::expectedMediaRoute,
+                    )
                 }
             }
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                val targets = audioProbe.state.map { it.mode to it.spectrumTarget.takeUnless { _ -> it.externalLabReserved } }.distinctUntilChanged()
+                val targets = audioProbe.state
+                    .map {
+                        it.mode to
+                            it.spectrumTarget.takeUnless { _ -> it.externalLabReserved }
+                    }.distinctUntilChanged()
                 combine(targets, recordAudioGranted) { target, granted -> target to granted }
                     .collectLatest { (target, granted) ->
                         val (mode, spectrumTarget) = target
                         when {
-                            spectrumTarget == null -> spectrumMonitor.clear()
+                            spectrumTarget == null -> {
+                                spectrumMonitor.clear()
+                            }
+
                             !granted -> {
                                 spectrumMonitor.requirePermission()
                                 if (!permissionRequested) {
@@ -81,9 +100,12 @@ open class FeasibilityActivity : ComponentActivity() {
                                     spectrumPermission.launch(Manifest.permission.RECORD_AUDIO)
                                 }
                             }
+
                             else -> {
                                 spectrumMonitor.clear()
-                                if (mode == ProbeMode.EXTERNAL) delay(250)
+                                if (mode == ProbeMode.EXTERNAL) {
+                                    delay(250)
+                                }
                                 spectrumMonitor.capture(spectrumTarget, audioProbe.state)
                             }
                         }
@@ -98,7 +120,9 @@ open class FeasibilityActivity : ComponentActivity() {
         automatedDiagnostics?.refreshRoute()
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
+    override fun onSaveInstanceState(
+        outState: Bundle,
+    ) {
         super.onSaveInstanceState(outState)
         outState.putBoolean("spectrumPermissionRequested", permissionRequested)
     }
@@ -116,11 +140,14 @@ open class FeasibilityActivity : ComponentActivity() {
 
     private fun expectedMediaRoute(): String {
         if (Build.VERSION.SDK_INT < 33) return "unknown"
-        val media = AudioAttributes.Builder()
+        val media = AudioAttributes
+            .Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
             .build()
-        return getSystemService(AudioManager::class.java)?.getAudioDevicesForAttributes(media)
-            ?.takeIf { it.isNotEmpty() }?.joinToString(",", prefix = "expected:") { it.diagRoute() } ?: "unknown"
+        return getSystemService(AudioManager::class.java)
+            ?.getAudioDevicesForAttributes(media)
+            ?.takeIf { it.isNotEmpty() }
+            ?.joinToString(",", prefix = "expected:") { it.diagRoute() } ?: "unknown"
     }
 }

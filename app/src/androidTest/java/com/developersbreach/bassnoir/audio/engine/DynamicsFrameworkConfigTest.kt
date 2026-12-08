@@ -1,6 +1,10 @@
 package com.developersbreach.bassnoir.audio.engine
 
+import android.media.AudioFormat
+import android.media.AudioTrack
+import android.media.audiofx.DynamicsProcessing
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.developersbreach.bassnoir.feasibility.session.HeadroomProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -9,24 +13,37 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class DynamicsFrameworkConfigTest {
+
     private val profile = DynamicsProbeProfile()
 
     @Test
     fun experimentalNativeTransitionsReadBackBothChannelsAndRelease() {
         // No playback: native configuration verification, not limiter-performance evidence.
-        val track = android.media.AudioTrack.Builder()
-            .setAudioFormat(android.media.AudioFormat.Builder().setSampleRate(48000)
-                .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
-                .setChannelMask(android.media.AudioFormat.CHANNEL_OUT_STEREO).build())
-            .setBufferSizeInBytes(8192).build()
+        val track = AudioTrack
+            .Builder()
+            .setAudioFormat(
+                AudioFormat
+                    .Builder()
+                    .setSampleRate(48000)
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                    .build(),
+            ).setBufferSizeInBytes(8192)
+            .build()
         try {
-            for (candidate in com.developersbreach.bassnoir.feasibility.session.HeadroomProfile.entries) {
-                val native = android.media.audiofx.DynamicsProcessing(Int.MIN_VALUE, track.audioSessionId, profile.initialConfig())
-                val probe = DynamicsProcessingProbe(native, track.audioSessionId, profile,
-                    reportEvent = { _, _, _ -> }, onChanged = {},
-                    experimentalInputGain = candidate.takeUnless {
-                        it == com.developersbreach.bassnoir.feasibility.session.HeadroomProfile.REFERENCE
-                    }?.let { it::inputGainDb })
+            for (candidate in HeadroomProfile.entries) {
+                val native = DynamicsProcessing(Int.MIN_VALUE, track.audioSessionId, profile.initialConfig())
+                val probe = DynamicsProcessingProbe(
+                    effect = native,
+                    sessionId = track.audioSessionId,
+                    profile = profile,
+                    reportEvent = { _, _, _ -> },
+                    onChanged = {},
+                    experimentalInputGain = candidate
+                        .takeUnless {
+                            it == HeadroomProfile.REFERENCE
+                        }?.let { it::inputGainDb },
+                )
                 try {
                     probe.enable(0)
                     for (depth in listOf(0, 50, 100, 50, 0)) {
@@ -35,14 +52,32 @@ class DynamicsFrameworkConfigTest {
                         assertTrue(reading.enabled && reading.controllable)
                         assertEquals(2, native.channelCount)
                         repeat(2) { channel ->
-                            assertEquals(candidate.inputGainDb(depth), native.getInputGainByChannelIndex(channel), 0.05f)
-                            assertEquals(depth > 0, native.getPreEqByChannelIndex(channel).isEnabled)
-                            assertEquals(depth > 0, native.getLimiterByChannelIndex(channel).isEnabled)
+                            assertEquals(
+                                candidate.inputGainDb(depth),
+                                native.getInputGainByChannelIndex(channel),
+                                0.05f,
+                            )
+                            assertEquals(
+                                depth > 0,
+                                native
+                                    .getPreEqByChannelIndex(channel)
+                                    .isEnabled,
+                            )
+                            assertEquals(
+                                depth > 0,
+                                native
+                                    .getLimiterByChannelIndex(channel)
+                                    .isEnabled,
+                            )
                         }
                     }
-                } finally { probe.close() }
+                } finally {
+                    probe.close()
+                }
             }
-        } finally { track.release() }
+        } finally {
+            track.release()
+        }
     }
 
     @Test

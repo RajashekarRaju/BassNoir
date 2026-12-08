@@ -17,17 +17,20 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ExternalSessionPlatformTest {
+
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
 
     @Test
     fun publicRegistrationAndPackageTargetedDeliveryCanBeReleased() {
-        val platform = AndroidExternalSessionPlatform(context)
+        val platform = AndroidExternalSessionPlatform(context = context)
         val announcements = LinkedBlockingQueue<RawAnnouncement>()
         lateinit var receiver: AutoCloseable
         lateinit var playback: AutoCloseable
         instrumentation.runOnMainSync {
-            receiver = platform.registerAnnouncements { announcements.add(it) }
+            receiver = platform.registerAnnouncements {
+                announcements.add(it)
+            }
             playback = platform.registerPlayback {}
             assertNotNull(platform.playbackSnapshot())
         }
@@ -35,8 +38,10 @@ class ExternalSessionPlatformTest {
             context.sendBroadcast(
                 Intent(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
                     .setPackage(context.packageName)
-                    .putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
-                    .putExtra(AudioEffect.EXTRA_AUDIO_SESSION, 353)
+                    .putExtra(
+                        AudioEffect.EXTRA_PACKAGE_NAME,
+                        context.packageName,
+                    ).putExtra(AudioEffect.EXTRA_AUDIO_SESSION, 353),
             )
             val event = announcements.poll(5, TimeUnit.SECONDS)!!
             assertEquals(AnnouncementAction.OPEN, event.action)
@@ -52,24 +57,33 @@ class ExternalSessionPlatformTest {
 
     @Test
     fun separateFixtureDeliversItsRealSessionWithOpenAndClose() {
-        val platform = AndroidExternalSessionPlatform(context)
+        val platform = AndroidExternalSessionPlatform(context = context)
         val announcements = LinkedBlockingQueue<RawAnnouncement>()
         lateinit var receiver: AutoCloseable
         instrumentation.runOnMainSync {
-            receiver = platform.registerAnnouncements { announcements.add(it) }
+            receiver = platform.registerAnnouncements {
+                announcements.add(it)
+            }
         }
         try {
             // Test-only launch. The separate APK plays the tone and sends the broadcasts.
             val command = instrumentation.uiAutomation.executeShellCommand(
-                "am start -W -n $FIXTURE_PACKAGE/.FixtureActivity --es scenario B"
+                "am start -W -n $FIXTURE_PACKAGE/.FixtureActivity --es scenario B",
             )
-            ParcelFileDescriptor.AutoCloseInputStream(command).bufferedReader().use { input ->
-                assertTrue(input.readText().contains("Status: ok"))
-            }
+            ParcelFileDescriptor
+                .AutoCloseInputStream(command)
+                .bufferedReader()
+                .use { input ->
+                    assertTrue(input.readText().contains("Status: ok"))
+                }
             val history = AnnouncementHistory()
             val open = history.accept(announcements.poll(15, TimeUnit.SECONDS)!!)
             // Ordinary OPEN delivery from a matching fixture build grants no attachment consent.
-            assertNull(runBlocking { FixtureConsentClient(context).confirm(open) })
+            assertNull(
+                runBlocking {
+                    FixtureConsentClient(context = context).confirm(open)
+                },
+            )
             val close = history.accept(announcements.poll(12, TimeUnit.SECONDS)!!)
             assertEquals(FIXTURE_PACKAGE, open.reportedPackage)
             assertEquals(AnnouncementResult.OPENED, open.result)

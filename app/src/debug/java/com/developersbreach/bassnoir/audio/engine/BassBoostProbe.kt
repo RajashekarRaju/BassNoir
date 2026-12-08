@@ -3,12 +3,17 @@ package com.developersbreach.bassnoir.audio.engine
 import android.media.audiofx.AudioEffect
 import android.media.audiofx.BassBoost
 
-internal fun bassBoostStrength(depth: Int): Short = (depth * 10).toShort()
+internal fun bassBoostStrength(
+    depth: Int,
+): Short {
+    return (depth * 10).toShort()
+}
 
 internal class BassBoostProbe(
     private val effect: BassBoost,
-    onChanged: (Boolean) -> Unit
+    onChanged: (Boolean) -> Unit,
 ) : ProbeEffect {
+
     private var originalEnabled: Boolean? = null
     private var originalStrength: Short? = null
 
@@ -20,7 +25,9 @@ internal class BassBoostProbe(
             }
             onChanged(!hasControl)
         }
-        effect.setEnableStatusListener { _, enabled -> onChanged(!enabled) }
+        effect.setEnableStatusListener { _, enabled ->
+            onChanged(!enabled)
+        }
     }
 
     override fun read(): EffectReading {
@@ -35,24 +42,30 @@ internal class BassBoostProbe(
                 effect.getRoundedStrength().toInt()
             } else {
                 null
-            }
+            },
         )
     }
 
-    override fun enable(depth: Int) {
+    override fun enable(
+        depth: Int,
+    ) {
         check(effect.hasControl()) { "BassBoost control was lost." }
         originalEnabled = effect.getEnabled()
-        if (effect.getStrengthSupported()) setDepth(depth)
-        setEnabled(true)
+        if (effect.getStrengthSupported()) {
+            setDepth(depth = depth)
+        }
+        setEnabled(enabled = true)
         check(effect.getEnabled() && effect.hasControl()) {
             "Android did not confirm enabled state and control."
         }
     }
 
-    override fun setDepth(depth: Int) {
+    override fun setDepth(
+        depth: Int,
+    ) {
         check(effect.hasControl()) { "BassBoost control was lost." }
         if (originalStrength == null) originalStrength = effect.getRoundedStrength()
-        effect.setStrength(bassBoostStrength(depth))
+        effect.setStrength(bassBoostStrength(depth = depth))
     }
 
     override fun close() {
@@ -62,9 +75,15 @@ internal class BassBoostProbe(
             // External and global sessions may have had another client using this engine.
             if (effect.hasControl()) {
                 try {
-                    originalStrength?.let { effect.setStrength(it) }
+                    originalStrength?.let {
+                        effect.setStrength(it)
+                    }
                 } finally {
-                    originalEnabled?.let { if (effect.getEnabled() != it) setEnabled(it) }
+                    originalEnabled?.let {
+                        if (effect.getEnabled() != it) {
+                            setEnabled(enabled = it)
+                        }
+                    }
                 }
             }
         } finally {
@@ -72,7 +91,9 @@ internal class BassBoostProbe(
         }
     }
 
-    private fun setEnabled(enabled: Boolean) {
+    private fun setEnabled(
+        enabled: Boolean,
+    ) {
         val result = effect.setEnabled(enabled)
         check(result == AudioEffect.SUCCESS) { "BassBoost setEnabled($enabled) returned $result." }
     }

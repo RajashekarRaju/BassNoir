@@ -6,13 +6,21 @@ plugins {
 android {
     namespace = "com.developersbreach.bassnoir"
     compileSdk {
-        version = release(libs.versions.compileSdk.get().toInt())
+        version = release(
+            libs.versions.compileSdk
+                .get()
+                .toInt(),
+        )
     }
 
     defaultConfig {
         applicationId = "com.developersbreach.bassnoir"
-        minSdk = libs.versions.minSdk.get().toInt()
-        targetSdk = libs.versions.targetSdk.get().toInt()
+        minSdk = libs.versions.minSdk
+            .get()
+            .toInt()
+        targetSdk = libs.versions.targetSdk
+            .get()
+            .toInt()
         versionCode = 1
         versionName = "1.0"
 
@@ -35,7 +43,9 @@ android {
         compose = true
     }
     sourceSets.named("androidTest") {
-        kotlin.directories += rootProject.file("test-support/shared-effect").absolutePath
+        kotlin.directories += rootProject
+            .file("test-support/shared-effect")
+            .absolutePath
     }
 }
 

@@ -12,7 +12,7 @@ internal data class BassAverages(
     val revision: Long,
     val individual: BassAverage?,
     val global: BassAverage?,
-    val endedAtMs: Long
+    val endedAtMs: Long,
 )
 
 internal data class BassAverage(
@@ -20,12 +20,16 @@ internal data class BassAverage(
     val bins: List<BassBinAverage>,
     val sampleCount: Int,
     val sampleSpanMs: Long,
-    val reference: BassBinAverage? = null
+    val reference: BassBinAverage? = null,
 )
 
-internal data class BassBinAverage(val frequencyHz: Double, val levelDb: Float?)
+internal data class BassBinAverage(
+    val frequencyHz: Double,
+    val levelDb: Float?,
+)
 
 internal class BassMeasurementWindow {
+
     private val individual = BassPowerHistory()
     private val global = BassPowerHistory()
     private var revision: Long? = null
@@ -35,7 +39,11 @@ internal class BassMeasurementWindow {
     var resetReason: String? = null
         private set
 
-    fun update(reading: SpectrumReading, revision: Long, now: Long): BassAverages? {
+    fun update(
+        reading: SpectrumReading,
+        revision: Long,
+        now: Long,
+    ): BassAverages? {
         resetReason = when {
             this.revision == null -> "capture_start"
             this.revision != revision -> "processing_revision"
@@ -64,7 +72,12 @@ internal class BassMeasurementWindow {
         if (refreshAt == null) {
             if (individual.hasSamples || global.hasSamples) nextRefresh = now + BASS_WINDOW_MS
         } else if (now >= refreshAt) {
-            published = BassAverages(revision, individual.average(), global.average(), now)
+            published = BassAverages(
+                revision = revision,
+                individual = individual.average(),
+                global = global.average(),
+                endedAtMs = now,
+            )
             nextRefresh = refreshAt + ((now - refreshAt) / REFRESH_MS + 1) * REFRESH_MS
         }
         return published
@@ -72,16 +85,26 @@ internal class BassMeasurementWindow {
 }
 
 private class BassPowerHistory {
-    private data class Sample(val time: Long, val power: FloatArray, val referencePower: Float?)
+
+    private data class Sample(
+        val time: Long,
+        val power: FloatArray,
+        val referencePower: Float?,
+    )
 
     private val samples = ArrayDeque<Sample>()
     private var format: ProbeSpectrum? = null
     val hasSamples: Boolean get() = samples.isNotEmpty()
 
-    fun formatChanged(spectrum: ProbeSpectrum?): Boolean =
-        spectrum != null && format?.sameFormat(spectrum) == false
+    fun formatChanged(
+        spectrum: ProbeSpectrum?,
+    ): Boolean {
+        return spectrum != null && format?.sameFormat(spectrum) == false
+    }
 
-    fun observeFormat(spectrum: ProbeSpectrum?) {
+    fun observeFormat(
+        spectrum: ProbeSpectrum?,
+    ) {
         if (format == null) format = spectrum
     }
 
@@ -90,18 +113,26 @@ private class BassPowerHistory {
         samples.clear()
     }
 
-    fun add(spectrum: ProbeSpectrum?, now: Long) {
+    fun add(
+        spectrum: ProbeSpectrum?,
+        now: Long,
+    ) {
         if (spectrum == null) return
         val bins = spectrum.bassBins
         if (!bins.isEmpty()) {
             samples.addLast(
-                Sample(now, FloatArray(bins.count()) { spectrum.power[bins.first + it] },
-                    spectrum.referenceBin?.let { spectrum.power[it] })
+                Sample(
+                    now,
+                    FloatArray(bins.count()) { spectrum.power[bins.first + it] },
+                    spectrum.referenceBin?.let { spectrum.power[it] },
+                ),
             )
         }
     }
 
-    fun removeBefore(time: Long) {
+    fun removeBefore(
+        time: Long,
+    ) {
         while (samples.firstOrNull()?.let { it.time < time } == true) samples.removeFirst()
     }
 
@@ -116,19 +147,30 @@ private class BassPowerHistory {
         for (index in means.indices) means[index] /= samples.size
 
         return BassAverage(
-            levelDb = levelDb(means.average()),
+            levelDb = levelDb(power = means.average()),
             bins = means.mapIndexed { index, power ->
-                BassBinAverage((bins.first + index) * spectrum.binSpacingHz, levelDb(power))
+                BassBinAverage(
+                    frequencyHz = (bins.first + index) * spectrum.binSpacingHz,
+                    levelDb = levelDb(power = power),
+                )
             },
             sampleCount = samples.size,
             sampleSpanMs = samples.last().time - samples.first().time,
             reference = spectrum.referenceBin?.let { bin ->
                 val levels = samples.mapNotNull { it.referencePower }
-                BassBinAverage(bin * spectrum.binSpacingHz, levelDb(levels.average()))
-            }
+                BassBinAverage(
+                    frequencyHz = bin * spectrum.binSpacingHz,
+                    levelDb = levelDb(power = levels.average()),
+                )
+            },
         )
     }
 
-    private fun levelDb(power: Double): Float? =
-        power.takeIf { it > 0 }?.let { relativeDb(it.toFloat()) }
+    private fun levelDb(
+        power: Double,
+    ): Float? {
+        return power.takeIf { it > 0 }?.let {
+            relativeDb(power = it.toFloat())
+        }
+    }
 }

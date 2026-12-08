@@ -10,19 +10,36 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-internal data class LaunchState(val loaded: Boolean = false, val complete: Boolean = false, val failure: PreferenceFailure? = null)
-internal class LaunchViewModel(private val repository: AppPreferencesRepository) : ViewModel() {
+internal data class LaunchState(
+    val loaded: Boolean = false,
+    val complete: Boolean = false,
+    val failure: PreferenceFailure? = null,
+)
+
+internal class LaunchViewModel(
+    private val repository: AppPreferencesRepository,
+) : ViewModel() {
+
     private val mutableState = MutableStateFlow(LaunchState())
     val state = mutableState.asStateFlow()
     private var observation: Job? = null
-    init { retry() }
+
+    init {
+        retry()
+    }
+
     fun retry() {
         observation?.cancel()
         observation = viewModelScope.launch {
             repository.appPreferences.collect { read ->
                 mutableState.value = when (read) {
-                    is AppPreferenceRead.Available -> LaunchState(loaded = true, complete = read.value.onboardingComplete)
-                    is AppPreferenceRead.Failed -> state.value.copy(failure = read.failure)
+                    is AppPreferenceRead.Available -> {
+                        LaunchState(loaded = true, complete = read.value.onboardingComplete)
+                    }
+
+                    is AppPreferenceRead.Failed -> {
+                        state.value.copy(failure = read.failure)
+                    }
                 }
             }
         }

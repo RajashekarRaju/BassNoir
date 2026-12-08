@@ -4,8 +4,18 @@ plugins {
 
 android {
     namespace = "com.developersbreach.bassnoir.core.datastore"
-    compileSdk { version = release(libs.versions.compileSdk.get().toInt()) }
-    defaultConfig { minSdk = libs.versions.minSdk.get().toInt() }
+    compileSdk {
+        version = release(
+            libs.versions.compileSdk
+                .get()
+                .toInt(),
+        )
+    }
+    defaultConfig {
+        minSdk = libs.versions.minSdk
+            .get()
+            .toInt()
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.toVersion(libs.versions.javaBytecode.get())
         targetCompatibility = JavaVersion.toVersion(libs.versions.javaBytecode.get())

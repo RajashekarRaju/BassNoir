@@ -22,8 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -34,33 +34,37 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.developersbreach.bassnoir.feature.home.R
 import com.developersbreach.bassnoir.core.designsystem.NoirColors
-import com.developersbreach.bassnoir.core.designsystem.NoirSpacing
-
 import com.developersbreach.bassnoir.core.designsystem.NoirMenu
 import com.developersbreach.bassnoir.core.designsystem.NoirMenuItem
+import com.developersbreach.bassnoir.core.designsystem.NoirNotice
 import com.developersbreach.bassnoir.core.designsystem.NoirOverflowButton
+import com.developersbreach.bassnoir.core.designsystem.NoirPrimaryButton
+import com.developersbreach.bassnoir.core.designsystem.NoirScreenSurface
+import com.developersbreach.bassnoir.core.designsystem.NoirSpacing
 import com.developersbreach.bassnoir.core.designsystem.NoirText
 import com.developersbreach.bassnoir.core.designsystem.NoirTextRole
 import com.developersbreach.bassnoir.core.designsystem.NoirWordmark
 import com.developersbreach.bassnoir.core.designsystem.noirRequestChanged
-import com.developersbreach.bassnoir.core.designsystem.NoirNotice
-import com.developersbreach.bassnoir.core.designsystem.NoirScreenSurface
+import com.developersbreach.bassnoir.core.ui.R as CommonR
 import com.developersbreach.bassnoir.core.ui.UiText
 import com.developersbreach.bassnoir.core.ui.resolve
 import com.developersbreach.bassnoir.feature.home.HeroVisual
 import com.developersbreach.bassnoir.feature.home.HomeEvent
 import com.developersbreach.bassnoir.feature.home.HomeState
+import com.developersbreach.bassnoir.feature.home.R
 import com.developersbreach.bassnoir.feature.home.components.DepthControl
 import com.developersbreach.bassnoir.feature.home.components.SignalPath
 import com.developersbreach.bassnoir.feature.home.rendering.LivingStrings
-import com.developersbreach.bassnoir.core.ui.R as CommonR
 
 @Composable
-internal fun HomeScreen(state: HomeState, motion: Boolean, onEvent: (HomeEvent) -> Unit) {
+internal fun HomeScreen(
+    state: HomeState,
+    motion: Boolean,
+    onEvent: (HomeEvent) -> Unit,
+) {
     val status = state.visual
-    NoirScreenSurface(status == HeroVisual.Dormant || status == HeroVisual.Releasing, motion) {
+    NoirScreenSurface(dormant = status == HeroVisual.Dormant || status == HeroVisual.Releasing, motion = motion) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val compact = maxWidth < 360.dp
             val side = if (compact) NoirSpacing.Compact else NoirSpacing.Content
@@ -68,10 +72,19 @@ internal fun HomeScreen(state: HomeState, motion: Boolean, onEvent: (HomeEvent) 
             val heroHeight = (maxHeight - 414.dp).coerceIn(196.dp, 352.dp) + tallSpace * .20f
             val routeGap = if (maxHeight < 680.dp) NoirSpacing.Section else 43.dp + tallSpace * .25f
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = NoirSpacing.Section),
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = NoirSpacing.Section),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                HomeHeader(onEvent, Modifier.widthIn(max = NoirSpacing.ContentWidth).fillMaxWidth().padding(horizontal = side))
+                HomeHeader(
+                    onEvent = onEvent,
+                    modifier = Modifier
+                        .widthIn(max = NoirSpacing.ContentWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = side),
+                )
                 HomeHero(
                     status = status,
                     label = state.label,
@@ -82,30 +95,52 @@ internal fun HomeScreen(state: HomeState, motion: Boolean, onEvent: (HomeEvent) 
                     motion = motion,
                     artworkHeight = heroHeight,
                     side = side,
-                    onToggle = { onEvent(HomeEvent.ToggleRequest) },
+                    onToggle = {
+                        onEvent(HomeEvent.ToggleRequest)
+                    },
                 )
-                Column(Modifier.widthIn(max = NoirSpacing.ContentWidth).fillMaxWidth().padding(horizontal = side)) {
+                Column(
+                    Modifier
+                        .widthIn(max = NoirSpacing.ContentWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = side),
+                ) {
                     DepthControl(
-                        state.depth, state.fixedDepth, status == HeroVisual.Awakened,
-                        onFinished = { onEvent(HomeEvent.FinishDepth) },
-                        onChange = { onEvent(HomeEvent.ChangeDepth(it)) },
+                        depth = state.depth,
+                        fixed = state.fixedDepth,
+                        active = status == HeroVisual.Awakened,
+                        onFinished = {
+                            onEvent(HomeEvent.FinishDepth)
+                        },
+                        onChange = {
+                            onEvent(HomeEvent.ChangeDepth(percent = it))
+                        },
                         modifier = Modifier.padding(top = NoirSpacing.Section + tallSpace * .10f),
                     )
                     if (status != HeroVisual.Interrupted && status != HeroVisual.Unavailable) {
                         state.failure?.let {
-                            NoirNotice(it.resolve(), warning = true, modifier = Modifier.padding(top = 8.dp))
+                            NoirNotice(message = it.resolve(), warning = true, modifier = Modifier.padding(top = 8.dp))
                         }
                     }
                     state.preferenceFailure?.let {
-                        NoirNotice(it.resolve(), warning = true, modifier = Modifier.padding(top = 8.dp))
+                        NoirNotice(message = it.resolve(), warning = true, modifier = Modifier.padding(top = 8.dp))
                     }
                     if (state.restoringPreferences) {
-                        NoirNotice(stringResource(R.string.home_restoring_preferences), warning = false)
+                        NoirNotice(message = stringResource(R.string.home_restoring_preferences), warning = false)
                     }
                     if (state.canRetryPreferences) {
-                        com.developersbreach.bassnoir.core.designsystem.NoirPrimaryButton(stringResource(R.string.home_retry_preferences), { onEvent(HomeEvent.RetryPreferences) })
+                        NoirPrimaryButton(
+                            label = stringResource(R.string.home_retry_preferences),
+                            onClick = {
+                                onEvent(HomeEvent.RetryPreferences)
+                            },
+                        )
                     }
-                    SignalPath(state.route, compact, Modifier.fillMaxWidth().padding(top = routeGap))
+                    SignalPath(
+                        route = state.route,
+                        compact = compact,
+                        modifier = Modifier.fillMaxWidth().padding(top = routeGap),
+                    )
                 }
             }
         }
@@ -138,20 +173,31 @@ private fun HomeHero(
     val extraHeight = (labelSpace - 34.dp).coerceAtLeast(0.dp)
 
     Box(
-        Modifier.fillMaxWidth().height(artworkHeight + extraHeight).clipToBounds()
+        Modifier
+            .fillMaxWidth()
+            .height(artworkHeight + extraHeight)
+            .clipToBounds()
             .toggleable(
-                value = requested, enabled = enabled, role = Role.Switch, interactionSource = interactions, indication = null,
+                value = requested,
+                enabled = enabled,
+                role = Role.Switch,
+                interactionSource = interactions,
+                indication = null,
                 onValueChange = {
                     haptics.noirRequestChanged(it)
                     onToggle()
                 },
-            )
-            .semantics {
+            ).semantics {
                 stateDescription = announcement
                 liveRegion = LiveRegionMode.Polite
             },
     ) {
-        LivingStrings(status, depth, motion, Modifier.fillMaxWidth().height(artworkHeight))
+        LivingStrings(
+            status = status,
+            depth = depth,
+            motion = motion,
+            modifier = Modifier.fillMaxWidth().height(artworkHeight),
+        )
         NoirText(
             text = label.resolve(),
             role = NoirTextRole.Hero,
@@ -162,32 +208,42 @@ private fun HomeHero(
             },
             textAlign = TextAlign.Center,
             textDecoration = if (focused) TextDecoration.Underline else null,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(start = side, end = side, bottom = 56.dp),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(start = side, end = side, bottom = 56.dp),
         )
     }
 }
 
 @Composable
-private fun HomeHeader(onEvent: (HomeEvent) -> Unit, modifier: Modifier = Modifier) {
-    var menuOpen by remember { mutableStateOf(false) }
+private fun HomeHeader(
+    onEvent: (HomeEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var menuOpen by remember {
+        mutableStateOf(false)
+    }
     val bass = stringResource(R.string.wordmark_bass)
     val noir = stringResource(R.string.wordmark_noir)
     val menuLabel = stringResource(R.string.home_open_menu)
-    Row(
-        modifier.padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        NoirWordmark(bass, noir, modifier = Modifier.weight(1f))
+    Row(modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        NoirWordmark(first = bass, last = noir, modifier = Modifier.weight(1f))
         Box {
-            NoirOverflowButton(menuLabel) { menuOpen = true }
+            NoirOverflowButton(label = menuLabel) { menuOpen = true }
             NoirMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                NoirMenuItem(stringResource(R.string.home_settings)) { menuOpen = false; onEvent(HomeEvent.OpenSettings) }
+                NoirMenuItem(label = stringResource(R.string.home_settings)) {
+                    menuOpen = false
+                    onEvent(HomeEvent.OpenSettings)
+                }
 
-                NoirMenuItem(stringResource(CommonR.string.service_status)) {
+                NoirMenuItem(label = stringResource(CommonR.string.service_status)) {
                     menuOpen = false
                     onEvent(HomeEvent.OpenServiceStatus)
                 }
-                NoirMenuItem(stringResource(R.string.home_about)) { menuOpen = false; onEvent(HomeEvent.OpenAbout) }
+                NoirMenuItem(label = stringResource(R.string.home_about)) {
+                    menuOpen = false
+                    onEvent(HomeEvent.OpenAbout)
+                }
             }
         }
     }

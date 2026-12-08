@@ -3,16 +3,24 @@ package com.developersbreach.bassnoir.audio.session
 import android.media.AudioDeviceInfo
 import com.developersbreach.bassnoir.audio.engine.ProbeEngine
 
-internal enum class ProbeMode(val label: String) {
+internal enum class ProbeMode(
+    val label: String,
+) {
     OWNED("App-owned session"),
     EXTERNAL("External session"),
-    GLOBAL("Global session 0 (experimental)")
+    GLOBAL("Global session 0 (experimental)"),
 }
 
-internal fun ProbeEngine.supports(mode: ProbeMode): Boolean =
-    mode != ProbeMode.EXTERNAL || this == ProbeEngine.BASS_BOOST
+internal fun ProbeEngine.supports(
+    mode: ProbeMode,
+): Boolean {
+    return mode != ProbeMode.EXTERNAL || this == ProbeEngine.BASS_BOOST
+}
 
-internal data class SpectrumTarget(val sessionId: Int, val compareGlobal: Boolean)
+internal data class SpectrumTarget(
+    val sessionId: Int,
+    val compareGlobal: Boolean,
+)
 
 internal fun AudioDeviceInfo.diagRoute(): String {
     val kind = when (type) {

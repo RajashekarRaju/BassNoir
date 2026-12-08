@@ -11,19 +11,40 @@ data class AppPreferences(
 )
 
 sealed interface AppPreferenceRead {
-    data class Available(val value: AppPreferences) : AppPreferenceRead
-    data class Failed(val failure: PreferenceFailure) : AppPreferenceRead
+    data class Available(
+        val value: AppPreferences,
+    ) : AppPreferenceRead
+
+    data class Failed(
+        val failure: PreferenceFailure,
+    ) : AppPreferenceRead
 }
 
 sealed interface PreferenceUpdate {
     data object CompleteOnboarding : PreferenceUpdate
-    data class RememberDepth(val enabled: Boolean, val preferredDepth: Int? = null) : PreferenceUpdate
-    data class RememberRequest(val enabled: Boolean) : PreferenceUpdate
-    data class RememberedRequest(val requested: Boolean) : PreferenceUpdate
-    data class ShowDepthInStatus(val enabled: Boolean) : PreferenceUpdate
+
+    data class RememberDepth(
+        val enabled: Boolean,
+        val preferredDepth: Int? = null,
+    ) : PreferenceUpdate
+
+    data class RememberRequest(
+        val enabled: Boolean,
+    ) : PreferenceUpdate
+
+    data class RememberedRequest(
+        val requested: Boolean,
+    ) : PreferenceUpdate
+
+    data class ShowDepthInStatus(
+        val enabled: Boolean,
+    ) : PreferenceUpdate
 }
 
 interface AppPreferencesRepository {
     val appPreferences: Flow<AppPreferenceRead>
-    suspend fun update(update: PreferenceUpdate): PreferenceFailure?
+
+    suspend fun update(
+        update: PreferenceUpdate,
+    ): PreferenceFailure?
 }

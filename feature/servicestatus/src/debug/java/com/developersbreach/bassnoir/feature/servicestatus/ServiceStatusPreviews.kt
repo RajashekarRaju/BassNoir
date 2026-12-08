@@ -11,20 +11,24 @@ import com.developersbreach.bassnoir.production.domain.ProcessingEvidence
 
 @Preview(name = "status_blocked", widthDp = 390)
 @Composable
-fun UnavailableStatusPreview() = ServiceStatusScreen(
-    PlaybackState(
-        request = PlaybackRequest.Awakened,
-        processing = ProcessingEvidence(availability = Availability.Unavailable),
-    ).toServiceStatus(),
-    onEvent = {},
-)
+fun UnavailableStatusPreview() {
+    ServiceStatusScreen(
+        state = PlaybackState(
+            request = PlaybackRequest.Awakened,
+            processing = ProcessingEvidence(availability = Availability.Unavailable),
+        ).toServiceStatus(),
+        onEvent = {},
+    )
+}
 
 @Preview(name = "status_interrupted", widthDp = 390)
 @Composable
-fun FailedCleanupStatusPreview() = ServiceStatusScreen(
-    PlaybackState(
-        releaseRequested = true,
-        processing = ProcessingEvidence(failure = PlaybackFailure.ReleaseFailed),
-    ).toServiceStatus(),
-    onEvent = {},
-)
+fun FailedCleanupStatusPreview() {
+    ServiceStatusScreen(
+        state = PlaybackState(
+            releaseRequested = true,
+            processing = ProcessingEvidence(failure = PlaybackFailure.ReleaseFailed),
+        ).toServiceStatus(),
+        onEvent = {},
+    )
+}

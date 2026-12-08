@@ -15,7 +15,7 @@ class AudioProbeControllerTest {
     @Test
     fun externalZeroIsRejectedAndFailedAttachDoesNotTryGlobal() {
         val backend = FakeProbe(rejectAttach = true)
-        val controller = AudioProbeController(backend)
+        val controller = AudioProbeController(backend = backend)
 
         controller.selectMode(ProbeMode.EXTERNAL)
         controller.setExternalSession("0")
@@ -34,7 +34,7 @@ class AudioProbeControllerTest {
     @Test
     fun lateCallbackFromReleasedEffectCannotInterruptNextAttempt() {
         val backend = FakeProbe()
-        val controller = AudioProbeController(backend)
+        val controller = AudioProbeController(backend = backend)
         controller.selectMode(ProbeMode.GLOBAL)
         controller.requestEnable()
         assertTrue(controller.state.value.awakened)
@@ -48,13 +48,17 @@ class AudioProbeControllerTest {
 
         assertEquals(listOf(0, 0), backend.sessions)
         assertTrue(controller.state.value.awakened)
-        assertEquals(1_000, controller.state.value.reading?.roundedStrength)
+        assertEquals(
+            1_000,
+            controller.state.value.reading
+                ?.roundedStrength,
+        )
     }
 
     @Test
     fun engineSwitchReleasesCurrentEffectBeforeAttachingAndKeepsDepth() {
         val backend = FakeProbe()
-        val controller = AudioProbeController(backend)
+        val controller = AudioProbeController(backend = backend)
         controller.selectMode(ProbeMode.GLOBAL)
         controller.setDepth(37)
         controller.requestEnable()
@@ -63,18 +67,29 @@ class AudioProbeControllerTest {
         controller.selectEngine(ProbeEngine.DYNAMICS_PROCESSING)
 
         assertEquals(ProbeEngine.DYNAMICS_PROCESSING, controller.state.value.engine)
-        assertEquals(listOf(ProbeEngine.BASS_BOOST, ProbeEngine.EQUALIZER, ProbeEngine.DYNAMICS_PROCESSING), backend.engines)
+        assertEquals(
+            listOf(ProbeEngine.BASS_BOOST, ProbeEngine.EQUALIZER, ProbeEngine.DYNAMICS_PROCESSING),
+            backend.engines,
+        )
         assertEquals(listOf(0, 0, 0), backend.sessions)
-        assertTrue(backend.effects.take(2).all { it.closed })
+        assertTrue(
+            backend.effects
+                .take(2)
+                .all { it.closed },
+        )
         assertTrue(controller.state.value.awakened)
         assertEquals(37, controller.state.value.depth)
-        assertEquals(370, controller.state.value.reading?.roundedStrength)
+        assertEquals(
+            370,
+            controller.state.value.reading
+                ?.roundedStrength,
+        )
     }
 
     @Test
     fun switchingFromExternalToAnEngineThatDoesNotSupportItStaysDormant() {
         val backend = FakeProbe()
-        val controller = AudioProbeController(backend)
+        val controller = AudioProbeController(backend = backend)
         controller.selectMode(ProbeMode.EXTERNAL)
         controller.setExternalSession("42")
         controller.requestEnable()
@@ -90,7 +105,7 @@ class AudioProbeControllerTest {
     @Test
     fun typedExternalIdCannotTargetDynamicsProcessing() {
         val backend = FakeProbe()
-        val controller = AudioProbeController(backend)
+        val controller = AudioProbeController(backend = backend)
         controller.selectEngine(ProbeEngine.DYNAMICS_PROCESSING)
         controller.selectMode(ProbeMode.EXTERNAL)
         controller.setExternalSession("42")
@@ -103,7 +118,7 @@ class AudioProbeControllerTest {
     @Test
     fun ownedDynamicsProcessingKeepsItsToneSessionForCaptureAndAttachesOnlyToGlobal() {
         val backend = FakeProbe()
-        val controller = AudioProbeController(backend)
+        val controller = AudioProbeController(backend = backend)
         controller.selectEngine(ProbeEngine.DYNAMICS_PROCESSING)
         controller.toggleTone()
         val target = SpectrumTarget(sessionId = 42, compareGlobal = true)
@@ -119,7 +134,7 @@ class AudioProbeControllerTest {
 
     @Test
     fun measurementRevisionChangesEvenWhenDepthReturnsToTheSameValue() {
-        val controller = AudioProbeController(FakeProbe())
+        val controller = AudioProbeController(backend = FakeProbe())
         controller.selectMode(ProbeMode.GLOBAL)
         val dormant = controller.state.value
         controller.setDepth(100)
@@ -139,22 +154,28 @@ class AudioProbeControllerTest {
     fun reversedOrderReleasesBeforeAttachAndRecreatesAfterEnable() {
         val backend = FakeProbe()
         val steps = mutableListOf<String>()
-        val target = SpectrumTarget(42, compareGlobal = true)
+        val target = SpectrumTarget(sessionId = 42, compareGlobal = true)
         val order = object : GlobalVisualizerOrder {
-            override fun releaseBeforeEffect(target: SpectrumTarget) {
-                assertEquals(SpectrumTarget(42, compareGlobal = true), target)
+
+            override fun releaseBeforeEffect(
+                target: SpectrumTarget,
+            ) {
+                assertEquals(SpectrumTarget(sessionId = 42, compareGlobal = true), target)
                 assertTrue(backend.sessions.isEmpty())
                 steps += "release"
             }
 
-            override fun recreateAfterEffect(target: SpectrumTarget, effectEnabled: Boolean) {
-                assertEquals(SpectrumTarget(42, compareGlobal = true), target)
+            override fun recreateAfterEffect(
+                target: SpectrumTarget,
+                effectEnabled: Boolean,
+            ) {
+                assertEquals(SpectrumTarget(sessionId = 42, compareGlobal = true), target)
                 assertEquals(listOf(0), backend.sessions)
                 assertTrue(effectEnabled)
                 steps += "recreate"
             }
         }
-        val controller = AudioProbeController(backend, visualizerOrder = order, experimentsEnabled = true)
+        val controller = AudioProbeController(backend = backend, visualizerOrder = order, experimentsEnabled = true)
         controller.selectEngine(ProbeEngine.DYNAMICS_PROCESSING)
         controller.selectExperiment(DynamicsExperiment.REVERSED)
         controller.toggleTone()
@@ -168,20 +189,20 @@ class AudioProbeControllerTest {
     @Test
     fun individualExperimentUsesOwnedEffectSessionAndKeepsDualCapture() {
         val backend = FakeProbe()
-        val controller = AudioProbeController(backend, experimentsEnabled = true)
+        val controller = AudioProbeController(backend = backend, experimentsEnabled = true)
         controller.selectEngine(ProbeEngine.DYNAMICS_PROCESSING)
         controller.selectExperiment(DynamicsExperiment.INDIVIDUAL)
         controller.toggleTone()
         controller.requestEnable()
 
         assertEquals(listOf(42), backend.sessions)
-        assertEquals(SpectrumTarget(42, compareGlobal = true), controller.state.value.spectrumTarget)
+        assertEquals(SpectrumTarget(sessionId = 42, compareGlobal = true), controller.state.value.spectrumTarget)
     }
 
     @Test
     fun pcmControlsSelectGeneratedAmplitudeAndStayDormant() {
         val backend = FakeProbe()
-        val controller = AudioProbeController(backend, experimentsEnabled = true)
+        val controller = AudioProbeController(backend = backend, experimentsEnabled = true)
         controller.selectEngine(ProbeEngine.DYNAMICS_PROCESSING)
         controller.selectExperiment(DynamicsExperiment.PCM_FULL)
         controller.toggleTone()
@@ -201,7 +222,7 @@ class AudioProbeControllerTest {
     @Test
     fun interruptAndRepeatedStopReleaseTheOwnedResourcesOnce() {
         val backend = FakeProbe()
-        val controller = AudioProbeController(backend)
+        val controller = AudioProbeController(backend = backend)
         controller.toggleTone()
         controller.requestEnable()
         val effect = backend.effects.single()
@@ -216,7 +237,10 @@ class AudioProbeControllerTest {
         assertFalse(controller.state.value.attached)
     }
 
-    private class FakeProbe(private val rejectAttach: Boolean = false) : AudioProbeBackend {
+    private class FakeProbe(
+        private val rejectAttach: Boolean = false,
+    ) : AudioProbeBackend {
+
         val engines = mutableListOf<ProbeEngine>()
         val sessions = mutableListOf<Int>()
         val effects = mutableListOf<FakeEffect>()
@@ -224,17 +248,25 @@ class AudioProbeControllerTest {
         var toneCloseCount = 0
             private set
 
-        override fun playTone(amplitude: ToneAmplitude): ProbeTone {
+        override fun playTone(
+            amplitude: ToneAmplitude,
+        ): ProbeTone {
             amplitudes += amplitude
             return object : ProbeTone {
+
                 override val sessionId = 42
+
                 override fun close() {
                     toneCloseCount++
                 }
             }
         }
 
-        override fun attach(engine: ProbeEngine, sessionId: Int, onChanged: (Boolean) -> Unit): ProbeEffect {
+        override fun attach(
+            engine: ProbeEngine,
+            sessionId: Int,
+            onChanged: (Boolean) -> Unit,
+        ): ProbeEffect {
             check(effects.all { it.closed }) { "Previous effect was not released before attach." }
             engines += engine
             sessions += sessionId
@@ -243,7 +275,10 @@ class AudioProbeControllerTest {
         }
     }
 
-    private class FakeEffect(private val onChanged: (Boolean) -> Unit) : ProbeEffect {
+    private class FakeEffect(
+        private val onChanged: (Boolean) -> Unit,
+    ) : ProbeEffect {
+
         var closeCount = 0
             private set
         val closed: Boolean get() = closeCount != 0
@@ -252,15 +287,24 @@ class AudioProbeControllerTest {
 
         override fun read(): EffectReading {
             check(!closed)
-            return EffectReading(enabled, controllable = true, adjustable = true, roundedStrength = depth * 10)
+            return EffectReading(
+                enabled = enabled,
+                controllable = true,
+                adjustable = true,
+                roundedStrength = depth * 10,
+            )
         }
 
-        override fun enable(depth: Int) {
+        override fun enable(
+            depth: Int,
+        ) {
             this.depth = depth
             enabled = true
         }
 
-        override fun setDepth(depth: Int) {
+        override fun setDepth(
+            depth: Int,
+        ) {
             this.depth = depth
         }
 
@@ -268,6 +312,8 @@ class AudioProbeControllerTest {
             closeCount++
         }
 
-        fun interrupt() = onChanged(true)
+        fun interrupt() {
+            onChanged(true)
+        }
     }
 }

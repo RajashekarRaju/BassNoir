@@ -3,7 +3,15 @@ package com.developersbreach.bassnoir.feature.home
 import androidx.annotation.DrawableRes
 import com.developersbreach.bassnoir.core.ui.UiText
 
-internal enum class HeroVisual { Dormant, Awakening, Awakened, Waiting, Unavailable, Releasing, Interrupted }
+internal enum class HeroVisual {
+    Dormant,
+    Awakening,
+    Awakened,
+    Waiting,
+    Unavailable,
+    Releasing,
+    Interrupted,
+}
 
 internal data class HomeState(
     val label: UiText,

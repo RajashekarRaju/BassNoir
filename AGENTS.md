@@ -14,6 +14,7 @@ Remembered requests are inert; process startup remains Dormant. Do not request n
 or post the future live status notification while the production backend remains unavailable.
 Use `:app:assembleDebugAndroidTest` for the application suite; avoid assembling unused library test APKs.
 Keep the [application review and state checklist](docs/phase-1/03-application-review.md) current.
+Follow the root `.editorconfig` and run `./gradlew ktlintCheck` for Kotlin and Gradle Kotlin changes.
 
 Use the exact state IDs in `design/state-index.json` for
 previews and screenshot tests. `home_active`, `home_off` and `home_route_bt_speaker` are the

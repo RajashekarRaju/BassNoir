@@ -29,54 +29,69 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
+
     @Test
-    fun reportsUnavailableAndBlocksAStaleRestartWhileCleanupIsUncertain() = runTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-        val models = ViewModelStore()
-        try {
-            val backend = RecordingBackend()
-            val store = PlaybackStore(backend, backgroundScope)
-            val model = ViewModelProvider.create(models, viewModelFactory {
-                initializer { HomeViewModel(store) }
-            })[HomeViewModel::class]
+    fun reportsUnavailableAndBlocksAStaleRestartWhileCleanupIsUncertain() {
+        runTest {
+            Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+            val models = ViewModelStore()
+            try {
+                val backend = RecordingBackend()
+                val store = PlaybackStore(backend = backend, scope = backgroundScope)
+                val model = ViewModelProvider.create(
+                    models,
+                    viewModelFactory {
+                        initializer {
+                            HomeViewModel(store = store)
+                        }
+                    },
+                )[HomeViewModel::class]
 
-            model.onEvent(HomeEvent.ChangeDepth(37))
-            model.onEvent(HomeEvent.ToggleRequest)
-            backend.processing.value = ProcessingEvidence(generation = 1, availability = Availability.Unavailable)
-            runCurrent()
-            assertEquals(37, model.state.value.depth)
-            assertEquals(HeroVisual.Unavailable, model.state.value.visual)
+                model.onEvent(HomeEvent.ChangeDepth(percent = 37))
+                model.onEvent(HomeEvent.ToggleRequest)
+                backend.processing.value = ProcessingEvidence(generation = 1, availability = Availability.Unavailable)
+                runCurrent()
+                assertEquals(37, model.state.value.depth)
+                assertEquals(HeroVisual.Unavailable, model.state.value.visual)
 
-            model.onEvent(HomeEvent.ToggleRequest)
-            model.onEvent(HomeEvent.ToggleRequest)
-            assertEquals(2, backend.commands.size)
-            runCurrent()
-            assertEquals(HeroVisual.Releasing, model.state.value.visual)
-            assertFalse(model.state.value.canToggle)
+                model.onEvent(HomeEvent.ToggleRequest)
+                model.onEvent(HomeEvent.ToggleRequest)
+                assertEquals(2, backend.commands.size)
+                runCurrent()
+                assertEquals(HeroVisual.Releasing, model.state.value.visual)
+                assertFalse(model.state.value.canToggle)
 
-            backend.processing.value = ProcessingEvidence(generation = 2, failure = PlaybackFailure.ReleaseFailed)
-            runCurrent()
-            assertEquals(HeroVisual.Interrupted, model.state.value.visual)
-            assertNotNull(model.state.value.failure)
-            model.onEvent(HomeEvent.ToggleRequest)
-            assertEquals(2, backend.commands.size)
+                backend.processing.value = ProcessingEvidence(generation = 2, failure = PlaybackFailure.ReleaseFailed)
+                runCurrent()
+                assertEquals(HeroVisual.Interrupted, model.state.value.visual)
+                assertNotNull(model.state.value.failure)
+                model.onEvent(HomeEvent.ToggleRequest)
+                assertEquals(2, backend.commands.size)
 
-            backend.processing.value =
-                ProcessingEvidence(generation = 2, attachment = Attachment.Detached, enabled = NativeEnabled.Disabled)
-            runCurrent()
-            assertEquals(HeroVisual.Dormant, model.state.value.visual)
-            assertTrue(model.state.value.canToggle)
-        } finally {
-            models.clear()
-            Dispatchers.resetMain()
+                backend.processing.value = ProcessingEvidence(
+                    generation = 2,
+                    attachment = Attachment.Detached,
+                    enabled = NativeEnabled.Disabled,
+                )
+                runCurrent()
+                assertEquals(HeroVisual.Dormant, model.state.value.visual)
+                assertTrue(model.state.value.canToggle)
+            } finally {
+                models.clear()
+                Dispatchers.resetMain()
+            }
         }
     }
 
     private class RecordingBackend : PlaybackBackend {
+
         override val processing = MutableStateFlow(ProcessingEvidence())
         override val expectedRoute = MutableStateFlow<ExpectedRoute>(ExpectedRoute.Unknown)
         val commands = mutableListOf<PlaybackCommand>()
-        override fun submit(command: PlaybackCommand) {
+
+        override fun submit(
+            command: PlaybackCommand,
+        ) {
             commands += command
         }
     }

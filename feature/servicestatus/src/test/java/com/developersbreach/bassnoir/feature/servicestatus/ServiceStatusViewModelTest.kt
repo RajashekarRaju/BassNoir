@@ -30,6 +30,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ServiceStatusViewModelTest {
+
     @Test
     fun mapsEveryFailureAndKeepsRequestedAndAppliedDepthSeparate() {
         for (failure in PlaybackFailure.entries) {
@@ -43,44 +44,56 @@ class ServiceStatusViewModelTest {
             assertEquals(40, state.appliedDepth)
             assertEquals(failure == PlaybackFailure.DepthWriteFailed, state.showAppliedDepth)
         }
-        val unknown = PlaybackState(processing = ProcessingEvidence(failure = PlaybackFailure.DepthWriteFailed))
-            .toServiceStatus()
+        val unknown = PlaybackState(
+            processing = ProcessingEvidence(failure = PlaybackFailure.DepthWriteFailed),
+        ).toServiceStatus()
         assertTrue(unknown.showAppliedDepth)
         assertNull(unknown.appliedDepth)
     }
 
     @Test
-    fun duplicateDisableCannotReenableAndCleanupFailurePersists() = runTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-        val models = ViewModelStore()
-        try {
-            val backend = RecordingBackend()
-            val store = PlaybackStore(backend, backgroundScope)
-            val model = ViewModelProvider.create(models, viewModelFactory {
-                initializer { ServiceStatusViewModel(store) }
-            })[ServiceStatusViewModel::class]
-            store.dispatch(PlaybackIntent.Toggle)
-            runCurrent()
-            assertTrue(model.state.value.canDisable)
-            model.onEvent(ServiceStatusEvent.DisableRequest)
-            model.onEvent(ServiceStatusEvent.DisableRequest)
-            backend.processing.value = ProcessingEvidence(generation = 2, failure = PlaybackFailure.ReleaseFailed)
-            runCurrent()
+    fun duplicateDisableCannotReenableAndCleanupFailurePersists() {
+        runTest {
+            Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+            val models = ViewModelStore()
+            try {
+                val backend = RecordingBackend()
+                val store = PlaybackStore(backend = backend, scope = backgroundScope)
+                val model = ViewModelProvider.create(
+                    models,
+                    viewModelFactory {
+                        initializer {
+                            ServiceStatusViewModel(store = store)
+                        }
+                    },
+                )[ServiceStatusViewModel::class]
+                store.dispatch(PlaybackIntent.Toggle)
+                runCurrent()
+                assertTrue(model.state.value.canDisable)
+                model.onEvent(ServiceStatusEvent.DisableRequest)
+                model.onEvent(ServiceStatusEvent.DisableRequest)
+                backend.processing.value = ProcessingEvidence(generation = 2, failure = PlaybackFailure.ReleaseFailed)
+                runCurrent()
 
-            assertEquals(listOf(PlaybackRequest.Awakened, PlaybackRequest.Dormant), backend.requests)
-            assertFalse(model.state.value.canDisable)
-            assertEquals(PlaybackFailure.ReleaseFailed.message(), model.state.value.failure)
-        } finally {
-            models.clear()
-            Dispatchers.resetMain()
+                assertEquals(listOf(PlaybackRequest.Awakened, PlaybackRequest.Dormant), backend.requests)
+                assertFalse(model.state.value.canDisable)
+                assertEquals(PlaybackFailure.ReleaseFailed.message(), model.state.value.failure)
+            } finally {
+                models.clear()
+                Dispatchers.resetMain()
+            }
         }
     }
 
     private class RecordingBackend : PlaybackBackend {
+
         override val processing = MutableStateFlow(ProcessingEvidence())
         override val expectedRoute = MutableStateFlow<ExpectedRoute>(ExpectedRoute.Unknown)
         val requests = mutableListOf<PlaybackRequest>()
-        override fun submit(command: PlaybackCommand) {
+
+        override fun submit(
+            command: PlaybackCommand,
+        ) {
             if (command is PlaybackCommand.Request) requests += command.request
         }
     }

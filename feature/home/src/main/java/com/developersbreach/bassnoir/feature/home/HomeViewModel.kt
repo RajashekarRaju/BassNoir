@@ -8,16 +8,22 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-class HomeViewModel(private val store: PlaybackStore) : ViewModel() {
-    internal val state = store.state.map { it.toHomeState() }
+class HomeViewModel(
+    private val store: PlaybackStore,
+) : ViewModel() {
+
+    internal val state = store.state
+        .map { it.toHomeState() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, store.state.value.toHomeState())
 
-    internal fun onEvent(event: HomeEvent) {
+    internal fun onEvent(
+        event: HomeEvent,
+    ) {
         when (event) {
             HomeEvent.FinishDepth -> store.dispatch(PlaybackIntent.FinishDepth)
             HomeEvent.RetryPreferences -> store.dispatch(PlaybackIntent.RetryPreferences)
             HomeEvent.ToggleRequest -> store.dispatch(PlaybackIntent.Toggle)
-            is HomeEvent.ChangeDepth -> store.dispatch(PlaybackIntent.SetDepth(event.percent))
+            is HomeEvent.ChangeDepth -> store.dispatch(PlaybackIntent.SetDepth(depth = event.percent))
             HomeEvent.OpenServiceStatus, HomeEvent.OpenSettings, HomeEvent.OpenAbout -> Unit
         }
     }

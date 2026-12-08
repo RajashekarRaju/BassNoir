@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class RibbonGeometryTest {
+
     @Test
     fun cachedGeometryMatchesTheV2ArtworkAtEveryAnchorSample() {
         val row = FloatArray(RibbonGeometry.Samples)
@@ -22,7 +23,7 @@ class RibbonGeometryTest {
                             40f * sin(u * 8.5f - 1.4f + p * 1.7f) +
                                 18f * cos(u * 13f + 1.4f * .65f + p * 3f) +
                                 11f * sin(u * 5f + 1.4f * .55f + p * 4f)
-                            ) + 1.7f * sin(u * 7f + p)
+                        ) + 1.7f * sin(u * 7f + p)
                     assertEquals(reference, row[sample], .0001f)
                 }
             }
@@ -50,7 +51,11 @@ class RibbonGeometryTest {
         val deep = FloatArray(RibbonGeometry.Samples)
         RibbonGeometry.fillRow(20, 1f, 0, 1.4, natural)
         RibbonGeometry.fillRow(20, 1f, 100, 1.4, deep)
-        check(deep.indices.maxOf { abs(deep[it] - natural[it]) } > 20f)
+        check(
+            deep.indices.maxOf {
+                abs(deep[it] - natural[it])
+            } > 20f,
+        )
         RibbonGeometry.fillRow(20, 0f, 0, 1.4, natural)
         RibbonGeometry.fillRow(20, 0f, 100, 15.0, deep)
         assertArrayEquals(natural, deep, 0f)

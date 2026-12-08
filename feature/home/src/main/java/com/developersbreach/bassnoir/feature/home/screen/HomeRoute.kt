@@ -8,14 +8,30 @@ import com.developersbreach.bassnoir.feature.home.HomeEvent
 import com.developersbreach.bassnoir.feature.home.HomeViewModel
 
 @Composable
-fun HomeRoute(viewModel: HomeViewModel, motion: Boolean, navigate: (NoirRoute) -> Unit) {
+fun HomeRoute(
+    viewModel: HomeViewModel,
+    motion: Boolean,
+    navigate: (NoirRoute) -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    HomeScreen(state, motion) { event ->
+    HomeScreen(state = state, motion = motion) { event ->
         when (event) {
-            HomeEvent.OpenSettings -> navigate(NoirRoute.Settings)
-            HomeEvent.OpenAbout -> navigate(NoirRoute.About)
-            HomeEvent.OpenServiceStatus -> navigate(NoirRoute.ServiceStatus)
-            HomeEvent.ToggleRequest, HomeEvent.FinishDepth, HomeEvent.RetryPreferences, is HomeEvent.ChangeDepth -> viewModel.onEvent(event)
+            HomeEvent.OpenSettings -> {
+                navigate(NoirRoute.Settings)
+            }
+
+            HomeEvent.OpenAbout -> {
+                navigate(NoirRoute.About)
+            }
+
+            HomeEvent.OpenServiceStatus -> {
+                navigate(NoirRoute.ServiceStatus)
+            }
+
+            HomeEvent.ToggleRequest, HomeEvent.FinishDepth, HomeEvent.RetryPreferences, is HomeEvent.ChangeDepth -> {
+                viewModel
+                    .onEvent(event)
+            }
         }
     }
 }

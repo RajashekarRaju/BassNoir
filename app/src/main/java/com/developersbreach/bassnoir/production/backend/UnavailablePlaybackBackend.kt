@@ -12,8 +12,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 internal class UnavailablePlaybackBackend(
-    override val expectedRoute: StateFlow<ExpectedRoute> = MutableStateFlow<ExpectedRoute>(ExpectedRoute.Unknown).asStateFlow(),
+    override val expectedRoute: StateFlow<ExpectedRoute> =
+        MutableStateFlow<ExpectedRoute>(ExpectedRoute.Unknown).asStateFlow(),
 ) : PlaybackBackend {
+
     private val unavailable = ProcessingEvidence(
         availability = Availability.Unavailable,
         attachment = Attachment.Detached,
@@ -22,7 +24,9 @@ internal class UnavailablePlaybackBackend(
     private val observations = MutableStateFlow(unavailable)
     override val processing = observations.asStateFlow()
 
-    override fun submit(command: PlaybackCommand) {
+    override fun submit(
+        command: PlaybackCommand,
+    ) {
         if (command is PlaybackCommand.Request) {
             observations.value = unavailable.copy(generation = command.generation)
         }

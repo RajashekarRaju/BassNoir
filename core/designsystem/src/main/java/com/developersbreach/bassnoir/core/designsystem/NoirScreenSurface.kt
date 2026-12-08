@@ -20,14 +20,20 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.scale
 import kotlin.math.hypot
 
-
 @Composable
-fun NoirScreenSurface(dormant: Boolean, motion: Boolean, content: @Composable () -> Unit) {
-    val backdrop = homeBackdrop(dormant, motion)
+fun NoirScreenSurface(
+    dormant: Boolean,
+    motion: Boolean,
+    content: @Composable () -> Unit,
+) {
+    val backdrop = homeBackdrop(dormant = dormant, motion = motion)
     NoirTheme {
         CompositionLocalProvider(LocalContentColor provides NoirColors.Text) {
             Box(
-                Modifier.fillMaxSize().then(backdrop).windowInsetsPadding(WindowInsets.safeDrawing),
+                Modifier
+                    .fillMaxSize()
+                    .then(backdrop)
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
                 contentAlignment = Alignment.TopCenter,
             ) { content() }
         }
@@ -35,7 +41,10 @@ fun NoirScreenSurface(dormant: Boolean, motion: Boolean, content: @Composable ()
 }
 
 @Composable
-private fun homeBackdrop(dormant: Boolean, motion: Boolean): Modifier {
+private fun homeBackdrop(
+    dormant: Boolean,
+    motion: Boolean,
+): Modifier {
     val target = if (dormant) 1f else 0f
     val mix = if (motion) {
         animateFloatAsState(target, tween(NoirMotion.RibbonTransitionMillis), label = "Home backdrop")
@@ -44,18 +53,27 @@ private fun homeBackdrop(dormant: Boolean, motion: Boolean): Modifier {
     }
     return Modifier.drawWithCache {
         val awake = Brush.radialGradient(
-            0f to NoirColors.Center, .56f to NoirColors.Background, 1f to NoirColors.Edge,
-            center = Offset(.55f, .40f), radius = hypot(.55f, .60f),
+            0f to NoirColors.Center,
+            .56f to NoirColors.Background,
+            1f to NoirColors.Edge,
+            center = Offset(.55f, .40f),
+            radius = hypot(.55f, .60f),
         )
         val resting = Brush.radialGradient(
-            0f to NoirColors.DormantCenter, .75f to NoirColors.DormantEdge,
-            center = Offset(.50f, .45f), radius = hypot(.50f, .55f),
+            0f to NoirColors.DormantCenter,
+            .75f to NoirColors.DormantEdge,
+            center = Offset(.50f, .45f),
+            radius = hypot(.50f, .55f),
         )
         onDrawBehind {
             val opacity = mix.value
             scale(size.width, size.height, pivot = Offset.Zero) {
-                if (opacity < 1f) drawRect(awake, size = Size(1f, 1f))
-                if (opacity > 0f) drawRect(resting, size = Size(1f, 1f), alpha = opacity)
+                if (opacity < 1f) {
+                    drawRect(awake, size = Size(1f, 1f))
+                }
+                if (opacity > 0f) {
+                    drawRect(resting, size = Size(1f, 1f), alpha = opacity)
+                }
             }
         }
     }

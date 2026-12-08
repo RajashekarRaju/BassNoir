@@ -32,25 +32,35 @@ internal const val SENT_AT = "com.developersbreach.bassnoir.provenance.SENT_AT"
 private const val INSTANCE = "probe_instance"
 
 class EffectPanelProbeActivity : ComponentActivity() {
+
     private lateinit var instance: String
     private var trace: String? = null
     private val history = AnnouncementHistory()
     private var listening = false
     private val receiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
+
+        override fun onReceive(
+            context: Context,
+            intent: Intent,
+        ) {
             recordProbeBroadcast(intent, "runtime", history)
         }
     }
 
     @Suppress("DEPRECATION")
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(
+        savedInstanceState: Bundle?,
+    ) {
         super.onCreate(savedInstanceState)
         instance = savedInstanceState?.getString(INSTANCE) ?: UUID.randomUUID().toString()
         trace = intent.probeTrace()
         val extras = runCatching {
             val bundle = intent.extras
-            Triple(bundle?.get(AudioEffect.EXTRA_AUDIO_SESSION), bundle?.get(AudioEffect.EXTRA_PACKAGE_NAME),
-                bundle?.get(AudioEffect.EXTRA_CONTENT_TYPE))
+            Triple(
+                bundle?.get(AudioEffect.EXTRA_AUDIO_SESSION),
+                bundle?.get(AudioEffect.EXTRA_PACKAGE_NAME),
+                bundle?.get(AudioEffect.EXTRA_CONTENT_TYPE),
+            )
         }
         val reported = extras.getOrNull()
         val session = reported?.first as? Int
@@ -62,31 +72,45 @@ class EffectPanelProbeActivity : ComponentActivity() {
         val callerIdentity = if (Build.VERSION.SDK_INT >= 35) componentCaller?.getPackage().safePackage() else "-"
         val callerUid = if (Build.VERSION.SDK_INT >= 35) componentCaller?.uid ?: -1 else -1
         val displayAction = intent.action == AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL
-        record("create", "recreated=${savedInstanceState != null} display_action=$displayAction " +
-            "calling_package=$calling calling_activity=${callingActivity?.className ?: "-"} " +
-            "launch_package=$launched launch_uid=$launchedUid component_caller=$callerIdentity component_uid=$callerUid " +
-            "claimed_package=$senderClaim session=${session ?: "-"} session_type=${reported?.first.probeType()} " +
-            "content=${reported?.third as? Int ?: "-"} extras_readable=${extras.isSuccess} " +
-            "intent_package=${intent.`package`.safePackage()}")
+        record(
+            event = "create",
+            fields = "recreated=${savedInstanceState != null} display_action=$displayAction " +
+                "calling_package=$calling calling_activity=${callingActivity?.className ?: "-"} " +
+                "launch_package=$launched launch_uid=$launchedUid " +
+                "component_caller=$callerIdentity component_uid=$callerUid " +
+                "claimed_package=$senderClaim session=${session ?: "-"} session_type=${reported?.first.probeType()} " +
+                "content=${reported?.third as? Int ?: "-"} extras_readable=${extras.isSuccess} " +
+                "intent_package=${intent.`package`.safePackage()}",
+        )
         setContent {
             BassNoirTheme(darkTheme = true, dynamicColor = false) {
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(
+                    Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     Text("Effect panel provenance")
                     Text("Caller $calling")
                     Text("Launcher $launched · UID $launchedUid")
                     Text("Reported session ${session ?: "unavailable"}")
                     Text("Observation only")
-                    Button(onClick = ::returnObservation) { Text("Return result") }
-                    Button(onClick = ::finish) { Text("Cancel") }
-                    Button(onClick = ::recreate) { Text("Recreate panel") }
+                    Button(onClick = ::returnObservation) {
+                        Text("Return result")
+                    }
+                    Button(onClick = ::finish) {
+                        Text("Cancel")
+                    }
+                    Button(onClick = ::recreate) {
+                        Text("Recreate panel")
+                    }
                 }
             }
         }
     }
 
     private fun returnObservation() {
-        record("return_result")
+        record(event = "return_result")
         setResult(RESULT_OK, Intent().putExtra(TRACE, trace))
         finish()
     }
@@ -94,19 +118,23 @@ class EffectPanelProbeActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         val filter = IntentFilter().apply {
-            AnnouncementAction.entries.forEach { addAction(it.intentAction) }
+            AnnouncementAction.entries.forEach {
+                addAction(it.intentAction)
+            }
         }
         ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
         listening = true
-        record("start")
+        record(event = "start")
     }
 
     override fun onResume() {
         super.onResume()
-        record("resume")
+        record(event = "resume")
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
+    override fun onSaveInstanceState(
+        outState: Bundle,
+    ) {
         outState.putString(INSTANCE, instance)
         super.onSaveInstanceState(outState)
     }
@@ -116,16 +144,22 @@ class EffectPanelProbeActivity : ComponentActivity() {
             unregisterReceiver(receiver)
             listening = false
         }
-        record("stop", "finishing=$isFinishing changing=$isChangingConfigurations")
+        record(event = "stop", fields = "finishing=$isFinishing changing=$isChangingConfigurations")
         super.onStop()
     }
 
     override fun onDestroy() {
-        record("destroy", "finishing=$isFinishing changing=$isChangingConfigurations")
+        record(event = "destroy", fields = "finishing=$isFinishing changing=$isChangingConfigurations")
         super.onDestroy()
     }
 
-    private fun record(event: String, fields: String = "") {
-        Log.i(PROVENANCE_TAG, "panel=$event trace=${trace ?: "-"} instance=$instance sdk=${Build.VERSION.SDK_INT} $fields")
+    private fun record(
+        event: String,
+        fields: String = "",
+    ) {
+        Log.i(
+            PROVENANCE_TAG,
+            "panel=$event trace=${trace ?: "-"} instance=$instance sdk=${Build.VERSION.SDK_INT} $fields",
+        )
     }
 }

@@ -9,13 +9,20 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class FeasibilityLauncherTest {
+
     @get:Rule
     val compose = createAndroidComposeRule<FeasibilityActivity>()
 
     @Test
     fun debugDiagnosticsEntryOpensTheProbeAndAutomationControls() {
-        compose.onNodeWithText("Bass Noir audio probe").assertExists()
-        compose.onNodeWithText("Run all diagnostics").assertExists()
-        compose.onNodeWithText("Play test tone").assertExists()
+        compose
+            .onNodeWithText("Bass Noir audio probe")
+            .assertExists()
+        compose
+            .onNodeWithText("Run all diagnostics")
+            .assertExists()
+        compose
+            .onNodeWithText("Play test tone")
+            .assertExists()
     }
 }

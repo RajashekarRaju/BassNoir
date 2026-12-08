@@ -7,9 +7,12 @@ import com.developersbreach.bassnoir.feature.servicestatus.ServiceStatusEvent
 import com.developersbreach.bassnoir.feature.servicestatus.ServiceStatusViewModel
 
 @Composable
-fun ServiceStatusRoute(viewModel: ServiceStatusViewModel, back: () -> Unit) {
+fun ServiceStatusRoute(
+    viewModel: ServiceStatusViewModel,
+    back: () -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ServiceStatusScreen(state) { event ->
+    ServiceStatusScreen(state = state) { event ->
         when (event) {
             ServiceStatusEvent.Back -> back()
             ServiceStatusEvent.DisableRequest -> viewModel.onEvent(event)

@@ -39,4 +39,11 @@ include(":feature:home", ":feature:servicestatus")
 
 include(":core:datastore")
 
-include(":feature:onboarding", ":feature:settings", ":feature:notifications", ":feature:quicksettings", ":feature:compatibility", ":feature:about")
+include(
+    ":feature:onboarding",
+    ":feature:settings",
+    ":feature:notifications",
+    ":feature:quicksettings",
+    ":feature:compatibility",
+    ":feature:about",
+)

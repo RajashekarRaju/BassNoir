@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 object NoirIcons {
+
     val Bell = R.drawable.noir_bell
     val Tile = R.drawable.noir_tile
     val Shield = R.drawable.noir_shield
@@ -35,14 +36,21 @@ object NoirIcons {
 }
 
 @Composable
-fun NoirIcon(@DrawableRes icon: Int, modifier: Modifier, tint: Color) {
+fun NoirIcon(
+    @DrawableRes icon: Int,
+    modifier: Modifier,
+    tint: Color,
+) {
     Icon(painterResource(icon), contentDescription = null, modifier = modifier, tint = tint)
 }
 
 @Composable
-fun NoirBackButton(label: String, onClick: () -> Unit) {
+fun NoirBackButton(
+    label: String,
+    onClick: () -> Unit,
+) {
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    NoirIconButton(label, onClick) {
+    NoirIconButton(label = label, onClick = onClick) {
         Canvas(Modifier.size(22.dp)) {
             val start = if (isRtl) size.width * .8f else size.width * .2f
             val end = size.width - start
@@ -56,8 +64,11 @@ fun NoirBackButton(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-fun NoirOverflowButton(label: String, onClick: () -> Unit) {
-    NoirIconButton(label, onClick) {
+fun NoirOverflowButton(
+    label: String,
+    onClick: () -> Unit,
+) {
+    NoirIconButton(label = label, onClick = onClick) {
         Canvas(Modifier.fillMaxSize(.5f)) {
             for (index in -1..1) {
                 drawCircle(NoirColors.Muted, 1.5.dp.toPx(), Offset(center.x, center.y + index * 5.dp.toPx()))
@@ -67,7 +78,11 @@ fun NoirOverflowButton(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-fun NoirMenu(expanded: Boolean, onDismissRequest: () -> Unit, content: @Composable () -> Unit) {
+fun NoirMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    content: @Composable () -> Unit,
+) {
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
@@ -77,9 +92,19 @@ fun NoirMenu(expanded: Boolean, onDismissRequest: () -> Unit, content: @Composab
 }
 
 @Composable
-fun NoirMenuItem(label: String, onClick: () -> Unit) {
-    DropdownMenuItem(text = { Text(label) }, onClick = onClick)
+fun NoirMenuItem(
+    label: String,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = {
+            Text(label)
+        },
+        onClick = onClick,
+    )
 }
 
 @Composable
-fun NoirDivider() = HorizontalDivider(color = NoirColors.Line)
+fun NoirDivider() {
+    HorizontalDivider(color = NoirColors.Line)
+}

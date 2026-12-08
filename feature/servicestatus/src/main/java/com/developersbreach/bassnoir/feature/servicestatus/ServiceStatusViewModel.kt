@@ -9,14 +9,23 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-class ServiceStatusViewModel(private val store: PlaybackStore) : ViewModel() {
-    internal val state = store.state.map { it.toServiceStatus() }
+class ServiceStatusViewModel(
+    private val store: PlaybackStore,
+) : ViewModel() {
+
+    internal val state = store.state
+        .map { it.toServiceStatus() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, store.state.value.toServiceStatus())
 
-    internal fun onEvent(event: ServiceStatusEvent) {
+    internal fun onEvent(
+        event: ServiceStatusEvent,
+    ) {
         when (event) {
             ServiceStatusEvent.Back -> Unit
-            ServiceStatusEvent.DisableRequest -> store.dispatch(PlaybackIntent.SetRequest(PlaybackRequest.Dormant))
+
+            ServiceStatusEvent.DisableRequest -> store.dispatch(
+                PlaybackIntent.SetRequest(request = PlaybackRequest.Dormant),
+            )
         }
     }
 }

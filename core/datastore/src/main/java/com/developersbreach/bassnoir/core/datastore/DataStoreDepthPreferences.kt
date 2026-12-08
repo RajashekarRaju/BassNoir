@@ -13,36 +13,53 @@ internal class DataStoreDepthPreferences(
     private val store: DataStore<Preferences>,
     private val report: (PreferenceFailure) -> Unit,
 ) : DepthPreferencesRepository {
-    override val preferences: Flow<PreferenceRead> = store.data.map<Preferences, PreferenceRead> { values ->
-        val depth = values[PreferenceKeys.PreferredDepth] ?: DepthPreferences.DefaultDepth
-        if (depth in 0..100) {
-            PreferenceRead.Available(DepthPreferences(if (values[PreferenceKeys.RememberDepth] == false) DepthPreferences.DefaultDepth else depth))
-        } else {
-            PreferenceRead.Failed(PreferenceFailure.Corruption.also(report))
-        }
-    }.catch { cause ->
-        val failure = when (cause) {
-            is CorruptionException, is ClassCastException -> PreferenceFailure.Corruption
-            is IOException -> PreferenceFailure.Read
-            else -> throw cause
-        }
-        report(failure)
-        emit(PreferenceRead.Failed(failure))
-    }
 
-    override suspend fun save(value: DepthPreferences): PreferenceFailure? = try {
-        store.edit { values ->
-            val previous = values[PreferenceKeys.PreferredDepth]
-            if (previous != null && previous !in 0..100) throw CorruptionException("Invalid preferred depth")
-            if (values[PreferenceKeys.RememberDepth] != false) values[PreferenceKeys.PreferredDepth] = value.preferredDepth
+    override val preferences: Flow<PreferenceRead> = store.data
+        .map<Preferences, PreferenceRead> { values ->
+            val depth = values[PreferenceKeys.PreferredDepth] ?: DepthPreferences.DefaultDepth
+            if (depth in 0..100) {
+                PreferenceRead.Available(
+                    preferences = DepthPreferences(
+                        preferredDepth = if (values[PreferenceKeys.RememberDepth] == false) {
+                            DepthPreferences.DefaultDepth
+                        } else {
+                            depth
+                        },
+                    ),
+                )
+            } else {
+                PreferenceRead.Failed(failure = PreferenceFailure.Corruption.also(report))
+            }
+        }.catch { cause ->
+            val failure = when (cause) {
+                is CorruptionException, is ClassCastException -> PreferenceFailure.Corruption
+                is IOException -> PreferenceFailure.Read
+                else -> throw cause
+            }
+            report(failure)
+            emit(PreferenceRead.Failed(failure = failure))
         }
-        null
-    } catch (_: CorruptionException) {
-        PreferenceFailure.Corruption.also(report)
-    } catch (_: ClassCastException) {
-        PreferenceFailure.Corruption.also(report)
-    } catch (_: IOException) {
-        PreferenceFailure.Write.also(report)
-    }
 
+    override suspend fun save(
+        value: DepthPreferences,
+    ): PreferenceFailure? {
+        return try {
+            store.edit { values ->
+                val previous = values[PreferenceKeys.PreferredDepth]
+                if (previous != null && previous !in 0..100) {
+                    throw CorruptionException("Invalid preferred depth")
+                }
+                if (values[PreferenceKeys.RememberDepth] != false) {
+                    values[PreferenceKeys.PreferredDepth] = value.preferredDepth
+                }
+            }
+            null
+        } catch (_: CorruptionException) {
+            PreferenceFailure.Corruption.also(report)
+        } catch (_: ClassCastException) {
+            PreferenceFailure.Corruption.also(report)
+        } catch (_: IOException) {
+            PreferenceFailure.Write.also(report)
+        }
+    }
 }

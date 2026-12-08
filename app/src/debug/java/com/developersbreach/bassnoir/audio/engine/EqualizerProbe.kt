@@ -8,28 +8,39 @@ import com.developersbreach.bassnoir.audio.AUDIO_PROBE_TAG
 private const val MAX_BASS_GAIN_MILLIBELS = 600
 private val BASS_CENTER_FREQUENCIES = 20_000..250_000
 
-internal fun equalizerBassBands(centers: List<Int>): List<Int> =
-    centers.indices.filter { centers[it] in BASS_CENTER_FREQUENCIES }
+internal fun equalizerBassBands(
+    centers: List<Int>,
+): List<Int> {
+    return centers.indices.filter { centers[it] in BASS_CENTER_FREQUENCIES }
+}
 
-internal fun equalizerDepthGainMillibels(depth: Int): Int = depth * MAX_BASS_GAIN_MILLIBELS / 100
+internal fun equalizerDepthGainMillibels(
+    depth: Int,
+): Int {
+    return depth * MAX_BASS_GAIN_MILLIBELS / 100
+}
 
 internal class EqualizerProbe(
     private val effect: Equalizer,
     private val sessionId: Int,
-    onChanged: (Boolean) -> Unit
+    onChanged: (Boolean) -> Unit,
 ) : ProbeEffect {
+
     private class OriginalSettings(
         val enabled: Boolean,
-        val properties: Equalizer.Settings
+        val properties: Equalizer.Settings,
     ) {
+
         val lastRequestedLevels: ShortArray = properties.bandLevels.copyOf()
         var bandsChanged = false
         var enableAttempted = false
     }
 
-    private val centers = List(effect.getNumberOfBands().toInt()) { effect.getCenterFreq(it.toShort()) }
+    private val centers = List(effect.getNumberOfBands().toInt()) {
+        effect.getCenterFreq(it.toShort())
+    }
     private val gainRange = effect.getBandLevelRange().let { it[0].toInt()..it[1].toInt() }
-    private val bassBands = equalizerBassBands(centers)
+    private val bassBands = equalizerBassBands(centers = centers)
     private var original: OriginalSettings? = null
     private var lastReading: EffectReading? = null
 
@@ -37,7 +48,7 @@ internal class EqualizerProbe(
         check(!gainRange.isEmpty()) { "Equalizer reported an invalid gain range." }
         Log.i(
             AUDIO_PROBE_TAG,
-            "Equalizer session=$sessionId centers_mHz=$centers range_mB=$gainRange bassBands=$bassBands"
+            "Equalizer session=$sessionId centers_mHz=$centers range_mB=$gainRange bassBands=$bassBands",
         )
         effect.setControlStatusListener { _, controlling ->
             if (!controlling) forgetRestoreState()
@@ -54,37 +65,48 @@ internal class EqualizerProbe(
         val controllable = effect.hasControl()
         if (!controllable) forgetRestoreState()
         val enabled = effect.getEnabled()
-        val levels = ShortArray(centers.size) { effect.getBandLevel(it.toShort()) }
+        val levels = ShortArray(centers.size) {
+            effect.getBandLevel(it.toShort())
+        }
         val saved = original
         val reading = EffectReading(
             enabled = enabled,
             controllable = controllable,
-            adjustable = canBoost(saved?.enabled ?: enabled, saved?.properties?.bandLevels ?: levels),
+            adjustable = canBoost(
+                enabled = saved?.enabled ?: enabled,
+                previousLevels = saved?.properties?.bandLevels ?: levels,
+            ),
             equalizer = EqualizerReading(
                 gainRangeMillibels = gainRange,
                 bands = centers.mapIndexed { index, center ->
-                    EqualizerBandReading(center, levels[index].toInt(), index in bassBands)
-                }
-            )
+                    EqualizerBandReading(
+                        centerMillihertz = center,
+                        gainMillibels = levels[index].toInt(),
+                        bassBand = index in bassBands,
+                    )
+                },
+            ),
         )
         if (reading != lastReading) {
             Log.d(
                 AUDIO_PROBE_TAG,
                 "Equalizer session=$sessionId enabled=$enabled control=$controllable " +
-                    "adjustable=${reading.adjustable} levels_mB=${levels.contentToString()}"
+                    "adjustable=${reading.adjustable} levels_mB=${levels.contentToString()}",
             )
             lastReading = reading
         }
         return reading
     }
 
-    override fun enable(depth: Int) {
+    override fun enable(
+        depth: Int,
+    ) {
         check(effect.hasControl()) { "Equalizer control was lost." }
         val saved = OriginalSettings(effect.getEnabled(), effect.getProperties())
         check(saved.properties.bandLevels.size == centers.size) {
             "Equalizer band count changed during setup."
         }
-        check(canBoost(saved.enabled, saved.properties.bandLevels)) {
+        check(canBoost(enabled = saved.enabled, previousLevels = saved.properties.bandLevels)) {
             "No usable bass gain range on this session."
         }
         original = saved
@@ -93,34 +115,40 @@ internal class EqualizerProbe(
         // doesn't affect the comparison. An already enabled engine keeps its audible baseline.
         if (!saved.enabled) {
             for (index in centers.indices) {
-                if (index !in bassBands) writeBand(saved, index, 0)
+                if (index !in bassBands) {
+                    writeBand(saved = saved, index = index, gain = 0)
+                }
             }
         }
-        setDepth(depth)
+        setDepth(depth = depth)
         if (!saved.enabled) {
             saved.enableAttempted = true
-            setEnabled(true)
+            setEnabled(enabled = true)
         }
         check(effect.getEnabled() && effect.hasControl()) {
             "Android did not confirm Equalizer enabled state and control."
         }
         Log.i(
             AUDIO_PROBE_TAG,
-            "Equalizer session=$sessionId enabled at depth=$depth baseline=${if (saved.enabled) "existing" else "flat"}"
+            "Equalizer session=$sessionId enabled at depth=$depth baseline=${if (saved.enabled) "existing" else "flat"}",
         )
     }
 
-    override fun setDepth(depth: Int) {
+    override fun setDepth(
+        depth: Int,
+    ) {
         if (!effect.hasControl()) {
             forgetRestoreState()
             error("Equalizer control was lost.")
         }
         val saved = checkNotNull(original) { "Equalizer has no saved baseline." }
-        val gain = equalizerDepthGainMillibels(depth)
+        val gain = equalizerDepthGainMillibels(depth = depth)
         try {
             for (index in bassBands) {
                 val base = if (saved.enabled) saved.properties.bandLevels[index].toInt() else 0
-                if (base in gainRange) writeBand(saved, index, (base + gain).coerceIn(gainRange))
+                if (base in gainRange) {
+                    writeBand(saved = saved, index = index, gain = (base + gain).coerceIn(gainRange))
+                }
             }
         } catch (error: RuntimeException) {
             Log.w(AUDIO_PROBE_TAG, "Equalizer session=$sessionId failed at depth=$depth", error)
@@ -136,7 +164,7 @@ internal class EqualizerProbe(
             original = null
             if (saved != null && (saved.bandsChanged || saved.enableAttempted)) {
                 if (effect.hasControl()) {
-                    restore(saved)
+                    restore(saved = saved)
                 } else {
                     Log.w(AUDIO_PROBE_TAG, "Equalizer session=$sessionId restoration skipped after control loss")
                 }
@@ -150,13 +178,22 @@ internal class EqualizerProbe(
         }
     }
 
-    private fun canBoost(enabled: Boolean, previousLevels: ShortArray): Boolean =
-        (enabled || 0 in gainRange) && bassBands.any { index ->
-            val base = if (enabled) previousLevels[index].toInt() else 0
-            base in gainRange && base < gainRange.last
-        }
+    private fun canBoost(
+        enabled: Boolean,
+        previousLevels: ShortArray,
+    ): Boolean {
+        return (enabled || 0 in gainRange) &&
+            bassBands.any { index ->
+                val base = if (enabled) previousLevels[index].toInt() else 0
+                base in gainRange && base < gainRange.last
+            }
+    }
 
-    private fun writeBand(saved: OriginalSettings, index: Int, gain: Int) {
+    private fun writeBand(
+        saved: OriginalSettings,
+        index: Int,
+        gain: Int,
+    ) {
         val level = gain.toShort()
         if (saved.lastRequestedLevels[index] == level) return
         saved.bandsChanged = true
@@ -171,27 +208,39 @@ internal class EqualizerProbe(
         }
     }
 
-    private fun restore(saved: OriginalSettings) {
+    private fun restore(
+        saved: OriginalSettings,
+    ) {
         try {
-            if (saved.enableAttempted && effect.getEnabled()) setEnabled(false)
+            if (saved.enableAttempted && effect.getEnabled()) {
+                setEnabled(enabled = false)
+            }
         } finally {
-            if (saved.bandsChanged && effect.hasControl()) restoreBands(saved.properties)
+            if (saved.bandsChanged && effect.hasControl()) {
+                restoreBands(properties = saved.properties)
+            }
         }
         val readback = effect.getProperties()
         check(
             effect.getEnabled() == saved.enabled &&
                 readback.curPreset == saved.properties.curPreset &&
-                readback.bandLevels.contentEquals(saved.properties.bandLevels)
+                readback.bandLevels.contentEquals(saved.properties.bandLevels),
         ) { "Equalizer settings did not match the saved configuration after restore." }
         Log.i(AUDIO_PROBE_TAG, "Equalizer session=$sessionId original settings restored")
     }
 
-    private fun restoreBands(properties: Equalizer.Settings) {
+    private fun restoreBands(
+        properties: Equalizer.Settings,
+    ) {
         try {
             effect.properties = properties
         } catch (error: RuntimeException) {
             if (!effect.hasControl()) throw error
-            Log.w(AUDIO_PROBE_TAG, "Equalizer session=$sessionId bulk restore rejected; checking individual bands", error)
+            Log.w(
+                AUDIO_PROBE_TAG,
+                "Equalizer session=$sessionId bulk restore rejected; checking individual bands",
+                error,
+            )
         }
         // A vendor implementation may apply a preset without honoring the saved band levels.
         properties.bandLevels.forEachIndexed { index, level ->
@@ -203,7 +252,9 @@ internal class EqualizerProbe(
         }
     }
 
-    private fun setEnabled(enabled: Boolean) {
+    private fun setEnabled(
+        enabled: Boolean,
+    ) {
         val result = effect.setEnabled(enabled)
         check(result == AudioEffect.SUCCESS) { "Equalizer setEnabled($enabled) returned $result." }
     }

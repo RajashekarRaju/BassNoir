@@ -67,3 +67,26 @@ production external audio attachment is authorized. The diagnostic laboratory re
 Open [AppPreviewGallery.kt](app/src/debug/java/com/developersbreach/bassnoir/preview/AppPreviewGallery.kt)
 in Android Studio's debug variant, or use the [searchable rendered gallery](docs/phase-1/preview-gallery/index.html).
 [Gallery instructions and render verification](docs/phase-1/preview-gallery/README.md) cover all 54 entries.
+
+## Kotlin style checks
+
+The root `.editorconfig` sets the shared Kotlin style for source, test, preview and Gradle scripts.
+Run `./gradlew ktlintCheck` to enforce ktlint and the Bass Noir source checks. CI runs the same
+command. `./gradlew ktlintFormat` applies automatic fixes from both checks. Converting an expression
+body with an inferred return type still requires choosing the type in source. Use the Gradle check
+as the final authority because Android Studio can wrap calls differently.
+
+- Use explicit imports for qualified references in source. Leave a blank line between package and
+  imports. Use import aliases for collisions.
+  The check rejects wildcard and unused imports.
+- Leave one blank line after the opening brace of a nonempty class or object. Start enum classes,
+  sealed classes, interfaces and companion objects directly with their first member. Use one blank line between
+  functions and start each function body directly with its first statement.
+- Start an initializer, named argument value, or reassignment on the line with its assignment
+  operator when the first line fits. Use block bodies for all named functions. Declare the return
+  type and return the value explicitly for functions that return a value.
+- Put each declared parameter on its own line, even for a single item. Keep short call arguments
+  inline when they fit. Once a call wraps, put one argument per line. Align the closing parenthesis
+  and use a trailing comma for multiline lists. Named arguments are enforced where the checker can
+  identify a direct Kotlin call to a repository function or constructor and determine its parameter
+  names. Java calls, indirect calls, varargs and unresolved overloads retain positional arguments.

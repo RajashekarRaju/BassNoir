@@ -3,8 +3,16 @@ package com.developersbreach.bassnoir.production.domain
 import kotlinx.coroutines.flow.StateFlow
 
 sealed interface PlaybackCommand {
-    data class Request(val generation: Long, val request: PlaybackRequest, val depth: Int) : PlaybackCommand
-    data class Depth(val generation: Long, val depth: Int) : PlaybackCommand
+    data class Request(
+        val generation: Long,
+        val request: PlaybackRequest,
+        val depth: Int,
+    ) : PlaybackCommand
+
+    data class Depth(
+        val generation: Long,
+        val depth: Int,
+    ) : PlaybackCommand
 }
 
 /**
@@ -17,5 +25,8 @@ sealed interface PlaybackCommand {
 interface PlaybackBackend {
     val processing: StateFlow<ProcessingEvidence>
     val expectedRoute: StateFlow<ExpectedRoute>
-    fun submit(command: PlaybackCommand)
+
+    fun submit(
+        command: PlaybackCommand,
+    )
 }

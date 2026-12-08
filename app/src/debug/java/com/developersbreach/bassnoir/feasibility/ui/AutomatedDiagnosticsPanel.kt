@@ -26,16 +26,17 @@ internal fun AutomatedDiagnosticsPanel(
     run: AutomatedDiagnosticStatus,
     probe: ProbeState,
     onStart: () -> Unit,
-    onStop: () -> Unit
+    onStop: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Automated diagnostics", style = MaterialTheme.typography.titleMedium)
         run.route?.let {
-            val label = if (it.startsWith("expected:")) "Expected output route" else "Output route"
-            Text("$label · ${routeLabel(it)}", style = MaterialTheme.typography.labelMedium)
+            val label = if (it.startsWith("expected:")) {
+                "Expected output route"
+            } else {
+                "Output route"
+            }
+            Text("$label · ${routeLabel(route = it)}", style = MaterialTheme.typography.labelMedium)
         }
         if (run.running) {
             Text(run.experiment?.label ?: "Preparing diagnostics")
@@ -47,14 +48,19 @@ internal fun AutomatedDiagnosticsPanel(
                 }
                 Text("Step ${run.step} · $effect · Depth ${probe.depth}%")
             }
-            Text(run.remainingMs?.let { "${(it + 999) / 1000} s remaining" } ?: "Preparing capture and measurement window…")
+            Text(
+                run.remainingMs?.let { "${(it + 999) / 1000} s remaining" }
+                    ?: "Preparing capture and measurement window…",
+            )
             LinearProgressIndicator(progress = { run.progress }, modifier = Modifier.fillMaxWidth())
-            OutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth()) { Text("Stop diagnostics") }
+            OutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth()) {
+                Text("Stop diagnostics")
+            }
         } else {
             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     diagnosticExperiments.forEach { experiment ->
-                        val seconds = diagnosticSteps(experiment).size * DIAGNOSTIC_STEP_MS / 1000
+                        val seconds = diagnosticSteps(experiment = experiment).size * DIAGNOSTIC_STEP_MS / 1000
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(experiment.label, Modifier.weight(1f))
                             Text("$seconds seconds", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -71,21 +77,36 @@ internal fun AutomatedDiagnosticsPanel(
             if (!available) {
                 Text("Return to Dormant and stop the test tone first.", style = MaterialTheme.typography.labelMedium)
             }
-            run.message?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
+            run.message?.let {
+                Text(it, style = MaterialTheme.typography.labelMedium)
+            }
         }
     }
 }
 
-private fun routeLabel(route: String): String = when {
-    ',' in route -> "Multiple outputs"
-    else -> deviceLabel(route.substringAfter(':').substringBefore(':'))
+private fun routeLabel(
+    route: String,
+): String {
+    return when {
+        ',' in route -> "Multiple outputs"
+
+        else -> deviceLabel(
+            kind = route
+                .substringAfter(':')
+                .substringBefore(':'),
+        )
+    }
 }
 
-private fun deviceLabel(kind: String): String = when (kind) {
-    "speaker" -> "Phone speaker"
-    "earpiece" -> "Phone earpiece"
-    "bluetooth_a2dp", "bluetooth_sco", "ble_headset", "ble_speaker", "ble_broadcast" -> "Bluetooth"
-    "wired" -> "Wired audio"
-    "usb" -> "USB audio"
-    else -> "Other audio output"
+private fun deviceLabel(
+    kind: String,
+): String {
+    return when (kind) {
+        "speaker" -> "Phone speaker"
+        "earpiece" -> "Phone earpiece"
+        "bluetooth_a2dp", "bluetooth_sco", "ble_headset", "ble_speaker", "ble_broadcast" -> "Bluetooth"
+        "wired" -> "Wired audio"
+        "usb" -> "USB audio"
+        else -> "Other audio output"
+    }
 }

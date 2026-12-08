@@ -1,4 +1,5 @@
 package com.developersbreach.bassnoir.feature.notifications
+
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.developersbreach.bassnoir.feature.notifications.screen.NotificationsScreen
@@ -6,5 +7,5 @@ import com.developersbreach.bassnoir.feature.notifications.screen.NotificationsS
 @Preview(name = "settings_notifications", widthDp = 390, heightDp = 844)
 @Composable
 fun NotificationsSettingsPreview() {
-    NotificationsScreen(NotificationsState(loading = false), back = {}, onEvent = {})
+    NotificationsScreen(state = NotificationsState(loading = false), back = {}, onEvent = {})
 }

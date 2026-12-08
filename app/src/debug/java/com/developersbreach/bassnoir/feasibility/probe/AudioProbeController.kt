@@ -12,13 +12,26 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 internal interface GlobalVisualizerOrder {
-    fun releaseBeforeEffect(target: SpectrumTarget)
-    fun recreateAfterEffect(target: SpectrumTarget, effectEnabled: Boolean)
+    fun releaseBeforeEffect(
+        target: SpectrumTarget,
+    )
+
+    fun recreateAfterEffect(
+        target: SpectrumTarget,
+        effectEnabled: Boolean,
+    )
 }
 
 internal interface AudioProbeBackend {
-    fun playTone(amplitude: ToneAmplitude): ProbeTone
-    fun attach(engine: ProbeEngine, sessionId: Int, onChanged: (interrupted: Boolean) -> Unit): ProbeEffect
+    fun playTone(
+        amplitude: ToneAmplitude,
+    ): ProbeTone
+
+    fun attach(
+        engine: ProbeEngine,
+        sessionId: Int,
+        onChanged: (interrupted: Boolean) -> Unit,
+    ): ProbeEffect
 }
 
 internal interface ProbeTone : AutoCloseable {
@@ -31,8 +44,9 @@ internal class AudioProbeController(
     private val backend: AudioProbeBackend,
     private val diagnostics: ProbeDiagnostics = ProbeDiagnostics(),
     private val visualizerOrder: GlobalVisualizerOrder? = null,
-    val experimentsEnabled: Boolean = diagnostics.enabled
+    val experimentsEnabled: Boolean = diagnostics.enabled,
 ) {
+
     private val mutableState = MutableStateFlow(ProbeState())
     val state = mutableState.asStateFlow()
 
@@ -44,7 +58,9 @@ internal class AudioProbeController(
         diagnostics.state = { state.value }
     }
 
-    private fun updateState(transform: (ProbeState) -> ProbeState) {
+    private fun updateState(
+        transform: (ProbeState) -> ProbeState,
+    ) {
         val before = state.value
         mutableState.update { previous ->
             val next = transform(previous)
@@ -72,49 +88,79 @@ internal class AudioProbeController(
     fun reserveExternalLab(): Boolean {
         val current = state.value
         if (current.externalLabReserved || current.requested || tone != null || diagnostics.auto != null) return false
-        mutableState.update { it.copy(externalLabReserved = true) }
+        mutableState.update {
+            it.copy(externalLabReserved = true)
+        }
         return true
     }
 
     fun releaseExternalLab() {
-        mutableState.update { it.copy(externalLabReserved = false) }
+        mutableState.update {
+            it.copy(externalLabReserved = false)
+        }
     }
 
-    fun selectEngine(engine: ProbeEngine) {
+    fun selectEngine(
+        engine: ProbeEngine,
+    ) {
         if (state.value.externalLabReserved) return
         val current = state.value
         if (engine == current.engine) return
-        val mode = if (engine.supports(current.mode)) current.mode else ProbeMode.OWNED
+        val mode = if (engine.supports(current.mode)) {
+            current.mode
+        } else {
+            ProbeMode.OWNED
+        }
         if (current.requested && !clearRequestAndRelease()) return
         val message = if (mode != current.mode) "Select an app-owned or global session for ${engine.label}." else null
-        updateState { it.copy(engine = engine, mode = mode, message = message) }
+        updateState {
+            it.copy(engine = engine, mode = mode, message = message)
+        }
         // Carry the request across an explicit engine switch only for the same session mode.
         if (current.requested && mode == current.mode) requestEnable()
     }
 
-    fun selectMode(mode: ProbeMode) {
+    fun selectMode(
+        mode: ProbeMode,
+    ) {
         if (state.value.externalLabReserved) return
         val current = state.value
-        if (mode == current.mode || current.requested || !current.engine.supports(mode)) return
-        mutableState.update { it.copy(message = null) }
+        if (mode == current.mode || current.requested || !current.engine.supports(mode)) {
+            return
+        }
+        mutableState.update {
+            it.copy(message = null)
+        }
         stop()
-        mutableState.update { it.copy(mode = mode) }
+        mutableState.update {
+            it.copy(mode = mode)
+        }
         diagnostics.event("TEST_CONTEXT") { "action=select_mode previous_mode=${current.mode.name}" }
     }
 
-    fun setExternalSession(value: String) {
+    fun setExternalSession(
+        value: String,
+    ) {
         if (state.value.externalLabReserved) return
         if (state.value.requested) return
-        mutableState.update { it.copy(externalSession = value, message = null) }
+        mutableState.update {
+            it.copy(externalSession = value, message = null)
+        }
     }
 
-    fun selectExperiment(experiment: DynamicsExperiment) {
+    fun selectExperiment(
+        experiment: DynamicsExperiment,
+    ) {
         if (state.value.externalLabReserved) return
         val current = state.value
         if (!experimentsEnabled || !current.comparesOwnedSessionToGlobal || current.requested ||
             tone != null || experiment == current.experiment
-        ) return
-        mutableState.update { it.copy(experiment = experiment, message = null) }
+        ) {
+            return
+        }
+        mutableState.update {
+            it.copy(experiment = experiment, message = null)
+        }
         diagnostics.event("TEST_CONTEXT") { "action=select_experiment previous_experiment=${current.experiment.name}" }
     }
 
@@ -127,7 +173,8 @@ internal class AudioProbeController(
         }
         try {
             val current = state.value
-            val amplitude = if (current.comparesOwnedSessionToGlobal) current.experiment.amplitude else ToneAmplitude.FULL
+            val amplitude =
+                if (current.comparesOwnedSessionToGlobal) current.experiment.amplitude else ToneAmplitude.FULL
             val playing = backend.playTone(amplitude)
             tone = playing
             mutableState.update {
@@ -137,7 +184,7 @@ internal class AudioProbeController(
                 "action=play_test_tone route=${diagnostics.route()}"
             }
         } catch (error: RuntimeException) {
-            report("Test tone failed", error)
+            report(operation = "Test tone failed", error = error)
         }
     }
 
@@ -146,14 +193,20 @@ internal class AudioProbeController(
         val current = state.value
         if (current.requested || current.isPcmControl) return
         val sessionId = current.selectedSessionId?.let {
-            if (current.comparesOwnedSessionToGlobal && current.experiment != DynamicsExperiment.INDIVIDUAL) 0 else it
+            if (current.comparesOwnedSessionToGlobal && current.experiment != DynamicsExperiment.INDIVIDUAL) {
+                0
+            } else {
+                it
+            }
         }
         if (sessionId == null) {
             val message = when (current.mode) {
                 ProbeMode.OWNED -> "Play the test tone first."
                 else -> "Enter a positive session ID from a cooperating player."
             }
-            mutableState.update { it.copy(message = message) }
+            mutableState.update {
+                it.copy(message = message)
+            }
             return
         }
         val reversedTarget = current.spectrumTarget.takeIf {
@@ -164,45 +217,68 @@ internal class AudioProbeController(
                 "action=initialization_sequence step=effect_request reversed=${reversedTarget != null}"
             }
         }
-        if (reversedTarget != null) visualizerOrder?.releaseBeforeEffect(reversedTarget)
+        if (reversedTarget != null) {
+            visualizerOrder?.releaseBeforeEffect(reversedTarget)
+        }
         try {
-            attachAndEnable(current, sessionId)
+            attachAndEnable(current = current, sessionId = sessionId)
         } finally {
-            if (reversedTarget != null) visualizerOrder?.recreateAfterEffect(reversedTarget, state.value.awakened)
+            if (reversedTarget != null) {
+                visualizerOrder?.recreateAfterEffect(reversedTarget, state.value.awakened)
+            }
         }
     }
 
-    private fun attachAndEnable(current: ProbeState, sessionId: Int) {
+    private fun attachAndEnable(
+        current: ProbeState,
+        sessionId: Int,
+    ) {
         val attempt = ++generation
-        updateState { it.copy(requested = true, attemptedSessionId = sessionId, message = null) }
+        updateState {
+            it.copy(requested = true, attemptedSessionId = sessionId, message = null)
+        }
         try {
             val attached = backend.attach(current.engine, sessionId) { interrupted ->
-                if (generation == attempt) refresh(interrupted)
+                if (generation == attempt) {
+                    refresh(interrupted = interrupted)
+                }
             }
             effect = attached
-            mutableState.update { it.copy(attached = true) }
+            mutableState.update {
+                it.copy(attached = true)
+            }
             val reading = attached.read()
             when {
                 !reading.controllable -> {
-                    mutableState.update { it.copy(message = "Android did not grant control.") }
+                    mutableState.update {
+                        it.copy(message = "Android did not grant control.")
+                    }
                 }
+
                 current.engine == ProbeEngine.EQUALIZER && !reading.adjustable -> {
-                    mutableState.update { it.copy(message = "No usable bass gain range on this session.") }
+                    mutableState.update {
+                        it.copy(message = "No usable bass gain range on this session.")
+                    }
                 }
+
                 else -> {
                     attached.enable(current.depth)
-                    updateState { it.copy(enableConfirmed = true) }
+                    updateState {
+                        it.copy(enableConfirmed = true)
+                    }
                 }
             }
         } catch (error: RuntimeException) {
-            updateState { it.copy(attached = false, reading = null, enableConfirmed = false) }
+            updateState {
+                it.copy(attached = false, reading = null, enableConfirmed = false)
+            }
             try {
                 releaseEffect()
             } catch (cleanup: RuntimeException) {
-                report("Effect cleanup failed after enable failed", cleanup, sessionId)
+                report(operation = "Effect cleanup failed after enable failed", error = cleanup, session = sessionId)
                 return
             }
-            report("Enable failed", error, sessionId)
+            report(operation = "Enable failed", error = error, session = sessionId)
             return
         }
         refresh()
@@ -221,32 +297,38 @@ internal class AudioProbeController(
                 attached = false,
                 reading = null,
                 enableConfirmed = false,
-                message = null
+                message = null,
             )
         }
         try {
-            releaseEffect(session)
+            releaseEffect(session = session)
             return true
         } catch (error: RuntimeException) {
-            report("Effect cleanup failed", error, session)
+            report(operation = "Effect cleanup failed", error = error, session = session)
             return false
         }
     }
 
-    fun setDepth(value: Int) {
+    fun setDepth(
+        value: Int,
+    ) {
         if (state.value.externalLabReserved) return
         val depth = value.coerceIn(0, 100)
         val current = state.value
         if (depth == current.depth) return
-        updateState { it.copy(depth = depth) }
+        updateState {
+            it.copy(depth = depth)
+        }
         val attached = effect ?: return
         if (!current.awakened || current.reading?.adjustable != true) return
         try {
             attached.setDepth(depth)
-            mutableState.update { it.copy(message = null) }
+            mutableState.update {
+                it.copy(message = null)
+            }
         } catch (error: RuntimeException) {
             if (current.engine == ProbeEngine.DYNAMICS_PROCESSING && !clearRequestAndRelease()) return
-            report("Depth update failed", error, current.attemptedSessionId)
+            report(operation = "Depth update failed", error = error, session = current.attemptedSessionId)
         }
         refresh()
     }
@@ -255,17 +337,21 @@ internal class AudioProbeController(
         val effectReleased = !state.value.requested || clearRequestAndRelease()
         val playing = tone
         tone = null
-        mutableState.update { it.copy(toneSessionId = null, playingAmplitude = null) }
+        mutableState.update {
+            it.copy(toneSessionId = null, playingAmplitude = null)
+        }
         try {
             playing?.close()
         } catch (error: RuntimeException) {
-            report("Test tone cleanup failed", error)
+            report(operation = "Test tone cleanup failed", error = error)
             return false
         }
         return effectReleased
     }
 
-    fun restoreDiagnosticControls(original: ProbeState) {
+    fun restoreDiagnosticControls(
+        original: ProbeState,
+    ) {
         check(!state.value.requested && tone == null)
         updateState {
             it.copy(
@@ -274,12 +360,14 @@ internal class AudioProbeController(
                 experiment = original.experiment,
                 depth = original.depth,
                 externalSession = original.externalSession,
-                message = original.message
+                message = original.message,
             )
         }
     }
 
-    private fun releaseEffect(session: Int? = state.value.attemptedSessionId) {
+    private fun releaseEffect(
+        session: Int? = state.value.attemptedSessionId,
+    ) {
         ++generation
         val attached = effect
         effect = null
@@ -289,7 +377,9 @@ internal class AudioProbeController(
         }
     }
 
-    private fun refresh(interrupted: Boolean = false) {
+    private fun refresh(
+        interrupted: Boolean = false,
+    ) {
         val attached = effect ?: return
         try {
             val reading = attached.read()
@@ -299,22 +389,30 @@ internal class AudioProbeController(
                 current.copy(
                     reading = reading,
                     enableConfirmed = current.enableConfirmed && !lostEffect,
-                    message = if (lostEffect) "Effect interrupted. Disable and try again." else current.message
+                    message = if (lostEffect) "Effect interrupted. Disable and try again." else current.message,
                 )
             }
         } catch (error: RuntimeException) {
             val session = state.value.attemptedSessionId
             if (state.value.engine == ProbeEngine.DYNAMICS_PROCESSING && !clearRequestAndRelease()) return
-            updateState { it.copy(reading = null, enableConfirmed = false) }
-            report("Effect readback failed", error, session)
+            updateState {
+                it.copy(reading = null, enableConfirmed = false)
+            }
+            report(operation = "Effect readback failed", error = error, session = session)
         }
     }
 
-    private fun report(operation: String, error: RuntimeException, session: Int? = state.value.attemptedSessionId) {
+    private fun report(
+        operation: String,
+        error: RuntimeException,
+        session: Int? = state.value.attemptedSessionId,
+    ) {
         val reason = error.message ?: error.javaClass.simpleName
         diagnostics.event("ERROR", session) {
             "operation=\"$operation\" exception=${error.javaClass.simpleName} detail=\"$reason\""
         }
-        mutableState.update { it.copy(message = "$operation. $reason") }
+        mutableState.update {
+            it.copy(message = "$operation. $reason")
+        }
     }
 }

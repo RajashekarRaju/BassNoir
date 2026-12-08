@@ -1,39 +1,42 @@
 package com.developersbreach.bassnoir.preview
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
+import com.developersbreach.bassnoir.feasibility.ui.BassBoostDormantPreview
+import com.developersbreach.bassnoir.feasibility.ui.BassBoostExternalPreview
+import com.developersbreach.bassnoir.feasibility.ui.BassBoostFixedDepthPreview
+import com.developersbreach.bassnoir.feasibility.ui.BassBoostGlobalPreview
+import com.developersbreach.bassnoir.feasibility.ui.BassBoostInterruptedPreview
+import com.developersbreach.bassnoir.feasibility.ui.DynamicsProcessingActivePreview
+import com.developersbreach.bassnoir.feasibility.ui.DynamicsProcessingNeutralPreview
+import com.developersbreach.bassnoir.feasibility.ui.EqualizerActivePreview
+import com.developersbreach.bassnoir.feasibility.ui.EqualizerBlockedPreview
+import com.developersbreach.bassnoir.feature.about.AboutScreenPreview
+import com.developersbreach.bassnoir.feature.compatibility.CompatibilityOverviewPreview
 import com.developersbreach.bassnoir.feature.home.AtlasHome
-import com.developersbreach.bassnoir.feature.servicestatus.AtlasStatus
-import com.developersbreach.bassnoir.feature.servicestatus.UnavailableStatusPreview
-import com.developersbreach.bassnoir.feature.servicestatus.FailedCleanupStatusPreview
-import com.developersbreach.bassnoir.feature.onboarding.OnboardingWelcomePreview
+import com.developersbreach.bassnoir.feature.notifications.NotificationsSettingsPreview
 import com.developersbreach.bassnoir.feature.onboarding.OnboardingCompatibilityPreview
 import com.developersbreach.bassnoir.feature.onboarding.OnboardingPermissionsPreview
 import com.developersbreach.bassnoir.feature.onboarding.OnboardingReadyPreview
-import com.developersbreach.bassnoir.feature.settings.SettingsDefaultPreview
-import com.developersbreach.bassnoir.feature.settings.SettingsPreferencesOffPreview
-import com.developersbreach.bassnoir.feature.settings.SettingsLimitedPreview
-import com.developersbreach.bassnoir.feature.notifications.NotificationsSettingsPreview
+import com.developersbreach.bassnoir.feature.onboarding.OnboardingWelcomePreview
 import com.developersbreach.bassnoir.feature.quicksettings.QuickSettingsSetupPreview
-import com.developersbreach.bassnoir.feature.compatibility.CompatibilityOverviewPreview
-import com.developersbreach.bassnoir.feature.about.AboutScreenPreview
-import com.developersbreach.bassnoir.feasibility.ui.BassBoostDormantPreview
-import com.developersbreach.bassnoir.feasibility.ui.BassBoostGlobalPreview
-import com.developersbreach.bassnoir.feasibility.ui.BassBoostExternalPreview
-import com.developersbreach.bassnoir.feasibility.ui.BassBoostFixedDepthPreview
-import com.developersbreach.bassnoir.feasibility.ui.BassBoostInterruptedPreview
-import com.developersbreach.bassnoir.feasibility.ui.EqualizerActivePreview
-import com.developersbreach.bassnoir.feasibility.ui.EqualizerBlockedPreview
-import com.developersbreach.bassnoir.feasibility.ui.DynamicsProcessingActivePreview
-import com.developersbreach.bassnoir.feasibility.ui.DynamicsProcessingNeutralPreview
+import com.developersbreach.bassnoir.feature.servicestatus.AtlasStatus
+import com.developersbreach.bassnoir.feature.servicestatus.FailedCleanupStatusPreview
+import com.developersbreach.bassnoir.feature.servicestatus.UnavailableStatusPreview
+import com.developersbreach.bassnoir.feature.settings.SettingsDefaultPreview
+import com.developersbreach.bassnoir.feature.settings.SettingsLimitedPreview
+import com.developersbreach.bassnoir.feature.settings.SettingsPreferencesOffPreview
 
 /** Extra consolidated Studio previews. All state is static/simulated; no process graph or audio access. */
-internal enum class PreviewGalleryCase(val stateId: String, val group: String) {
+internal enum class PreviewGalleryCase(
+    val stateId: String,
+    val group: String,
+) {
     HomeActive("home_active", "01 Home"),
     HomeOff("home_off", "01 Home"),
     HomeStarting("home_starting", "01 Home"),
@@ -92,42 +95,44 @@ internal enum class PreviewGalleryCase(val stateId: String, val group: String) {
 
 /** The render test and Studio wrappers deliberately use the same catalogue. */
 @Composable
-internal fun PreviewGalleryContent(case: PreviewGalleryCase) {
+internal fun PreviewGalleryContent(
+    case: PreviewGalleryCase,
+) {
     key(case) {
         Box(Modifier.fillMaxSize().testTag("preview-gallery")) {
             when (case) {
-                PreviewGalleryCase.HomeActive -> AtlasHome("home_active")
-                PreviewGalleryCase.HomeOff -> AtlasHome("home_off")
-                PreviewGalleryCase.HomeStarting -> AtlasHome("home_starting")
-                PreviewGalleryCase.HomeWaiting -> AtlasHome("home_waiting")
-                PreviewGalleryCase.HomeBlocked -> AtlasHome("home_blocked")
-                PreviewGalleryCase.HomeInterrupted -> AtlasHome("home_interrupted")
-                PreviewGalleryCase.HomeRouteBtSpeaker -> AtlasHome("home_route_bt_speaker")
-                PreviewGalleryCase.HomeRouteUnknown -> AtlasHome("home_route_unknown")
-                PreviewGalleryCase.HomeRouteMultiple -> AtlasHome("home_route_multiple")
-                PreviewGalleryCase.Depth0 -> AtlasHome("depth_0")
-                PreviewGalleryCase.Depth25 -> AtlasHome("depth_25")
-                PreviewGalleryCase.Depth65 -> AtlasHome("depth_65")
-                PreviewGalleryCase.Depth100 -> AtlasHome("depth_100")
-                PreviewGalleryCase.DepthDormant -> AtlasHome("depth_dormant")
-                PreviewGalleryCase.DepthFixed -> AtlasHome("depth_fixed")
-                PreviewGalleryCase.RouteSpeaker -> AtlasHome("route_speaker")
-                PreviewGalleryCase.RouteHeadphones -> AtlasHome("route_headphones")
-                PreviewGalleryCase.RouteEarbuds -> AtlasHome("route_earbuds")
-                PreviewGalleryCase.RouteBtSpeaker -> AtlasHome("route_bt_speaker")
-                PreviewGalleryCase.RouteWired -> AtlasHome("route_wired")
-                PreviewGalleryCase.RouteUsb -> AtlasHome("route_usb")
-                PreviewGalleryCase.RouteBtGeneric -> AtlasHome("route_bt_generic")
-                PreviewGalleryCase.RouteLong -> AtlasHome("route_long")
-                PreviewGalleryCase.RouteUnknown -> AtlasHome("route_unknown")
-                PreviewGalleryCase.RouteMultiple -> AtlasHome("route_multiple")
-                PreviewGalleryCase.RouteOther -> AtlasHome("route_other")
-                PreviewGalleryCase.StatusActive -> AtlasStatus("status_active")
-                PreviewGalleryCase.StatusOff -> AtlasStatus("status_off")
-                PreviewGalleryCase.StatusStarting -> AtlasStatus("status_starting")
-                PreviewGalleryCase.StatusWaiting -> AtlasStatus("status_waiting")
-                PreviewGalleryCase.StatusBlocked -> AtlasStatus("status_blocked")
-                PreviewGalleryCase.StatusInterrupted -> AtlasStatus("status_interrupted")
+                PreviewGalleryCase.HomeActive -> AtlasHome(stateId = "home_active")
+                PreviewGalleryCase.HomeOff -> AtlasHome(stateId = "home_off")
+                PreviewGalleryCase.HomeStarting -> AtlasHome(stateId = "home_starting")
+                PreviewGalleryCase.HomeWaiting -> AtlasHome(stateId = "home_waiting")
+                PreviewGalleryCase.HomeBlocked -> AtlasHome(stateId = "home_blocked")
+                PreviewGalleryCase.HomeInterrupted -> AtlasHome(stateId = "home_interrupted")
+                PreviewGalleryCase.HomeRouteBtSpeaker -> AtlasHome(stateId = "home_route_bt_speaker")
+                PreviewGalleryCase.HomeRouteUnknown -> AtlasHome(stateId = "home_route_unknown")
+                PreviewGalleryCase.HomeRouteMultiple -> AtlasHome(stateId = "home_route_multiple")
+                PreviewGalleryCase.Depth0 -> AtlasHome(stateId = "depth_0")
+                PreviewGalleryCase.Depth25 -> AtlasHome(stateId = "depth_25")
+                PreviewGalleryCase.Depth65 -> AtlasHome(stateId = "depth_65")
+                PreviewGalleryCase.Depth100 -> AtlasHome(stateId = "depth_100")
+                PreviewGalleryCase.DepthDormant -> AtlasHome(stateId = "depth_dormant")
+                PreviewGalleryCase.DepthFixed -> AtlasHome(stateId = "depth_fixed")
+                PreviewGalleryCase.RouteSpeaker -> AtlasHome(stateId = "route_speaker")
+                PreviewGalleryCase.RouteHeadphones -> AtlasHome(stateId = "route_headphones")
+                PreviewGalleryCase.RouteEarbuds -> AtlasHome(stateId = "route_earbuds")
+                PreviewGalleryCase.RouteBtSpeaker -> AtlasHome(stateId = "route_bt_speaker")
+                PreviewGalleryCase.RouteWired -> AtlasHome(stateId = "route_wired")
+                PreviewGalleryCase.RouteUsb -> AtlasHome(stateId = "route_usb")
+                PreviewGalleryCase.RouteBtGeneric -> AtlasHome(stateId = "route_bt_generic")
+                PreviewGalleryCase.RouteLong -> AtlasHome(stateId = "route_long")
+                PreviewGalleryCase.RouteUnknown -> AtlasHome(stateId = "route_unknown")
+                PreviewGalleryCase.RouteMultiple -> AtlasHome(stateId = "route_multiple")
+                PreviewGalleryCase.RouteOther -> AtlasHome(stateId = "route_other")
+                PreviewGalleryCase.StatusActive -> AtlasStatus(stateId = "status_active")
+                PreviewGalleryCase.StatusOff -> AtlasStatus(stateId = "status_off")
+                PreviewGalleryCase.StatusStarting -> AtlasStatus(stateId = "status_starting")
+                PreviewGalleryCase.StatusWaiting -> AtlasStatus(stateId = "status_waiting")
+                PreviewGalleryCase.StatusBlocked -> AtlasStatus(stateId = "status_blocked")
+                PreviewGalleryCase.StatusInterrupted -> AtlasStatus(stateId = "status_interrupted")
                 PreviewGalleryCase.OnboardWelcome -> OnboardingWelcomePreview()
                 PreviewGalleryCase.OnboardCompatibility -> OnboardingCompatibilityPreview()
                 PreviewGalleryCase.OnboardPermissions -> OnboardingPermissionsPreview()
@@ -157,216 +162,324 @@ internal fun PreviewGalleryContent(case: PreviewGalleryCase) {
 
 @Preview(name = "home_active", group = "01 Home", widthDp = 390, heightDp = 844)
 @Composable
-private fun HomeActiveGallery() = PreviewGalleryContent(PreviewGalleryCase.HomeActive)
+private fun HomeActiveGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.HomeActive)
+}
 
 @Preview(name = "home_off", group = "01 Home", widthDp = 390, heightDp = 844)
 @Composable
-private fun HomeOffGallery() = PreviewGalleryContent(PreviewGalleryCase.HomeOff)
+private fun HomeOffGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.HomeOff)
+}
 
 @Preview(name = "home_starting", group = "01 Home", widthDp = 390, heightDp = 844)
 @Composable
-private fun HomeStartingGallery() = PreviewGalleryContent(PreviewGalleryCase.HomeStarting)
+private fun HomeStartingGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.HomeStarting)
+}
 
 @Preview(name = "home_waiting", group = "01 Home", widthDp = 390, heightDp = 844)
 @Composable
-private fun HomeWaitingGallery() = PreviewGalleryContent(PreviewGalleryCase.HomeWaiting)
+private fun HomeWaitingGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.HomeWaiting)
+}
 
 @Preview(name = "home_blocked", group = "01 Home", widthDp = 390, heightDp = 844)
 @Composable
-private fun HomeBlockedGallery() = PreviewGalleryContent(PreviewGalleryCase.HomeBlocked)
+private fun HomeBlockedGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.HomeBlocked)
+}
 
 @Preview(name = "home_interrupted", group = "01 Home", widthDp = 390, heightDp = 844)
 @Composable
-private fun HomeInterruptedGallery() = PreviewGalleryContent(PreviewGalleryCase.HomeInterrupted)
+private fun HomeInterruptedGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.HomeInterrupted)
+}
 
 @Preview(name = "home_route_bt_speaker", group = "01 Home", widthDp = 390, heightDp = 844)
 @Composable
-private fun HomeRouteBtSpeakerGallery() = PreviewGalleryContent(PreviewGalleryCase.HomeRouteBtSpeaker)
+private fun HomeRouteBtSpeakerGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.HomeRouteBtSpeaker)
+}
 
 @Preview(name = "home_route_unknown", group = "01 Home", widthDp = 390, heightDp = 844)
 @Composable
-private fun HomeRouteUnknownGallery() = PreviewGalleryContent(PreviewGalleryCase.HomeRouteUnknown)
+private fun HomeRouteUnknownGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.HomeRouteUnknown)
+}
 
 @Preview(name = "home_route_multiple", group = "01 Home", widthDp = 390, heightDp = 844)
 @Composable
-private fun HomeRouteMultipleGallery() = PreviewGalleryContent(PreviewGalleryCase.HomeRouteMultiple)
+private fun HomeRouteMultipleGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.HomeRouteMultiple)
+}
 
 @Preview(name = "depth_0", group = "02 Depth", widthDp = 390, heightDp = 300)
 @Composable
-private fun Depth0Gallery() = PreviewGalleryContent(PreviewGalleryCase.Depth0)
+private fun Depth0Gallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.Depth0)
+}
 
 @Preview(name = "depth_25", group = "02 Depth", widthDp = 390, heightDp = 300)
 @Composable
-private fun Depth25Gallery() = PreviewGalleryContent(PreviewGalleryCase.Depth25)
+private fun Depth25Gallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.Depth25)
+}
 
 @Preview(name = "depth_65", group = "02 Depth", widthDp = 390, heightDp = 300)
 @Composable
-private fun Depth65Gallery() = PreviewGalleryContent(PreviewGalleryCase.Depth65)
+private fun Depth65Gallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.Depth65)
+}
 
 @Preview(name = "depth_100", group = "02 Depth", widthDp = 390, heightDp = 300)
 @Composable
-private fun Depth100Gallery() = PreviewGalleryContent(PreviewGalleryCase.Depth100)
+private fun Depth100Gallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.Depth100)
+}
 
 @Preview(name = "depth_dormant", group = "02 Depth", widthDp = 390, heightDp = 300)
 @Composable
-private fun DepthDormantGallery() = PreviewGalleryContent(PreviewGalleryCase.DepthDormant)
+private fun DepthDormantGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.DepthDormant)
+}
 
 @Preview(name = "depth_fixed", group = "02 Depth", widthDp = 390, heightDp = 300)
 @Composable
-private fun DepthFixedGallery() = PreviewGalleryContent(PreviewGalleryCase.DepthFixed)
+private fun DepthFixedGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.DepthFixed)
+}
 
 @Preview(name = "route_speaker", group = "03 Signal Path", widthDp = 390, heightDp = 160)
 @Composable
-private fun RouteSpeakerGallery() = PreviewGalleryContent(PreviewGalleryCase.RouteSpeaker)
+private fun RouteSpeakerGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.RouteSpeaker)
+}
 
 @Preview(name = "route_headphones", group = "03 Signal Path", widthDp = 390, heightDp = 160)
 @Composable
-private fun RouteHeadphonesGallery() = PreviewGalleryContent(PreviewGalleryCase.RouteHeadphones)
+private fun RouteHeadphonesGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.RouteHeadphones)
+}
 
 @Preview(name = "route_earbuds", group = "03 Signal Path", widthDp = 390, heightDp = 160)
 @Composable
-private fun RouteEarbudsGallery() = PreviewGalleryContent(PreviewGalleryCase.RouteEarbuds)
+private fun RouteEarbudsGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.RouteEarbuds)
+}
 
 @Preview(name = "route_bt_speaker", group = "03 Signal Path", widthDp = 390, heightDp = 160)
 @Composable
-private fun RouteBtSpeakerGallery() = PreviewGalleryContent(PreviewGalleryCase.RouteBtSpeaker)
+private fun RouteBtSpeakerGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.RouteBtSpeaker)
+}
 
 @Preview(name = "route_wired", group = "03 Signal Path", widthDp = 390, heightDp = 160)
 @Composable
-private fun RouteWiredGallery() = PreviewGalleryContent(PreviewGalleryCase.RouteWired)
+private fun RouteWiredGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.RouteWired)
+}
 
 @Preview(name = "route_usb", group = "03 Signal Path", widthDp = 390, heightDp = 160)
 @Composable
-private fun RouteUsbGallery() = PreviewGalleryContent(PreviewGalleryCase.RouteUsb)
+private fun RouteUsbGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.RouteUsb)
+}
 
 @Preview(name = "route_bt_generic", group = "03 Signal Path", widthDp = 390, heightDp = 160)
 @Composable
-private fun RouteBtGenericGallery() = PreviewGalleryContent(PreviewGalleryCase.RouteBtGeneric)
+private fun RouteBtGenericGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.RouteBtGeneric)
+}
 
 @Preview(name = "route_long", group = "03 Signal Path", widthDp = 390, heightDp = 160)
 @Composable
-private fun RouteLongGallery() = PreviewGalleryContent(PreviewGalleryCase.RouteLong)
+private fun RouteLongGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.RouteLong)
+}
 
 @Preview(name = "route_unknown", group = "03 Signal Path", widthDp = 390, heightDp = 160)
 @Composable
-private fun RouteUnknownGallery() = PreviewGalleryContent(PreviewGalleryCase.RouteUnknown)
+private fun RouteUnknownGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.RouteUnknown)
+}
 
 @Preview(name = "route_multiple", group = "03 Signal Path", widthDp = 390, heightDp = 160)
 @Composable
-private fun RouteMultipleGallery() = PreviewGalleryContent(PreviewGalleryCase.RouteMultiple)
+private fun RouteMultipleGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.RouteMultiple)
+}
 
 @Preview(name = "route_other", group = "03 Signal Path", widthDp = 390, heightDp = 160)
 @Composable
-private fun RouteOtherGallery() = PreviewGalleryContent(PreviewGalleryCase.RouteOther)
+private fun RouteOtherGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.RouteOther)
+}
 
 @Preview(name = "status_active", group = "04 Service Status", widthDp = 390, heightDp = 844)
 @Composable
-private fun StatusActiveGallery() = PreviewGalleryContent(PreviewGalleryCase.StatusActive)
+private fun StatusActiveGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.StatusActive)
+}
 
 @Preview(name = "status_off", group = "04 Service Status", widthDp = 390, heightDp = 844)
 @Composable
-private fun StatusOffGallery() = PreviewGalleryContent(PreviewGalleryCase.StatusOff)
+private fun StatusOffGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.StatusOff)
+}
 
 @Preview(name = "status_starting", group = "04 Service Status", widthDp = 390, heightDp = 844)
 @Composable
-private fun StatusStartingGallery() = PreviewGalleryContent(PreviewGalleryCase.StatusStarting)
+private fun StatusStartingGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.StatusStarting)
+}
 
 @Preview(name = "status_waiting", group = "04 Service Status", widthDp = 390, heightDp = 844)
 @Composable
-private fun StatusWaitingGallery() = PreviewGalleryContent(PreviewGalleryCase.StatusWaiting)
+private fun StatusWaitingGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.StatusWaiting)
+}
 
 @Preview(name = "status_blocked", group = "04 Service Status", widthDp = 390, heightDp = 844)
 @Composable
-private fun StatusBlockedGallery() = PreviewGalleryContent(PreviewGalleryCase.StatusBlocked)
+private fun StatusBlockedGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.StatusBlocked)
+}
 
 @Preview(name = "status_interrupted", group = "04 Service Status", widthDp = 390, heightDp = 844)
 @Composable
-private fun StatusInterruptedGallery() = PreviewGalleryContent(PreviewGalleryCase.StatusInterrupted)
+private fun StatusInterruptedGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.StatusInterrupted)
+}
 
 @Preview(name = "onboard_welcome", group = "05 Onboarding", widthDp = 390, heightDp = 844)
 @Composable
-private fun OnboardWelcomeGallery() = PreviewGalleryContent(PreviewGalleryCase.OnboardWelcome)
+private fun OnboardWelcomeGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.OnboardWelcome)
+}
 
 @Preview(name = "onboard_compatibility", group = "05 Onboarding", widthDp = 390, heightDp = 844)
 @Composable
-private fun OnboardCompatibilityGallery() = PreviewGalleryContent(PreviewGalleryCase.OnboardCompatibility)
+private fun OnboardCompatibilityGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.OnboardCompatibility)
+}
 
 @Preview(name = "onboard_permissions", group = "05 Onboarding", widthDp = 390, heightDp = 844)
 @Composable
-private fun OnboardPermissionsGallery() = PreviewGalleryContent(PreviewGalleryCase.OnboardPermissions)
+private fun OnboardPermissionsGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.OnboardPermissions)
+}
 
 @Preview(name = "onboard_ready", group = "05 Onboarding", widthDp = 390, heightDp = 844)
 @Composable
-private fun OnboardReadyGallery() = PreviewGalleryContent(PreviewGalleryCase.OnboardReady)
+private fun OnboardReadyGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.OnboardReady)
+}
 
 @Preview(name = "settings_default", group = "06 Settings", widthDp = 390, heightDp = 844)
 @Composable
-private fun SettingsDefaultGallery() = PreviewGalleryContent(PreviewGalleryCase.SettingsDefault)
+private fun SettingsDefaultGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.SettingsDefault)
+}
 
 @Preview(name = "settings_preferences_off", group = "06 Settings", widthDp = 390, heightDp = 844)
 @Composable
-private fun SettingsPreferencesOffGallery() = PreviewGalleryContent(PreviewGalleryCase.SettingsPreferencesOff)
+private fun SettingsPreferencesOffGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.SettingsPreferencesOff)
+}
 
 @Preview(name = "settings_limited", group = "06 Settings", widthDp = 390, heightDp = 844)
 @Composable
-private fun SettingsLimitedGallery() = PreviewGalleryContent(PreviewGalleryCase.SettingsLimited)
+private fun SettingsLimitedGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.SettingsLimited)
+}
 
 @Preview(name = "settings_notifications", group = "07 Notifications", widthDp = 390, heightDp = 844)
 @Composable
-private fun SettingsNotificationsGallery() = PreviewGalleryContent(PreviewGalleryCase.SettingsNotifications)
+private fun SettingsNotificationsGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.SettingsNotifications)
+}
 
 @Preview(name = "settings_tile", group = "08 Quick Settings", widthDp = 390, heightDp = 844)
 @Composable
-private fun SettingsTileGallery() = PreviewGalleryContent(PreviewGalleryCase.SettingsTile)
+private fun SettingsTileGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.SettingsTile)
+}
 
 @Preview(name = "compat_overview", group = "09 Compatibility", widthDp = 390, heightDp = 844)
 @Composable
-private fun CompatOverviewGallery() = PreviewGalleryContent(PreviewGalleryCase.CompatOverview)
+private fun CompatOverviewGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.CompatOverview)
+}
 
 @Preview(name = "about", group = "10 About", widthDp = 390, heightDp = 844)
 @Composable
-private fun AboutGallery() = PreviewGalleryContent(PreviewGalleryCase.About)
+private fun AboutGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.About)
+}
 
 @Preview(name = "status_interrupted", group = "04 Service Status / Cleanup failure", widthDp = 390, heightDp = 844)
 @Composable
-private fun StatusCleanupFailedGallery() = PreviewGalleryContent(PreviewGalleryCase.StatusCleanupFailed)
+private fun StatusCleanupFailedGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.StatusCleanupFailed)
+}
 
 @Preview(name = "home_off", group = "90 Laboratory / BassBoost", widthDp = 390, heightDp = 844)
 @Composable
-private fun BassBoostDormantGallery() = PreviewGalleryContent(PreviewGalleryCase.BassBoostDormant)
+private fun BassBoostDormantGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.BassBoostDormant)
+}
 
 @Preview(name = "home_active", group = "90 Laboratory / BassBoost", widthDp = 390, heightDp = 844)
 @Composable
-private fun BassBoostGlobalGallery() = PreviewGalleryContent(PreviewGalleryCase.BassBoostGlobal)
+private fun BassBoostGlobalGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.BassBoostGlobal)
+}
 
 @Preview(name = "home_off", group = "90 Laboratory / External session", widthDp = 390, heightDp = 844)
 @Composable
-private fun BassBoostExternalGallery() = PreviewGalleryContent(PreviewGalleryCase.BassBoostExternal)
+private fun BassBoostExternalGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.BassBoostExternal)
+}
 
 @Preview(name = "depth_fixed", group = "90 Laboratory / BassBoost", widthDp = 390, heightDp = 844)
 @Composable
-private fun BassBoostFixedDepthGallery() = PreviewGalleryContent(PreviewGalleryCase.BassBoostFixedDepth)
+private fun BassBoostFixedDepthGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.BassBoostFixedDepth)
+}
 
 @Preview(name = "home_interrupted", group = "90 Laboratory / BassBoost", widthDp = 390, heightDp = 844)
 @Composable
-private fun BassBoostInterruptedGallery() = PreviewGalleryContent(PreviewGalleryCase.BassBoostInterrupted)
+private fun BassBoostInterruptedGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.BassBoostInterrupted)
+}
 
 @Preview(name = "home_active", group = "90 Laboratory / Equalizer", widthDp = 390, heightDp = 844)
 @Composable
-private fun EqualizerActiveGallery() = PreviewGalleryContent(PreviewGalleryCase.EqualizerActive)
+private fun EqualizerActiveGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.EqualizerActive)
+}
 
 @Preview(name = "home_blocked", group = "90 Laboratory / Equalizer", widthDp = 390, heightDp = 844)
 @Composable
-private fun EqualizerBlockedGallery() = PreviewGalleryContent(PreviewGalleryCase.EqualizerBlocked)
+private fun EqualizerBlockedGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.EqualizerBlocked)
+}
 
 @Preview(name = "home_active", group = "90 Laboratory / DynamicsProcessing", widthDp = 390, heightDp = 844)
 @Composable
-private fun DynamicsProcessingActiveGallery() = PreviewGalleryContent(PreviewGalleryCase.DynamicsProcessingActive)
+private fun DynamicsProcessingActiveGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.DynamicsProcessingActive)
+}
 
 @Preview(name = "depth_0", group = "90 Laboratory / DynamicsProcessing", widthDp = 390, heightDp = 844)
 @Composable
-private fun DynamicsProcessingNeutralGallery() = PreviewGalleryContent(PreviewGalleryCase.DynamicsProcessingNeutral)
+private fun DynamicsProcessingNeutralGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.DynamicsProcessingNeutral)
+}
 
 @Preview(name = "status_blocked", group = "04 Service Status / Unknown output", widthDp = 390, heightDp = 844)
 @Composable
-private fun StatusUnavailableUnknownGallery() = PreviewGalleryContent(PreviewGalleryCase.StatusUnavailableUnknown)
+private fun StatusUnavailableUnknownGallery() {
+    PreviewGalleryContent(case = PreviewGalleryCase.StatusUnavailableUnknown)
+}

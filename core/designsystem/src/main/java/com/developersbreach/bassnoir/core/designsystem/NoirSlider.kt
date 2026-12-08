@@ -24,7 +24,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-fun HapticFeedback.noirRequestChanged(enabled: Boolean) {
+fun HapticFeedback.noirRequestChanged(
+    enabled: Boolean,
+) {
     performHapticFeedback(if (enabled) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
 }
 
@@ -39,7 +41,9 @@ fun NoirPercentSlider(
     track: @Composable (fraction: () -> Float) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    var focused by remember { mutableStateOf(false) }
+    var focused by remember {
+        mutableStateOf(false)
+    }
     Slider(
         value = value.toFloat(),
         onValueChange = {
@@ -52,15 +56,23 @@ fun NoirPercentSlider(
         onValueChangeFinished = onFinished,
         valueRange = 0f..100f,
         steps = 99,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
             .padding(top = 6.dp)
             .onFocusChanged { focused = it.isFocused }
-            .then(if (focused) Modifier.border(1.dp, NoirColors.Violet, MaterialTheme.shapes.small) else Modifier)
-            .semantics {
+            .then(
+                if (focused) {
+                    Modifier.border(1.dp, NoirColors.Violet, MaterialTheme.shapes.small)
+                } else {
+                    Modifier
+                },
+            ).semantics {
                 contentDescription = label
                 stateDescription = description
             },
-        thumb = { Spacer(Modifier.size(8.dp)) },
+        thumb = {
+            Spacer(Modifier.size(8.dp))
+        },
         track = { slider -> track { slider.value / 100f } },
     )
 }

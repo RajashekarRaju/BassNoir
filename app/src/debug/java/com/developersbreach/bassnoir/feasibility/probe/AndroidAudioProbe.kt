@@ -21,25 +21,29 @@ import com.developersbreach.bassnoir.feasibility.diagnostics.ProbeDiagnostics
 
 internal class AndroidAudioProbe(
     private val dynamicsProfile: DynamicsProbeProfile = DynamicsProbeProfile(),
-    private val diagnostics: ProbeDiagnostics = ProbeDiagnostics()
+    private val diagnostics: ProbeDiagnostics = ProbeDiagnostics(),
 ) : AudioProbeBackend {
-    override fun playTone(amplitude: ToneAmplitude): ProbeTone {
-        val samples = makeProbeTestTone(amplitude)
-        val track = AudioTrack.Builder()
+
+    override fun playTone(
+        amplitude: ToneAmplitude,
+    ): ProbeTone {
+        val samples = makeProbeTestTone(amplitude = amplitude)
+        val track = AudioTrack
+            .Builder()
             .setAudioAttributes(
-                AudioAttributes.Builder()
+                AudioAttributes
+                    .Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build()
-            )
-            .setAudioFormat(
-                AudioFormat.Builder()
+                    .build(),
+            ).setAudioFormat(
+                AudioFormat
+                    .Builder()
                     .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                     .setSampleRate(TEST_TONE_SAMPLE_RATE)
                     .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                    .build()
-            )
-            .setTransferMode(AudioTrack.MODE_STATIC)
+                    .build(),
+            ).setTransferMode(AudioTrack.MODE_STATIC)
             .setBufferSizeInBytes(samples.size * 2)
             .build()
         try {
@@ -52,7 +56,7 @@ internal class AndroidAudioProbe(
             track.play()
             check(track.playState == AudioTrack.PLAYSTATE_PLAYING) { "AudioTrack did not start." }
             if (diagnostics.enabled) diagnostics.ownedRoute = { track.routedDevice?.let { "track:${it.diagRoute()}" } }
-            return AudioTrackTone(track, sessionId, diagnostics)
+            return AudioTrackTone(track = track, sessionId = sessionId, diagnostics = diagnostics)
         } catch (error: RuntimeException) {
             try {
                 track.release()
@@ -63,29 +67,44 @@ internal class AndroidAudioProbe(
         }
     }
 
-    override fun attach(engine: ProbeEngine, sessionId: Int, onChanged: (Boolean) -> Unit): ProbeEffect {
+    override fun attach(
+        engine: ProbeEngine,
+        sessionId: Int,
+        onChanged: (Boolean) -> Unit,
+    ): ProbeEffect {
         // Use neutral priority so the probe does not deliberately take control from another client.
         Log.i(AUDIO_PROBE_TAG, "Attaching ${engine.label} to session=$sessionId")
         diagnostics.event("EFFECT_INIT", sessionId) { "action=attach_attempt priority=0 route=${diagnostics.route()}" }
         return try {
             when (engine) {
-                ProbeEngine.BASS_BOOST -> openProbe(BassBoost(0, sessionId), sessionId) {
-                    BassBoostProbe(it, onChanged)
+                ProbeEngine.BASS_BOOST -> {
+                    openProbe(effect = BassBoost(0, sessionId), sessionId = sessionId) {
+                        BassBoostProbe(effect = it, onChanged = onChanged)
+                    }
                 }
-                ProbeEngine.EQUALIZER -> openProbe(Equalizer(0, sessionId), sessionId) {
-                    EqualizerProbe(it, sessionId, onChanged)
+
+                ProbeEngine.EQUALIZER -> {
+                    openProbe(effect = Equalizer(0, sessionId), sessionId = sessionId) {
+                        EqualizerProbe(effect = it, sessionId = sessionId, onChanged = onChanged)
+                    }
                 }
+
                 ProbeEngine.DYNAMICS_PROCESSING -> {
                     if (sessionId == 0) {
                         Log.w(AUDIO_PROBE_TAG, "DynamicsProcessing global session 0 is experimental")
                     }
                     // DynamicsProcessing configures the native engine inside its constructor.
                     // A public handle cannot snapshot the shared configuration before that point.
-                    openProbe(DynamicsProcessing(0, sessionId, dynamicsProfile.initialConfig()), sessionId) {
+                    openProbe(
+                        effect = DynamicsProcessing(0, sessionId, dynamicsProfile.initialConfig()),
+                        sessionId = sessionId,
+                    ) {
                         DynamicsProcessingProbe(
-                            it, sessionId, dynamicsProfile,
+                            effect = it,
+                            sessionId = sessionId,
+                            profile = dynamicsProfile,
                             reportEvent = diagnostics.takeIf { it.enabled }?.let { it::event },
-                            onChanged = onChanged
+                            onChanged = onChanged,
                         )
                     }
                 }
@@ -99,13 +118,18 @@ internal class AndroidAudioProbe(
         }
     }
 
-    private fun <T : AudioEffect> openProbe(effect: T, sessionId: Int, wrap: (T) -> ProbeEffect): ProbeEffect {
+    private fun <T : AudioEffect> openProbe(
+        effect: T,
+        sessionId: Int,
+        wrap: (T) -> ProbeEffect,
+    ): ProbeEffect {
         try {
             diagnostics.event("EFFECT_INIT", sessionId) {
                 runCatching {
                     val descriptor = effect.descriptor
                     "action=attached native_effect_id=${effect.id} descriptor=\"${descriptor.name}\" " +
-                        "implementation_uuid=${descriptor.uuid} type_uuid=${descriptor.type} implementor=\"${descriptor.implementor}\" " +
+                        "implementation_uuid=${descriptor.uuid} type_uuid=${descriptor.type} " +
+                        "implementor=\"${descriptor.implementor}\" " +
                         "connect_mode=${descriptor.connectMode} enabled=${effect.enabled} control=${effect.hasControl()}"
                 }.getOrDefault("action=attached descriptor=unavailable")
             }
@@ -124,8 +148,9 @@ internal class AndroidAudioProbe(
 private class AudioTrackTone(
     private val track: AudioTrack,
     override val sessionId: Int,
-    private val diagnostics: ProbeDiagnostics
+    private val diagnostics: ProbeDiagnostics,
 ) : ProbeTone {
+
     override fun close() {
         diagnostics.ownedRoute = null
         try {

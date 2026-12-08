@@ -13,13 +13,22 @@ import com.developersbreach.bassnoir.ownership.CONTROLLER_PACKAGE
 import com.developersbreach.bassnoir.ownership.OWNERSHIP_TAG
 
 class IdleOwnershipProvider : ContentProvider() {
-    override fun onCreate() = true
 
-    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+    override fun onCreate(): Boolean {
+        return true
+    }
+
+    override fun call(
+        method: String,
+        arg: String?,
+        extras: Bundle?,
+    ): Bundle? {
         val uid = Binder.getCallingUid()
         val packages = checkNotNull(context).packageManager
-        check(uid != Process.myUid() && callingPackage == CONTROLLER_PACKAGE &&
-            packages.checkSignatures(Process.myUid(), uid) == PackageManager.SIGNATURE_MATCH) {
+        check(
+            uid != Process.myUid() && callingPackage == CONTROLLER_PACKAGE &&
+                packages.checkSignatures(Process.myUid(), uid) == PackageManager.SIGNATURE_MATCH,
+        ) {
             "Only the matching Bass Noir debug app can claim the idle fixture."
         }
         return try {
@@ -30,10 +39,43 @@ class IdleOwnershipProvider : ContentProvider() {
         }
     }
 
-    override fun query(uri: Uri, projection: Array<out String>?, selection: String?,
-        selectionArgs: Array<out String>?, sortOrder: String?): Cursor? = null
-    override fun getType(uri: Uri): String? = null
-    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
-    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
+    override fun query(
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?,
+    ): Cursor? {
+        return null
+    }
+
+    override fun getType(
+        uri: Uri,
+    ): String? {
+        return null
+    }
+
+    override fun insert(
+        uri: Uri,
+        values: ContentValues?,
+    ): Uri? {
+        return null
+    }
+
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int {
+        return 0
+    }
+
+    override fun delete(
+        uri: Uri,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int {
+        return 0
+    }
 }

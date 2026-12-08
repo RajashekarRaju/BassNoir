@@ -1,12 +1,19 @@
 package com.developersbreach.bassnoir.feasibility.visualization
 
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NativeMeterWindowTest {
-    @Test fun aggregatesReadingsWithUnavailableGapsAndRevisionReset() {
+
+    @Test
+    fun aggregatesReadingsWithUnavailableGapsAndRevisionReset() {
         val meter = NativeMeterWindow()
-        meter.record(1, 0, -100); meter.record(1, 65, 175); meter.record(1, 130, null)
+        meter.record(1, 0, -100)
+        meter.record(1, 65, 175)
+        meter.record(1, 130, null)
         meter.record(1, 300, 0)
         assertEquals(175, meter.maxPeakMb)
         assertEquals(1, meter.overScaleReadings)

@@ -15,39 +15,50 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class EffectPanelProbeSetupTest {
+
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val manager = context.packageManager
     private val panel = ComponentName(context, EffectPanelProbeActivity::class.java)
     private val receiver = ComponentName(context, PanelProbeReceiver::class.java)
 
-    @Test fun probeComponentsAreDisabledByDefault() {
+    @Test
+    fun probeComponentsAreDisabledByDefault() {
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, manager.getComponentEnabledSetting(panel))
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, manager.getComponentEnabledSetting(receiver))
         assertNull(manager.resolveActivity(panelIntent(), PackageManager.MATCH_DEFAULT_ONLY))
         assertEquals(0, manager.queryBroadcastReceivers(openIntent(), 0).size)
     }
 
-    @Test fun enableComponentsForIsolatedMatrix() {
+    @Test
+    fun enableComponentsForIsolatedMatrix() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("provenanceMatrix") == "enable")
-        setComponents(PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
+        setComponents(state = PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
         assertNotNull(manager.resolveActivity(panelIntent(), PackageManager.MATCH_DEFAULT_ONLY))
-        assertEquals(1, manager.queryBroadcastReceivers(openIntent(), 0).size)
+        assertEquals(
+            1,
+            manager.queryBroadcastReceivers(openIntent(), 0).size,
+        )
     }
 
-    @Test fun restoreComponentDefaults() {
-        setComponents(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+    @Test
+    fun restoreComponentDefaults() {
+        setComponents(state = PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
         probeComponentsAreDisabledByDefault()
     }
 
-    private fun setComponents(state: Int) {
+    private fun setComponents(
+        state: Int,
+    ) {
         for (component in listOf(panel, receiver)) {
             manager.setComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
         }
     }
 
-    private fun panelIntent() = Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
-        .setPackage(context.packageName)
+    private fun panelIntent(): Intent {
+        return Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).setPackage(context.packageName)
+    }
 
-    private fun openIntent() = Intent(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
-        .setPackage(context.packageName)
+    private fun openIntent(): Intent {
+        return Intent(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION).setPackage(context.packageName)
+    }
 }

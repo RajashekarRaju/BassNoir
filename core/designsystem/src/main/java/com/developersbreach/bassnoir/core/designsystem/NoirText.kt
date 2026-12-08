@@ -15,7 +15,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
 
-enum class NoirTextRole { Hero, Headline, Lead, ScreenTitle, Section, Body, Detail, Route }
+enum class NoirTextRole {
+    Hero,
+    Headline,
+    Lead,
+    ScreenTitle,
+    Section,
+    Body,
+    Detail,
+    Route,
+}
 
 @Composable
 fun NoirText(
@@ -39,26 +48,48 @@ fun NoirText(
         NoirTextRole.Detail -> type.bodySmall
         NoirTextRole.Route -> type.bodyMedium.copy(fontWeight = FontWeight.Medium)
     }
-    Text(text, modifier, color = color, textAlign = textAlign, textDecoration = textDecoration,
-        maxLines = maxLines, overflow = overflow, style = style)
+    Text(
+        text,
+        modifier,
+        color = color,
+        textAlign = textAlign,
+        textDecoration = textDecoration,
+        maxLines = maxLines,
+        overflow = overflow,
+        style = style,
+    )
 }
 
 @Composable
-fun NoirWordmark(first: String, last: String, modifier: Modifier = Modifier) {
+fun NoirWordmark(
+    first: String,
+    last: String,
+    modifier: Modifier = Modifier,
+) {
     val label = buildAnnotatedString {
         append(first)
         append(' ')
-        withStyle(SpanStyle(color = NoirColors.Violet)) { append(last) }
+        withStyle(SpanStyle(color = NoirColors.Violet)) {
+            append(last)
+        }
     }
     Text(label, modifier, style = MaterialTheme.typography.displayLarge)
 }
 
 @Composable
-fun NoirDepthValue(value: String, percentSymbol: Char, active: Boolean) {
+fun NoirDepthValue(
+    value: String,
+    percentSymbol: Char,
+    active: Boolean,
+) {
     val symbolIndex = value.indexOf(percentSymbol)
-    val label = if (symbolIndex < 0) AnnotatedString(value) else buildAnnotatedString {
-        append(value)
-        addStyle(SpanStyle(fontSize = 16.sp, color = NoirColors.Muted), symbolIndex, symbolIndex + 1)
+    val label = if (symbolIndex < 0) {
+        AnnotatedString(value)
+    } else {
+        buildAnnotatedString {
+            append(value)
+            addStyle(SpanStyle(fontSize = 16.sp, color = NoirColors.Muted), symbolIndex, symbolIndex + 1)
+        }
     }
     Text(label, style = DepthValueStyle, color = if (active) NoirColors.DepthValue else NoirColors.Muted)
 }

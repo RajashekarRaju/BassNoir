@@ -18,6 +18,7 @@ class PreviewPlaybackBackend(
     route: ExpectedRoute,
     private val requestedResult: ProcessingEvidence = PreviewActive,
 ) : PlaybackBackend {
+
     private val observations = MutableStateFlow(
         ProcessingEvidence(
             availability = requestedResult.availability,
@@ -29,7 +30,9 @@ class PreviewPlaybackBackend(
     override val processing = observations.asStateFlow()
     override val expectedRoute = MutableStateFlow(route).asStateFlow()
 
-    override fun submit(command: PlaybackCommand) {
+    override fun submit(
+        command: PlaybackCommand,
+    ) {
         when (command) {
             is PlaybackCommand.Request -> {
                 observations.value = if (command.request == PlaybackRequest.Awakened) {
@@ -37,7 +40,11 @@ class PreviewPlaybackBackend(
                         generation = command.generation,
                         actualDepth = if (requestedResult.enabled == NativeEnabled.Enabled &&
                             requestedResult.depthCapability == DepthCapability.Adjustable
-                        ) command.depth else null,
+                        ) {
+                            command.depth
+                        } else {
+                            null
+                        },
                     )
                 } else {
                     ProcessingEvidence(
@@ -49,6 +56,7 @@ class PreviewPlaybackBackend(
                     )
                 }
             }
+
             is PlaybackCommand.Depth -> {
                 val current = observations.value
                 if (current.generation == command.generation && current.enabled == NativeEnabled.Enabled &&
