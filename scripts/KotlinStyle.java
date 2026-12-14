@@ -15,6 +15,7 @@ import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer;
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement;
 import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.kotlin.config.CompilerConfiguration;
+import org.jetbrains.kotlin.kdoc.psi.impl.KDocName;
 import org.jetbrains.kotlin.lexer.KotlinLexer;
 import org.jetbrains.kotlin.lexer.KtTokens;
 import org.jetbrains.kotlin.psi.*;
@@ -27,6 +28,11 @@ class KotlinStyle {
     private static final Pattern DIRECTIVE = Pattern.compile("(?m)^(?:package|import) [^\\n]+");
     private static final Pattern LEADING_SPACE = Pattern.compile("^\\s*");
     private static final Pattern TRAILING_SPACE = Pattern.compile("\\s*$");
+    private static final Set<String> COMPOSE_DIMENSION_FUNCTIONS = Set.of(
+        "androidx.compose.foundation.layout.height",
+        "androidx.compose.foundation.layout.size",
+        "androidx.compose.foundation.layout.width"
+    );
 
     record Source(Path path, KtFile syntax) {}
     record Edit(int start, int end, String text, String message) {}
@@ -41,6 +47,7 @@ class KotlinStyle {
             );
             var factory = new KtPsiFactory(environment.getProject(), false);
             verifyRewriteFixtures(factory);
+            verifyDimensionImportFixture(factory);
             var sources = new ArrayList<Source>();
             for (String root : List.of("app", "core", "feature", "session-fixture", "implementation", "test-support")) {
                 try (var paths = Files.walk(Path.of(root))) {
@@ -193,6 +200,7 @@ class KotlinStyle {
             }
         }
         qualifiedImports(file, text, imports, packages, edits);
+        unusedDimensionImports(file, edits);
         for (KtClassBody body : PsiTreeUtil.findChildrenOfType(file, KtClassBody.class)) {
             if (body.getLBrace() == null || body.getRBrace() == null) continue;
             int open = end(body.getLBrace());
@@ -284,6 +292,63 @@ class KotlinStyle {
             edits.add(new Edit(end(body), end(body), "\n}", "Close the function block body."));
         }
         return edits;
+    }
+
+    private static void verifyDimensionImportFixture(KtPsiFactory factory) {
+        String before = """
+            package fixture
+
+            import androidx.compose.foundation.layout.height as fixedHeight
+            import androidx.compose.foundation.layout.size
+            import androidx.compose.foundation.layout.width
+
+            fun fixture() {
+                println(bounds.width)
+                draw(width = 24)
+                Modifier.fixedHeight(24.dp)
+                val resize = Modifier::size
+            }
+            """;
+        KtFile file = factory.createFile("DimensionImports.kt", before);
+        var edits = new ArrayList<Edit>();
+        unusedDimensionImports(file, edits);
+        if (edits.size() != 1 || !applyEdits(before, edits)
+            .equals(before.replace("import androidx.compose.foundation.layout.width\n", ""))) {
+            throw new IllegalStateException("A property read or named argument must not keep an unused Compose size import.");
+        }
+    }
+
+    private static void unusedDimensionImports(KtFile file, List<Edit> edits) {
+        var imports = file.getImportDirectives().stream()
+            .filter(directive -> directive.getImportedFqName() != null
+                && COMPOSE_DIMENSION_FUNCTIONS.contains(directive.getImportedFqName().asString()))
+            .toList();
+        if (imports.isEmpty()) return;
+
+        // These imports are functions. A like-named property or named argument cannot use them.
+        Set<String> uses = new HashSet<>();
+        for (KtCallExpression call : PsiTreeUtil.findChildrenOfType(file, KtCallExpression.class)) {
+            if (call.getCalleeExpression() instanceof KtNameReferenceExpression reference) {
+                uses.add(reference.getReferencedName());
+            }
+        }
+        for (KtCallableReferenceExpression reference : PsiTreeUtil.findChildrenOfType(file, KtCallableReferenceExpression.class)) {
+            uses.add(reference.getCallableReference().getReferencedName());
+        }
+        for (KDocName link : PsiTreeUtil.findChildrenOfType(file, KDocName.class)) {
+            uses.add(link.getNameText());
+        }
+
+        String text = file.getText();
+        for (KtImportDirective directive : imports) {
+            String name = directive.getAliasName() == null
+                ? directive.getImportedFqName().shortName().asString() : directive.getAliasName();
+            if (uses.contains(name)) continue;
+            int from = start(directive);
+            int to = end(directive);
+            if (to < text.length() && text.charAt(to) == '\n') to++;
+            edits.add(new Edit(from, to, "", "Remove unused import " + directive.getImportedFqName() + "."));
+        }
     }
 
     private static String inlineCondition(String condition) {

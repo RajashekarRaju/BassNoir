@@ -12,8 +12,4 @@ internal sealed interface HomeEvent {
     ) : HomeEvent
 
     data object OpenSettings : HomeEvent
-
-    data object OpenAbout : HomeEvent
-
-    data object OpenServiceStatus : HomeEvent
 }

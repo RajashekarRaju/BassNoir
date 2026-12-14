@@ -9,6 +9,17 @@ import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+// The native tap normally polls every 65 ms. Allow brief scheduling stalls, then fail closed.
+internal const val MIX_PEAK_TIMEOUT_MS = 750L
+
+internal enum class NativeCleanup {
+    NotAttempted,
+    Pending,
+    Restored,
+    Unconfirmed,
+    Failed,
+}
+
 internal data class ExternalAttachmentState(
     val headroomProfile: HeadroomProfile = HeadroomProfile.REFERENCE,
     val candidate: SessionAnnouncement? = null,
@@ -20,9 +31,20 @@ internal data class ExternalAttachmentState(
     val labProbe: ProbeState = ProbeState(engine = ProbeEngine.DYNAMICS_PROCESSING, mode = ProbeMode.GLOBAL, depth = 0),
     val message: String? = null,
     val finishing: Boolean = false,
+    val nativeCleanup: NativeCleanup = NativeCleanup.NotAttempted,
+    val mixReadyForBoost: Boolean = false,
+    val fixtureHome: Boolean = false,
+    val operatorSession: Int? = null,
 ) {
 
-    val sessionId: Int? get() = lease?.sessionId ?: spotifyTrial?.candidate?.sessionId
+    val sessionId: Int? get() = lease?.sessionId ?: operatorSession ?: spotifyTrial?.candidate?.sessionId
+
+    val mixPeakThresholdMb: Int?
+        get() = when {
+            operatorSession != null || fixtureHome || lease?.signal?.let { it != "PHASE_0_6" } == true -> -300
+            spotifyTrial != null -> 0
+            else -> null
+        }
 }
 
 // The test session and the mix measurement target are intentionally separate.
@@ -44,6 +66,22 @@ internal class ExternalAttachment(
     private var checkpoint = 0
     private var failed = false
     private var cleanupFailed = false
+    private var lastMixPeakAt: Long? = null
+
+    // Called only after a single-use host challenge verified native Spotify ownership and isolation.
+    fun startOperatorSession(
+        session: Int,
+    ) {
+        val current = state.value
+        check(session > 0 && current.runId == null)
+        check(current.nativeCleanup !in setOf(NativeCleanup.Pending, NativeCleanup.Unconfirmed, NativeCleanup.Failed))
+        check(reserve())
+        begin(
+            current = current.copy(operatorSession = session, headroomProfile = HeadroomProfile.REFERENCE),
+            amplitude = null,
+        )
+        startEffect(session = session)
+    }
 
     fun selectHeadroomProfile(
         profile: HeadroomProfile,
@@ -223,6 +261,7 @@ internal class ExternalAttachment(
         checkpoint = 0
         failed = false
         cleanupFailed = false
+        lastMixPeakAt = null
         mutable.value = current.copy(
             runId = id,
             message = null,
@@ -245,6 +284,19 @@ internal class ExternalAttachment(
         )
     }
 
+    fun armFixtureHome(): Boolean {
+        val current = state.value
+        if (current.runId == null || current.lease == null || current.candidate == null ||
+            !current.isolatedChainConfirmed || current.finishing ||
+            current.labProbe.requested || current.fixtureHome || current.headroomProfile != HeadroomProfile.REFERENCE ||
+            current.nativeCleanup in setOf(NativeCleanup.Pending, NativeCleanup.Unconfirmed, NativeCleanup.Failed)
+        ) {
+            return false
+        }
+        mutable.value = current.copy(fixtureHome = true)
+        return true
+    }
+
     fun startEffect(
         confirmed: FixtureLease?,
     ) {
@@ -263,6 +315,7 @@ internal class ExternalAttachment(
     ) {
         check(session > 0)
         val attempt = ++generation
+        mutable.value = state.value.copy(nativeCleanup = NativeCleanup.Pending)
         updateProbe {
             it.copy(requested = true, attemptedSessionId = session, depth = 0)
         }
@@ -281,7 +334,7 @@ internal class ExternalAttachment(
             val initial = effect.read()
             check(initial.controllable && !initial.enabled) { "Effect already enabled or control unavailable." }
             effect.enable(0)
-            confirmReading(effect = effect)
+            confirmReading(effect = effect, depth = 0)
         } catch (error: RuntimeException) {
             fail(message = error.message ?: error.javaClass.simpleName)
         }
@@ -290,12 +343,15 @@ internal class ExternalAttachment(
     fun depth(
         value: Int,
     ) {
-        if (!state.value.labProbe.awakened || state.value.finishing || failed) return
+        val current = state.value
+        if (!current.labProbe.awakened || current.finishing || failed) return
         val depth = value.coerceIn(0, 100)
-        if (depth == state.value.labProbe.depth) return
-        updateProbe {
-            it.copy(depth = depth)
+        if (depth > 0 && current.mixPeakThresholdMb != null) {
+            val run = current.runId ?: return
+            checkMixMonitor(runId = run)
+            if (!state.value.mixReadyForBoost) return
         }
+        if (depth == current.labProbe.depth) return
         event(name = "EXTERNAL_ATTACHMENT_DEPTH", details = "depth=$depth")
         val effect = handle ?: return
         try {
@@ -306,7 +362,7 @@ internal class ExternalAttachment(
             val actual = effect.read()
             check(actual.controllable && actual.enabled) { "Native effect control or enabled state was lost." }
             effect.setDepth(depth)
-            confirmReading(effect = effect)
+            confirmReading(effect = effect, depth = depth)
         } catch (error: RuntimeException) {
             fail(message = error.message ?: error.javaClass.simpleName)
         }
@@ -321,24 +377,71 @@ internal class ExternalAttachment(
     }
 
     fun onMixPeak(
+        runId: String,
         revision: Long,
         peakMb: Int,
     ) {
         val current = state.value
         val probe = current.labProbe
-        val fixtureStress = current.lease?.signal?.let { it != "PHASE_0_6" } == true
-        val threshold = if (fixtureStress) -300 else 0
-        if ((current.spotifyTrial == null && !fixtureStress) || current.finishing || !probe.awakened ||
-            probe.depth == 0 || probe.measurementRevision != revision || peakMb < threshold
-        ) {
+        val threshold = current.mixPeakThresholdMb ?: return
+        if (current.runId != runId || current.finishing || !probe.awakened || probe.measurementRevision != revision) {
             return
         }
-        mutable.value = current.copy(message = "Mix peak reached the diagnostic stop threshold. Test stopped.")
+        val now = elapsed()
+        // A late callback cannot revive a boosted run after its reading deadline expired.
+        if (probe.depth > 0 && !hasFreshMixPeak(now = now)) {
+            stopForLostMixMonitor()
+            return
+        }
+        lastMixPeakAt = now
+        mutable.value = current.copy(mixReadyForBoost = peakMb < threshold)
+        if (probe.depth == 0 || peakMb < threshold) return
+        mutable.value = state.value.copy(message = "Mix peak reached the diagnostic stop threshold. Test stopped.")
         event(
             name = "EXTERNAL_ATTACHMENT_INVALIDATED",
             details = "reason=native_mix_headroom peak_mb=$peakMb depth=${probe.depth}",
         )
         finish(reason = "native_mix_headroom")
+    }
+
+    fun checkMixMonitor(
+        runId: String,
+    ) {
+        val current = state.value
+        if (current.runId != runId || current.finishing || current.mixPeakThresholdMb == null ||
+            hasFreshMixPeak(now = elapsed())
+        ) {
+            return
+        }
+        if (current.labProbe.awakened && current.labProbe.depth > 0) {
+            stopForLostMixMonitor()
+        } else if (current.mixReadyForBoost) {
+            mutable.value = current.copy(mixReadyForBoost = false)
+        }
+    }
+
+    fun onMixCaptureEnded(
+        runId: String,
+    ) {
+        if (state.value.runId != runId || state.value.finishing) return
+        lastMixPeakAt = null
+        checkMixMonitor(runId = runId)
+    }
+
+    private fun hasFreshMixPeak(
+        now: Long,
+    ): Boolean {
+        return lastMixPeakAt?.let { now - it in 0L until MIX_PEAK_TIMEOUT_MS } == true
+    }
+
+    private fun stopForLostMixMonitor() {
+        val current = state.value
+        mutable.value = current.copy(message = "Live mix peak monitoring was lost. Test stopped.")
+        event(
+            name = "EXTERNAL_ATTACHMENT_INVALIDATED",
+            details = "reason=native_mix_monitor_lost depth=${current.labProbe.depth}",
+        )
+        finish(reason = "native_mix_monitor_lost")
     }
 
     fun verify(
@@ -396,6 +499,7 @@ internal class ExternalAttachment(
         if (current.finishing) return
         mutable.value = current.copy(
             finishing = true,
+            candidate = current.candidate.takeUnless { current.fixtureHome },
             spotifyCandidate = current.spotifyCandidate.takeUnless { current.spotifyTrial != null },
             message = current.message ?: if (current.spotifyTrial != null) {
                 "Spotify test ended ($reason)."
@@ -415,7 +519,8 @@ internal class ExternalAttachment(
                 "EXTERNAL_ATTACHMENT_STOP",
                 run,
                 "terminal=true status=$status reason=$reason " +
-                    "duration_ms=${elapsed() - startMs} resources_released=$good checkpoints=$checkpoint route=${route()}",
+                    "duration_ms=${elapsed() - startMs} resources_released=$good checkpoints=$checkpoint " +
+                    "native_cleanup=${state.value.nativeCleanup} route=${route()}",
             )
             mutable.value = state.value.copy(
                 runId = null,
@@ -423,6 +528,8 @@ internal class ExternalAttachment(
                 spotifyTrial = null,
                 finishing = false,
                 isolatedChainConfirmed = false,
+                fixtureHome = false,
+                operatorSession = null,
             )
             unlock()
         }
@@ -437,6 +544,7 @@ internal class ExternalAttachment(
 
     private fun confirmReading(
         effect: ProbeEffect,
+        depth: Int,
     ) {
         val actual = effect.read()
         check(actual.enabled && actual.controllable) { "Native effect is inactive or control is unavailable." }
@@ -444,7 +552,7 @@ internal class ExternalAttachment(
             "DynamicsProcessing readback differs from the requested configuration."
         }
         updateProbe {
-            it.copy(attached = true, enableConfirmed = true, reading = actual)
+            it.copy(depth = depth, attached = true, enableConfirmed = true, reading = actual)
         }
     }
 
@@ -476,13 +584,18 @@ internal class ExternalAttachment(
             }
         }
         return try {
-            effect?.close()
             if (effect != null) {
+                val restorationVerified = effect.closeAndVerifyRestoration()
+                val cleanup = if (restorationVerified) NativeCleanup.Restored else NativeCleanup.Unconfirmed
+                mutable.value = state.value.copy(nativeCleanup = cleanup)
                 event(name = "EXTERNAL_ATTACHMENT_RELEASE", details = "released=true")
+            } else if (state.value.nativeCleanup == NativeCleanup.Pending) {
+                mutable.value = state.value.copy(nativeCleanup = NativeCleanup.Unconfirmed)
             }
             true
         } catch (error: RuntimeException) {
             cleanupFailed = true
+            mutable.value = state.value.copy(nativeCleanup = NativeCleanup.Failed)
             event(
                 name = "EXTERNAL_ATTACHMENT_RELEASE",
                 details = "released=false exception=${error.javaClass.simpleName}",
@@ -499,6 +612,7 @@ internal class ExternalAttachment(
             labProbe = transform(current.labProbe).copy(
                 measurementRevision = current.labProbe.measurementRevision + 1,
             ),
+            mixReadyForBoost = false,
         )
     }
 

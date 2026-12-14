@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.developersbreach.bassnoir.MainActivity
@@ -67,10 +68,11 @@ class ProductionHomeTest {
             .onNodeWithText("Awakened")
             .assertDoesNotExist()
         compose
-            .onNodeWithContentDescription("Open menu")
+            .onNodeWithContentDescription("Settings")
             .performClick()
         compose
             .onNodeWithText("Service status")
+            .performScrollTo()
             .performClick()
 
         compose.activityRule.scenario.recreate()
@@ -82,6 +84,9 @@ class ProductionHomeTest {
             .assertExists()
         compose
             .onNodeWithText("Disable request")
+            .performClick()
+        compose
+            .onNodeWithContentDescription("Back")
             .performClick()
         compose
             .onNodeWithContentDescription("Back")

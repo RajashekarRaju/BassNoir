@@ -24,6 +24,7 @@ enum class NoirTextRole {
     Body,
     Detail,
     Route,
+    Label,
 }
 
 @Composable
@@ -46,6 +47,7 @@ fun NoirText(
         NoirTextRole.Section -> type.titleMedium
         NoirTextRole.Body -> type.bodyMedium
         NoirTextRole.Detail -> type.bodySmall
+        NoirTextRole.Label -> type.labelLarge
         NoirTextRole.Route -> type.bodyMedium.copy(fontWeight = FontWeight.Medium)
     }
     Text(
@@ -91,5 +93,5 @@ fun NoirDepthValue(
             addStyle(SpanStyle(fontSize = 16.sp, color = NoirColors.Muted), symbolIndex, symbolIndex + 1)
         }
     }
-    Text(label, style = DepthValueStyle, color = if (active) NoirColors.DepthValue else NoirColors.Muted)
+    Text(label, style = noirDepthValueStyle(), color = if (active) NoirColors.DepthValue else NoirColors.Muted)
 }

@@ -1,15 +1,15 @@
 # Design system and localization blueprint
 
 Apply the shared Noir typography, palette, spacing, dimensions and motion tokens through
-`core:designsystem`. It owns text roles, notices, buttons, menus, percent slider styling,
-chrome icons, focus treatment, haptics and the background surface. Dialogs have no
-current consumer and are added when a feature needs one. Home owns the 42-path ribbon,
+`core:designsystem`. It owns text roles, notices, buttons, percent slider styling,
+chrome icons, focus treatment, haptics and the background surface. The shared dialog is used for
+About licenses. Selection and snackbar components are reviewable in the debug gallery. Home owns the 42-path ribbon,
 custom Depth track art and Signal Path layout.
 
 ```kotlin
-NoirText(state.status.resolve(), NoirTextRole.Hero)
-NoirNotice(message.resolve(), warning = true)
-NoirPrimaryButton(stringResource(R.string.status_disable), onClick = onDisable)
+NoirText(text = state.status.resolve(), role = NoirTextRole.Hero)
+NoirNotice(message = message.resolve(), warning = true)
+NoirPrimaryButton(label = stringResource(R.string.status_disable), onClick = onDisable)
 ```
 
 Use feature-local resources for specific screen labels and accessibility templates.
@@ -53,3 +53,27 @@ Every module owning Studio previews declares both `ui-tooling-preview` and `ui-t
 `ComposeViewAdapter` to that module's layoutlib classpath. App dependencies do not flow backwards
 into feature modules. Run `verifyPreviewRuntimeClasspaths` to verify each owner's resolved debug
 renderer and its release exclusion; app-level native render tests do not cover this requirement.
+
+## Shared component catalog
+
+| Component                                                                         | Design and behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+|-----------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `NoirText`, `NoirWordmark`, `NoirDepthValue`                                      | Bundled Audiowide Regular for display roles, and Comfortaa 400, 500 and 600 for interface text. System fonts serve non-Latin locales, with Android glyph fallback for individual missing characters.                                                                                                                                                                                                                                                                                                                     |
+| `NoirToolbar`, `NoirBackButton`                       | Full RTL-aware back arrow, pinned support headers. Forward rows use a mirrored chevron.                                                                                                                                                                                                                                                                                                                                                                                       |
+| `NoirPrimaryButton`, `NoirSecondaryButton`                                        | Three violet-to-copper strings rise from the bottom edge into the trailing edge and clip to the filled primary shape. The primary outline appears on focus. Loading keeps dimmed strings and adds an indicator, and disabled removes the strings. Secondary uses a fine outline.                                                                                                                                                                                                                                         |
+| `NoirSettingRow`, `NoirSettingSwitch`, `NoirInformationRow`, `NoirSectionHeading` | Compact leading icons, wrapped descriptions and aligned trailing controls. Enable a row divider only when another row follows in the same group. Section headings include a trailing rule. The entire switch row is one toggle. The wide plum pill clips three strings behind the thumb. Only On has a bright ribbon and a faint outline. Off and Disabled have subdued strings and solid muted thumbs. Verify all three states against the right-hand switch reference and mirror the thumb and ribbon together in RTL. |
+| `NoirNotice`, `NoirSnackbar`, `NoirDialog`                                        | Durable warnings stay in feature state. About licenses use the shared scrollable dialog. The gallery illustrates the transient feedback surface without adding production events.                                                                                                                                                                                                                                                                                                                                        |
+| `NoirProgress`, `NoirStepIndicator`, `NoirLoadingIndicator`, `NoirPercentSlider`  | Shared progress indicators. Onboarding has separate markers, with only the current step at full emphasis and its text carrying the step description. Home's feature-owned Depth track geometry remains authoritative.                                                                                                                                                                                                                                                                                                    |
+| `NoirCheckbox`, `NoirRadio`, `NoirChoiceChip`                                     | Shared selection styles with native Compose semantics. The debug gallery illustrates states without adding user settings.                                                                                                                                                                                                                                                                                                                                                                                                |
+
+When reviewing a button change, compare the native full-width onboarding action and a compact
+support action against the button reference. Check that the strings meet both edges, stay clear
+of the label, and mirror in RTL. In the component gallery, verify that loading places the progress
+ring immediately after the label in reading order, clear of the trailing strings, with a stable
+button size. The disabled variant removes the strings.
+
+Keep approved full-screen IDs in `AppPreviewGallery`. `NoirComponentGallery` provides independent,
+debug-only component samples, including focused, pressed, selected, disabled, loading and feedback
+states. Use native captures alongside the presets when approving visual changes.
+See the [design system](../02-design-system.md) and [visual state atlas](../06-visual-index.md)
+for layout and state references.

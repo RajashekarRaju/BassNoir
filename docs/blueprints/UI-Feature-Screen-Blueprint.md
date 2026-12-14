@@ -30,9 +30,7 @@ fun HomeRoute(viewModel: HomeViewModel, motion: Boolean, navigate: (NoirRoute) -
     val state by viewModel.state.collectAsStateWithLifecycle()
     HomeScreen(state, motion) { event ->
         when (event) {
-            HomeEvent.OpenServiceStatus -> navigate(NoirRoute.ServiceStatus)
             HomeEvent.OpenSettings -> navigate(NoirRoute.Settings)
-            HomeEvent.OpenAbout -> navigate(NoirRoute.About)
             else -> viewModel.onEvent(event)
         }
     }

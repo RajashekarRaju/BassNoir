@@ -11,21 +11,13 @@ import com.developersbreach.bassnoir.feature.home.HomeViewModel
 fun HomeRoute(
     viewModel: HomeViewModel,
     motion: Boolean,
-    navigate: (NoirRoute) -> Unit,
+    navigate: ((NoirRoute) -> Unit)?,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    HomeScreen(state = state, motion = motion) { event ->
+    HomeScreen(state = state, motion = motion, showSettings = navigate != null) { event ->
         when (event) {
             HomeEvent.OpenSettings -> {
-                navigate(NoirRoute.Settings)
-            }
-
-            HomeEvent.OpenAbout -> {
-                navigate(NoirRoute.About)
-            }
-
-            HomeEvent.OpenServiceStatus -> {
-                navigate(NoirRoute.ServiceStatus)
+                navigate?.invoke(NoirRoute.Settings)
             }
 
             HomeEvent.ToggleRequest, HomeEvent.FinishDepth, HomeEvent.RetryPreferences, is HomeEvent.ChangeDepth -> {

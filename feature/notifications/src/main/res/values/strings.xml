@@ -1,7 +1,7 @@
 <resources>
     <string name="notifications_title">Notifications</string>
     <string name="notifications_back">Back</string>
-    <string name="notifications_retry">Retry saved preferences</string>
+    <string name="notifications_retry">Reload preferences</string>
     <string name="notifications_loading">Loading preferences…</string>
     <string name="notifications_live">Live status</string>
     <string name="notifications_gated">Live status notifications become available with a validated production audio backend. No processing service runs in this build. Android controls notification visibility and appearance.</string>

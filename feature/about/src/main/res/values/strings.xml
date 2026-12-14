@@ -13,4 +13,5 @@
     <string name="about_libraries">Open-source acknowledgments</string>
     <string name="about_libraries_description">Built with AndroidX, Jetpack Compose, Kotlin, Kotlin coroutines, DataStore and Koin.</string>
     <string name="about_licenses">Open-source licenses</string>
+    <string name="about_close">Close</string>
 </resources>

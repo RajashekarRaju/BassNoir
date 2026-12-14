@@ -3,14 +3,15 @@ package com.developersbreach.bassnoir.feature.notifications.screen
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.developersbreach.bassnoir.core.datastore.PreferenceUpdate
-import com.developersbreach.bassnoir.core.designsystem.NoirColors
+import com.developersbreach.bassnoir.core.designsystem.NoirIcons
+import com.developersbreach.bassnoir.core.designsystem.NoirLoadingIndicator
 import com.developersbreach.bassnoir.core.designsystem.NoirNotice
-import com.developersbreach.bassnoir.core.designsystem.NoirPrimaryButton
+import com.developersbreach.bassnoir.core.designsystem.NoirSecondaryButton
+import com.developersbreach.bassnoir.core.designsystem.NoirSectionHeading
 import com.developersbreach.bassnoir.core.designsystem.NoirSettingRow
 import com.developersbreach.bassnoir.core.designsystem.NoirSettingSwitch
+import com.developersbreach.bassnoir.core.designsystem.NoirSpacing
 import com.developersbreach.bassnoir.core.designsystem.NoirSupportScreen
-import com.developersbreach.bassnoir.core.designsystem.NoirText
-import com.developersbreach.bassnoir.core.designsystem.NoirTextRole
 import com.developersbreach.bassnoir.core.ui.resolve
 import com.developersbreach.bassnoir.feature.notifications.NotificationsEvent
 import com.developersbreach.bassnoir.feature.notifications.NotificationsState
@@ -22,19 +23,21 @@ fun NotificationsScreen(
     back: () -> Unit,
     onEvent: (NotificationsEvent) -> Unit,
 ) {
-    val enabled = !state.loading && !state.saving && state.failure == null
+    val enabled = state.canEdit
     NoirSupportScreen(
         title = stringResource(R.string.notifications_title),
         backLabel = stringResource(R.string.notifications_back),
         onBack = back,
+        contentSpacing = NoirSpacing.ControlPadding,
     ) {
         if (state.loading) {
+            NoirLoadingIndicator()
             NoirNotice(message = stringResource(R.string.notifications_loading), warning = false)
         }
         state.failure?.let {
             NoirNotice(message = it.resolve(), warning = true)
             if (state.canRetry) {
-                NoirPrimaryButton(
+                NoirSecondaryButton(
                     label = stringResource(R.string.notifications_retry),
                     onClick = {
                         onEvent(NotificationsEvent.Retry)
@@ -58,17 +61,15 @@ fun NotificationsScreen(
             onClick = {
                 onEvent(NotificationsEvent.OpenSystemSettings)
             },
+            icon = NoirIcons.Bell,
         )
-        NoirText(
-            text = stringResource(R.string.notifications_live),
-            role = NoirTextRole.Detail,
-            color = NoirColors.Violet,
-        )
+        NoirSectionHeading(title = stringResource(R.string.notifications_live))
         NoirNotice(message = stringResource(R.string.notifications_gated), warning = false)
         NoirSettingSwitch(
             title = stringResource(R.string.notifications_depth),
             description = stringResource(R.string.notifications_depth_description),
             checked = state.preferences.showDepthInStatus,
+            icon = NoirIcons.Wave,
             enabled = enabled,
         ) {
             onEvent(NotificationsEvent.Update(value = PreferenceUpdate.ShowDepthInStatus(enabled = it)))

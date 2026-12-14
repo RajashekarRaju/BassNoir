@@ -1,6 +1,0 @@
---------- beginning of main
-11-29 19:35:15.457 10757 10771 I BassNoirHomeProfile: hero_motion frames=58 deadline_misses=58 dropped=0 draw_ms_p50=0.79 draw_ms_p95=1.00 total_ms_p50=252.82 total_ms_p95=274.84 process_bytes_allocated=163936 changes_applied=0
-11-29 19:35:17.750 10757 10771 I BassNoirHomeProfile: depth_drag frames=30 deadline_misses=30 dropped=0 draw_ms_p50=3.13 draw_ms_p95=5.54 total_ms_p50=278.87 total_ms_p95=334.18 process_bytes_allocated=835584 changes_applied=27
-11-29 19:36:51.982 10871 10886 I BassNoirHomeProfile: hero_reduced frames=58 deadline_misses=58 dropped=0 draw_ms_p50=0.86 draw_ms_p95=2.02 total_ms_p50=259.51 total_ms_p95=273.22 process_bytes_allocated=163936 changes_applied=0
-11-29 19:37:29.364 10971 11025 I BassNoirHomeProfile: hero_reduced frames=58 deadline_misses=58 dropped=0 draw_ms_p50=0.85 draw_ms_p95=1.23 total_ms_p50=258.08 total_ms_p95=275.39 process_bytes_allocated=163936 changes_applied=0
-11-29 19:39:15.824 11086 11101 I BassNoirHomeProfile: hero_reduced frames=0 deadline_misses=0 dropped=0 draw_ms_p50=0.00 draw_ms_p95=0.00 total_ms_p50=0.00 total_ms_p95=0.00 process_bytes_allocated=32864 changes_applied=0

@@ -13,7 +13,6 @@ import com.developersbreach.bassnoir.feature.onboarding.di.onboardingModule
 import com.developersbreach.bassnoir.feature.quicksettings.di.quicksettingsModule
 import com.developersbreach.bassnoir.feature.servicestatus.di.serviceStatusModule
 import com.developersbreach.bassnoir.feature.settings.di.settingsModule
-import com.developersbreach.bassnoir.production.backend.UnavailablePlaybackBackend
 import com.developersbreach.bassnoir.production.domain.PlaybackBackend
 import com.developersbreach.bassnoir.production.system.ExpectedMediaOutput
 import com.developersbreach.bassnoir.production.ui.LaunchViewModel
@@ -39,7 +38,7 @@ private fun appModule(): Module {
             ExpectedMediaOutput(context = get())
         }
         single<PlaybackBackend> {
-            UnavailablePlaybackBackend(expectedRoute = get<ExpectedMediaOutput>().route)
+            variantPlaybackBackend(context = get(), output = get())
         }
     }
 }

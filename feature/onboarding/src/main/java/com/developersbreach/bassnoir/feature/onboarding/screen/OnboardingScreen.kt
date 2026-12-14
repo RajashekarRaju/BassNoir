@@ -1,25 +1,19 @@
 package com.developersbreach.bassnoir.feature.onboarding.screen
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.developersbreach.bassnoir.core.designsystem.NoirBackButton
@@ -30,6 +24,7 @@ import com.developersbreach.bassnoir.core.designsystem.NoirNotice
 import com.developersbreach.bassnoir.core.designsystem.NoirPrimaryButton
 import com.developersbreach.bassnoir.core.designsystem.NoirScreenSurface
 import com.developersbreach.bassnoir.core.designsystem.NoirSpacing
+import com.developersbreach.bassnoir.core.designsystem.NoirStepIndicator
 import com.developersbreach.bassnoir.core.designsystem.NoirSupportRibbon
 import com.developersbreach.bassnoir.core.designsystem.NoirText
 import com.developersbreach.bassnoir.core.designsystem.NoirTextRole
@@ -70,6 +65,7 @@ fun OnboardingScreen(
                         NoirSupportRibbon(
                             expanded = state.step == OnboardingStep.Welcome || state.step == OnboardingStep.Ready,
                             dormant = state.step == OnboardingStep.Permissions,
+                            wide = true,
                         )
                         Column(
                             Modifier.fillMaxWidth().padding(NoirSpacing.Content),
@@ -144,9 +140,7 @@ fun OnboardingScreen(
                         }
                     }
                     Column(Modifier.fillMaxWidth().padding(NoirSpacing.Content)) {
-                        if (state.saving) {
-                            NoirNotice(message = stringResource(R.string.onboarding_saving), warning = false)
-                        } else if (state.canRetry) {
+                        if (state.canRetry || state.saving) {
                             NoirPrimaryButton(
                                 label = stringResource(
                                     if (state.step == OnboardingStep.Ready) {
@@ -156,6 +150,7 @@ fun OnboardingScreen(
                                     },
                                 ),
                                 onClick = next,
+                                loading = state.saving,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -175,21 +170,5 @@ private fun OnboardingProgress(
         OnboardingStep.Compatibility -> 1
         OnboardingStep.Permissions, OnboardingStep.Ready -> 2
     }
-    Canvas(
-        Modifier
-            .width(84.dp)
-            .height(3.dp),
-    ) {
-        var x = 0f
-        repeat(3) { index ->
-            val width = (if (index == selected) 32.dp else 20.dp).toPx()
-            drawRoundRect(
-                if (index == selected) NoirColors.Violet else NoirColors.Line,
-                topLeft = Offset(x, 0f),
-                size = Size(width, size.height),
-                cornerRadius = CornerRadius(size.height),
-            )
-            x += width + 6.dp.toPx()
-        }
-    }
+    NoirStepIndicator(step = selected, count = 3, modifier = Modifier.width(84.dp))
 }

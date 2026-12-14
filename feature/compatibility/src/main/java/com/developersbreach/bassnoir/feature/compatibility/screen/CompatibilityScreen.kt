@@ -25,10 +25,10 @@ fun CompatibilityScreen(
         backLabel = stringResource(R.string.compatibility_back),
         onBack = back,
     ) {
-        NoirSupportRibbon()
+        NoirSupportRibbon(dormant = true)
         NoirText(
             text = stringResource(R.string.compatibility_current, state.status.resolve()),
-            role = NoirTextRole.Body,
+            role = NoirTextRole.ScreenTitle,
         )
         NoirText(
             text = stringResource(R.string.compatibility_output, state.expectedRoute.resolve()),

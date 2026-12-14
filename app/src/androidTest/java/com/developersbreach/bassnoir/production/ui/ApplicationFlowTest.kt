@@ -100,11 +100,7 @@ class ApplicationFlowTest {
             .assertIsOff()
         capture(id = "home_off")
         compose
-            .onNodeWithContentDescription("Open menu")
-            .performClick()
-        capture(id = "home_menu")
-        compose
-            .onNodeWithText("Settings")
+            .onNodeWithContentDescription("Settings")
             .performClick()
         capture(id = "settings_default")
         compose
@@ -147,6 +143,10 @@ class ApplicationFlowTest {
             .performScrollTo()
             .performClick()
         capture(id = "about")
+        compose.onNodeWithText("Open-source licenses").performScrollTo().performClick()
+        compose.onNodeWithText("Close").assertExists()
+        capture(id = "about_licenses")
+        compose.onNodeWithText("Close").performClick()
         compose
             .onNodeWithContentDescription("Back")
             .performClick()

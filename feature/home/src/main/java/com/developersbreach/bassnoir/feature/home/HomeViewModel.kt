@@ -24,7 +24,7 @@ class HomeViewModel(
             HomeEvent.RetryPreferences -> store.dispatch(PlaybackIntent.RetryPreferences)
             HomeEvent.ToggleRequest -> store.dispatch(PlaybackIntent.Toggle)
             is HomeEvent.ChangeDepth -> store.dispatch(PlaybackIntent.SetDepth(depth = event.percent))
-            HomeEvent.OpenServiceStatus, HomeEvent.OpenSettings, HomeEvent.OpenAbout -> Unit
+            HomeEvent.OpenSettings -> Unit
         }
     }
 }

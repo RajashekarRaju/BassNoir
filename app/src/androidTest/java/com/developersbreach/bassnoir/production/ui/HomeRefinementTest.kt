@@ -108,12 +108,13 @@ class HomeRefinementTest {
             .onNodeWithText("Dormant")
             .assertDoesNotExist()
         compose
-            .onNodeWithContentDescription("Open menu")
+            .onNodeWithContentDescription("Settings")
             .assertWidthIsAtLeast(48.dp)
             .assertHeightIsAtLeast(48.dp)
             .performClick()
         compose
             .onNodeWithText("Service status")
+            .performScrollTo()
             .performClick()
         compose
             .onNodeWithText("Bass Noir could not confirm effect cleanup.")
@@ -125,6 +126,9 @@ class HomeRefinementTest {
                 enabled = NativeEnabled.Disabled,
             )
         }
+        compose
+            .onNodeWithContentDescription("Back")
+            .performClick()
         compose
             .onNodeWithContentDescription("Back")
             .performClick()
@@ -158,10 +162,11 @@ class HomeRefinementTest {
             .onNodeWithText(warning)
             .assertExists()
         compose
-            .onNodeWithContentDescription("Open menu")
+            .onNodeWithContentDescription("Settings")
             .performClick()
         compose
             .onNodeWithText("Service status")
+            .performScrollTo()
             .performClick()
         compose
             .onNodeWithText(warning)
@@ -376,7 +381,7 @@ class HomeRefinementTest {
         for (size in configurations) {
             compose.runOnIdle { configuration = size }
             compose
-                .onNodeWithContentDescription("Open menu")
+                .onNodeWithContentDescription("Settings")
                 .assertIsDisplayed()
             compose
                 .onNodeWithText("Dormant")

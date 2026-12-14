@@ -1,93 +1,84 @@
-# State contract
+# Playback and preference state
 
-Single immutable `UiState` with independent axes. Do not make `isEnabled` the entire state. All
-surfaces derive from the same store. Use one serialized command path; backend updates carry a
-generation ID so late results cannot revive disabled effects. See reference Kotlin in
-implementation.
+[PlaybackState](../core/audio/src/main/java/com/developersbreach/bassnoir/production/domain/PlaybackState.kt)
+is the source of truth. A single
+process-owned [PlaybackStore](../core/audio/src/main/java/com/developersbreach/bassnoir/production/domain/PlaybackStore.kt)
+serializes requests and backend observations. Home, Service status, and native entry points derive
+from the same state.
 
-| Axis            | Values                                                                                              |
-|-----------------|-----------------------------------------------------------------------------------------------------|
-| Desired request | Off / On                                                                                            |
-| Effect result   | Off / Starting / Active / Waiting / Unavailable / Interrupted                                       |
-| Depth           | requested integer 0..100; actual rounded strength nullable; capability Unknown / Adjustable / Fixed |
-| Route           | Unknown / One(kind, meaningfulName?) / Multiple; confidence Expected / ConnectedOnly / Unknown      |
-| Permission      | NotRequired / NotAsked / Granted / Denied; channel enabled independent                              |
-| Service         | Stopped / Starting / Running / Failed; independent from effect result                               |
-| Settings        | rememberDepth, rememberRequest, startOnPlayback (capability gated), showDepthInStatus               |
+| State axis          | Meaning                                                                        |
+|---------------------|--------------------------------------------------------------------------------|
+| Playback request    | The user's Dormant or Awakened request                                         |
+| Processing evidence | Availability, attachment, native control, native enablement, and typed failure |
+| Depth               | Requested value, optional backend-applied value, and adjustment capability     |
+| Expected route      | Android-reported output, multiple outputs, or unknown                          |
+| Preferences         | Initialization and persistence outcomes, independent of native processing      |
+| Recovery            | Whether the request can be changed and whether cleanup is pending or failed    |
 
-## Derived home states
+## Status and recovery
 
-| ID suffix   | Request | Effect                                       | Hero        | Notification / tile                                                         |
-|-------------|---------|----------------------------------------------|-------------|-----------------------------------------------------------------------------|
-| off         | Off     | no request yet or release confirmed           | Dormant     | Cancel ongoing when legal; inactive tile                                    |
-| starting    | On      | Starting                                     | Awakening   | Starting / inactive or transitional                                         |
-| active      | On      | confirmed enabled                            | Awakened    | Active / active tile                                                        |
-| waiting     | On      | no eligible session confirmed                | Waiting     | Waiting / inactive, labeled                                                 |
-| blocked     | On      | rejected or unsupported                      | Unavailable | Unavailable / unavailable if no valid action; otherwise inactive + recovery |
-| interrupted | On/Off  | control lost, service failure or failed cleanup | Interrupted | Interrupted / inactive or unavailable                                       |
+- **Dormant** follows startup with no live request or confirmed cleanup.
+- **Awakening** and **Waiting** are transitional states supported by backend evidence.
+- **Awakened** requires an available backend, confirmed attachment, native control, and native
+  enablement. Screenshots of this state may use debug fixtures.
+- **Unavailable** reflects an unsupported or unavailable processing request. The production backend
+  currently reports unavailable.
+- **Turning off** indicates a Dormant request with cleanup still unconfirmed. **Interrupted** covers
+  consequential native failure, including failed cleanup. The store blocks another attachment while
+  cleanup remains unresolved.
 
-Active means effect successfully enabled on an eligible session while control is held, not proof of
-acoustic gain or other apps' playback. For multiple eligible sessions active if at least one
-verified; show scoped status and optional counts in details, never imply all. At Depth 0 request can
-stay active; no positive strength requested. No confirmed route does not force Unavailable.
-Bluetooth connection is not a condition for effect state. A route change may require backend
-reevaluation, but does not change desired request or Depth. Unknown output is informational, not a
-warning. Notification denied never overrides the effect state.
+Backend reports carry a generation so stale results cannot revive a canceled request. The store owns
+recovery eligibility. A route update changes expected output and supplies no proof of attachment or
+processing. Notification access is independent of playback status.
 
-## Transitions / side effects
+## Persistence
 
-- Tap hero when Off → request On, increment generation, Starting; start only in legal context and
-  probe. Success + control → Active; no confirmed session → Waiting; unsupported/error →
-  Unavailable. No backend success → no Awakened.
-- Tap any requested-on state → Off, increment generation, cancel pending work and release owned
-  effects. While cleanup is unresolved, Home shows Turning off with the request unchecked. A
-  current-generation report must confirm detached and disabled before Home presents Dormant.
-  Failed cleanup shows Interrupted and the details screen explains the error. Reject stale
-  callbacks from a prior generation. Cancel notification or stop service where appropriate.
-- Session appears while Waiting → attempt attach if allowed → Starting → result. Session ends →
-  release that session; if none eligible → Waiting. Loss of control → Interrupted if no other
-  confirmed enabled session. Explicit retry → Starting, not a busy loop. Limit automatic
-  retries/backoff.
-- Route changes → recalculate expected route, update only route field; reevaluate effect only if
-  backend requires it.
-- Slider change → update desired percent immediately; coalesce backend writes; when requested On and
-  adjustable, set strength and read back result. When Off, never attach effect merely because slider
-  moves. Failed strength write does not silently claim success; surface in status details and keep
-  preference.
-- Permission result → update notification permission, no artificial effect failure. Channel disabled
-  has separate state. Process death → rebuild from persistence, recheck permissions/route; no stale
-  Active; if no legal foreground start, show Dormant or Waiting depending on request policy with
-  explanation. Stop commands idempotent; notification and tile share same commands. No polling that
-  claims playback detection when unavailable.
+Preferred Depth defaults to 65 and can be edited while Dormant. The two preference repository views
+share one Preferences DataStore. Onboarding completion and supported display and memory settings are
+persisted. Remembered requests are inert preferences. The process starts Dormant and never restores
+native handles, session authorization, or an active effect.
 
-## Signal Path mapping
+A failed preference read can block edits. A failed write preserves the current in-memory value and
+exposes a typed error. Corrupt data is preserved for recovery. See
+the [DataStore](blueprints/DataStore-Blueprint.md)
+and [error handling](blueprints/Error-Handling-Blueprint.md) blueprints.
 
-| Image suffix | Example                            | Rule                                                 |
-|--------------|------------------------------------|------------------------------------------------------|
-| speaker      | Phone speaker                      | Built-in speaker type                                |
-| headphones   | Sony WH-1000XM5                    | Bluetooth headphone icon only if known subtype       |
-| earbuds      | Galaxy Buds3 Pro                   | Earbud icon only with reliable subtype               |
-| bt_speaker   | JBL Flip 6                         | Speaker icon only with reliable subtype              |
-| wired        | Wired headphones                   | Wired headset/headphones type                        |
-| usb          | USB audio device                   | USB device/headset/accessory                         |
-| bt_generic   | Bluetooth audio                    | Generic Bluetooth route, missing name or subtype     |
-| long         | Bose QuietComfort Ultra Headphones | Example of two-line name                             |
-| unknown      | Output unknown                     | No trustworthy expected route                        |
-| multiple     | Multiple audio outputs             | Multiple expected devices; no arbitrary first choice |
-| other        | External audio                     | Known external type without special icon             |
+## Supervised debug playback through Home
 
-Do not guess product subtype based solely on Bluetooth A2DP/LE type; it may represent several form
-factors. If a useful name exists but subtype unknown, show name + generic audio icon + Bluetooth
-glyph. Do not derive subtype from a product-name heuristic unless explicitly designed/tested later.
-Connected-only information must not be displayed as an actual route. Meaningful names are nonblank,
-not placeholder/model duplicates; generic fallback by type. Read-only, no scanning or pairing.
-Accessibility includes full name and “Expected media output”, not actual currently playing output.
+The debug variant supplies `SupervisedPlaybackBackend` to the same process PlaybackStore. Release continues
+using `UnavailablePlaybackBackend`. The backend name describes its generic command, monitoring and
+cleanup responsibilities. The host currently verifies Spotify only; a generic backend name supplies
+no evidence of other players' compatibility. Keep player identity/provenance checks in their owning
+verification path. No feature renderer, preference contract, notification or tile
+owns a second processing state. Debug startup remains Dormant. Authorization and native handles
+are never restored. A private cleanup uncertainty marker prevents process restart from erasing a
+failed or interrupted cleanup outcome; it contains no authorization.
 
-## Settings defaults (proposed)
+With the host supervisor armed, each foreground Home Awaken request creates a new random challenge.
+The host verifies the live Spotify UID, native track/port/session, actual output thread route,
+independent policy route and empty native effect inventory. The reply is consumed once within
+the two-second challenge deadline; construction follows without a coroutine suspension. This is
+operator evidence with the accepted residual construction race, not player consent or a production
+ownership guarantee. No announcement is fabricated. No automatic reclaim or Session 0 effect
+attachment is permitted. Session 0 is used only by the output-mix peak monitor.
 
-Remember Depth true; default Depth 65; Remember bass request true but no unauthorized automatic
-enable; Start on playback false and gated; Show depth in status true; notification permission OS
-controlled. These are proposed defaults, not user-confirmed policy. First install off; user can
-adjust settings. Fixed strength and denied notification are independent. Settings and onboarding
-state images cover representative combinations, not cartesian product; compose them from axes and
-use pairwise tests.
+Attachment starts at native Depth 0. The unchanged REFERENCE profile receives preferred Depth only
+with a fresh output-mix peak below −3 dBFS. Measurements are scoped to the run and Depth revision;
+the 750 ms monitor timeout, threshold crossing and native control/enable loss stop the run.
+The host rechecks track/session, playback, route and the two owned native chains during the
+run. Missing host verification stops within a two-second challenge plus the 400 ms poll interval.
+Backgrounding the main activity clears its expected route and stops attachment. This lane has no
+processing foreground service and requires the application to remain visible.
+
+Dormant disables/restores/releases synchronously, then waits for independent host confirmation that
+the native chains are absent. Only restored native settings, released meter and an empty inventory
+permit confirmed Dormancy and another attachment. A stopped host can reconnect to complete pending
+chain verification while the same process retains verified restoration. Unknown restoration or a
+crash remains blocked for operator investigation. Each subsequent Awaken performs a new preflight;
+no previous reply authorizes reattachment. A changed native track/session requires a new supervisor.
+
+Media volume is not an authorization condition. The supervisor has no exact index, ceiling, mute
+restriction or dependency on consistent volume diagnostics. Zero, mute and volume changes across
+the device's full range do not invalidate an otherwise verified session. Native mix headroom
+monitoring remains independent and can stop processing regardless of listening volume; no volume
+change alters DSP configuration or bypasses fresh session, route, effect-chain or cleanup checks.

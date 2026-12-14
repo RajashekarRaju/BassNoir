@@ -1,3 +1,10 @@
 <resources>
     <string name="diagnostics_name">Bass Noir Diagnostics</string>
+    <string name="fixture_home_open">Open guarded Fixture Home</string>
+    <string name="fixture_home_title">Fixture Home · debug</string>
+    <string name="fixture_home_exit">Back to Diagnostics</string>
+    <string name="fixture_home_applied_depth">Native Depth %1$s</string>
+    <string name="fixture_home_reading_pending">Waiting for a fresh mix reading to apply Depth</string>
+    <string name="fixture_home_no_depth">No native Depth confirmed</string>
+    <string name="fixture_home_route_required">Fixture Home needs a known expected output route.</string>
 </resources>

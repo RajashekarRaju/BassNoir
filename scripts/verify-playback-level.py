@@ -8,27 +8,42 @@ import subprocess
 import time
 
 
-def verify(audio, policy, volume, route, level):
+def verify_route(audio, policy, route):
+    """Verify independent route evidence without imposing a listening-volume policy."""
     music = re.search(r'^- STREAM_MUSIC:\n(.*?)(?=\n- STREAM_|\Z)', audio, re.M | re.S)
     if not music:
         raise ValueError('Missing media stream')
     block = music.group(1)
-    applied = re.search(r'^\s+streamVolume:(\d+)\s*$', block, re.M)
-    query = re.search(r'volume is (\d+) in range', volume)
     devices = re.search(r'^\s+Devices: (.+)$', block, re.M)
     selected = re.search(r'-STRATEGY_MEDIA \(id: \d+\)\s+Selected Device: \{([^,}]+)', policy)
     names = {'speaker': ('speaker(2)', 'AUDIO_DEVICE_OUT_SPEAKER'),
              'a2dp': ('bt_a2dp(80)', 'AUDIO_DEVICE_OUT_BLUETOOTH_A2DP')}
     expected_audio, expected_policy = names[route]
-    if not all((applied, query, devices, selected)):
-        raise ValueError('Missing independent route/volume evidence')
-    if int(applied[1]) != level or int(query[1]) != level:
-        raise ValueError('Applied volume differs from authorization')
+    if not all((devices, selected)):
+        raise ValueError('Missing independent route evidence')
     if devices[1].strip() != expected_audio or selected[1] != expected_policy:
         raise ValueError('Applied route differs from authorization')
+    return {'route': route, 'verified_at_unix_ms': int(time.time()*1000)}
+
+
+def verify(audio, policy, volume, route, level):
+    """Exact-level gate retained for separate laboratory playback commands."""
+    evidence = verify_route(audio, policy, route)
+    block = re.search(r'^- STREAM_MUSIC:\n(.*?)(?=\n- STREAM_|\Z)', audio, re.M | re.S)[1]
+    applied = re.search(r'^\s+streamVolume:(\d+)\s*$', block, re.M)
+    query = re.search(r'volume is (\d+) in range', volume)
+    if not all((applied, query)):
+        raise ValueError('Missing independent volume evidence')
+    if int(applied[1]) != level or int(query[1]) != level:
+        raise ValueError(
+            f'Applied volume differs from authorization: expected media index {level}, '
+            f'AudioService reports {applied[1]}, media-session query reports {query[1]}. '
+            'Use the device media-volume buttons to restore the authorized index, '
+            'then return Home to Dormant and tap Awaken again. Do not raise the authorized level to bypass this check.'
+        )
     if not re.search(r'^\s+Muted: false\s*$', block, re.M) or 'Muted Internally: true' in block:
         raise ValueError('Media unmuted state is not verified')
-    return {'route': route, 'applied_level': level, 'verified_at_unix_ms': int(time.time()*1000)}
+    return dict(evidence, applied_level=level)
 
 
 def main():

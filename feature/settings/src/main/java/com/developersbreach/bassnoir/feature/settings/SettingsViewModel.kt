@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.developersbreach.bassnoir.core.datastore.AppPreferencesRepository
 import com.developersbreach.bassnoir.core.datastore.PreferenceUpdate
-import com.developersbreach.bassnoir.core.ui.message
 import com.developersbreach.bassnoir.production.domain.PlaybackStore
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,7 +38,7 @@ class SettingsViewModel(
         when (event) {
             SettingsEvent.Retry -> {
                 if (state.value.canRetry) {
-                    mutableState.value = state.value.copy(loading = true, failure = null, canRetry = false)
+                    mutableState.value = state.value.copy(loading = true, readFailure = null, writeFailure = null)
                     observe()
                 }
             }
@@ -49,7 +48,7 @@ class SettingsViewModel(
             }
 
             is SettingsEvent.Update -> {
-                if (!state.value.loading && !state.value.saving) {
+                if (state.value.canEdit) {
                     mutableState.value = state.value.copy(saving = true)
                     viewModelScope.launch {
                         val update = when (val value = event.value) {
@@ -64,8 +63,7 @@ class SettingsViewModel(
                         val failure = repository.update(update)
                         mutableState.value = state.value.copy(
                             saving = false,
-                            failure = failure?.message(),
-                            canRetry = failure?.canRetryStorage == true,
+                            writeFailure = failure,
                         )
                     }
                 }

@@ -10,15 +10,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -35,10 +34,10 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.developersbreach.bassnoir.core.designsystem.NoirColors
-import com.developersbreach.bassnoir.core.designsystem.NoirMenu
-import com.developersbreach.bassnoir.core.designsystem.NoirMenuItem
+import com.developersbreach.bassnoir.core.designsystem.NoirIcon
+import com.developersbreach.bassnoir.core.designsystem.NoirIconButton
+import com.developersbreach.bassnoir.core.designsystem.NoirIcons
 import com.developersbreach.bassnoir.core.designsystem.NoirNotice
-import com.developersbreach.bassnoir.core.designsystem.NoirOverflowButton
 import com.developersbreach.bassnoir.core.designsystem.NoirPrimaryButton
 import com.developersbreach.bassnoir.core.designsystem.NoirScreenSurface
 import com.developersbreach.bassnoir.core.designsystem.NoirSpacing
@@ -46,7 +45,6 @@ import com.developersbreach.bassnoir.core.designsystem.NoirText
 import com.developersbreach.bassnoir.core.designsystem.NoirTextRole
 import com.developersbreach.bassnoir.core.designsystem.NoirWordmark
 import com.developersbreach.bassnoir.core.designsystem.noirRequestChanged
-import com.developersbreach.bassnoir.core.ui.R as CommonR
 import com.developersbreach.bassnoir.core.ui.UiText
 import com.developersbreach.bassnoir.core.ui.resolve
 import com.developersbreach.bassnoir.feature.home.HeroVisual
@@ -61,6 +59,7 @@ import com.developersbreach.bassnoir.feature.home.rendering.LivingStrings
 internal fun HomeScreen(
     state: HomeState,
     motion: Boolean,
+    showSettings: Boolean = true,
     onEvent: (HomeEvent) -> Unit,
 ) {
     val status = state.visual
@@ -80,6 +79,7 @@ internal fun HomeScreen(
             ) {
                 HomeHeader(
                     onEvent = onEvent,
+                    showSettings = showSettings,
                     modifier = Modifier
                         .widthIn(max = NoirSpacing.ContentWidth)
                         .fillMaxWidth()
@@ -202,8 +202,9 @@ private fun HomeHero(
             text = label.resolve(),
             role = NoirTextRole.Hero,
             color = when (status) {
-                HeroVisual.Dormant, HeroVisual.Releasing -> NoirColors.Muted
-                HeroVisual.Unavailable, HeroVisual.Interrupted -> NoirColors.Warning
+                HeroVisual.Unavailable -> NoirColors.Muted
+                HeroVisual.Interrupted -> NoirColors.Warning
+                HeroVisual.Awakening, HeroVisual.Waiting, HeroVisual.Releasing -> NoirColors.Violet
                 else -> NoirColors.Text
             },
             textAlign = TextAlign.Center,
@@ -218,32 +219,23 @@ private fun HomeHero(
 @Composable
 private fun HomeHeader(
     onEvent: (HomeEvent) -> Unit,
+    showSettings: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    var menuOpen by remember {
-        mutableStateOf(false)
-    }
     val bass = stringResource(R.string.wordmark_bass)
     val noir = stringResource(R.string.wordmark_noir)
-    val menuLabel = stringResource(R.string.home_open_menu)
     Row(modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         NoirWordmark(first = bass, last = noir, modifier = Modifier.weight(1f))
-        Box {
-            NoirOverflowButton(label = menuLabel) { menuOpen = true }
-            NoirMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                NoirMenuItem(label = stringResource(R.string.home_settings)) {
-                    menuOpen = false
-                    onEvent(HomeEvent.OpenSettings)
-                }
-
-                NoirMenuItem(label = stringResource(CommonR.string.service_status)) {
-                    menuOpen = false
-                    onEvent(HomeEvent.OpenServiceStatus)
-                }
-                NoirMenuItem(label = stringResource(R.string.home_about)) {
-                    menuOpen = false
-                    onEvent(HomeEvent.OpenAbout)
-                }
+        if (showSettings) {
+            NoirIconButton(
+                label = stringResource(R.string.home_settings),
+                onClick = { onEvent(HomeEvent.OpenSettings) },
+            ) {
+                NoirIcon(
+                    icon = NoirIcons.Settings,
+                    modifier = Modifier.size(NoirSpacing.Icon),
+                    tint = NoirColors.Violet,
+                )
             }
         }
     }

@@ -2,27 +2,32 @@ package com.developersbreach.bassnoir.core.designsystem
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 object NoirIcons {
 
+    val Settings = R.drawable.noir_settings
+    val Info = R.drawable.noir_info
+    val Next = R.drawable.noir_next
     val Bell = R.drawable.noir_bell
-    val Tile = R.drawable.noir_tile
+    val Tile = R.drawable.noir_settings_tile
     val Shield = R.drawable.noir_shield
     val Power = R.drawable.noir_power
     val Alert = R.drawable.noir_alert
@@ -52,56 +57,36 @@ fun NoirBackButton(
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     NoirIconButton(label = label, onClick = onClick) {
         Canvas(Modifier.size(22.dp)) {
-            val start = if (isRtl) size.width * .8f else size.width * .2f
+            val start = if (isRtl) size.width * .91f else size.width * .09f
             val end = size.width - start
-            val elbow = size.width * .5f
+            val elbow = size.width * if (isRtl) .54f else .46f
             val tip = Offset(start, center.y)
-            drawLine(NoirColors.Muted, tip, Offset(end, center.y), 1.5.dp.toPx())
-            drawLine(NoirColors.Muted, tip, Offset(elbow, size.height * .2f), 1.5.dp.toPx())
-            drawLine(NoirColors.Muted, tip, Offset(elbow, size.height * .8f), 1.5.dp.toPx())
+            drawLine(NoirColors.Violet, tip, Offset(end, center.y), 1.5.dp.toPx(), cap = StrokeCap.Round)
+            drawLine(NoirColors.Violet, tip, Offset(elbow, size.height * .22f), 1.5.dp.toPx(), cap = StrokeCap.Round)
+            drawLine(NoirColors.Violet, tip, Offset(elbow, size.height * .78f), 1.5.dp.toPx(), cap = StrokeCap.Round)
         }
     }
 }
 
 @Composable
-fun NoirOverflowButton(
-    label: String,
-    onClick: () -> Unit,
+fun NoirToolbar(
+    title: String,
+    backLabel: String,
+    onBack: () -> Unit,
+    actions: @Composable () -> Unit = {},
 ) {
-    NoirIconButton(label = label, onClick = onClick) {
-        Canvas(Modifier.fillMaxSize(.5f)) {
-            for (index in -1..1) {
-                drawCircle(NoirColors.Muted, 1.5.dp.toPx(), Offset(center.x, center.y + index * 5.dp.toPx()))
-            }
-        }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = NoirSpacing.Compact),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        NoirBackButton(label = backLabel, onClick = onBack)
+        NoirText(
+            text = title,
+            role = NoirTextRole.ScreenTitle,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        actions()
     }
-}
-
-@Composable
-fun NoirMenu(
-    expanded: Boolean,
-    onDismissRequest: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismissRequest,
-        shape = MaterialTheme.shapes.medium,
-        containerColor = NoirColors.Surface,
-    ) { content() }
-}
-
-@Composable
-fun NoirMenuItem(
-    label: String,
-    onClick: () -> Unit,
-) {
-    DropdownMenuItem(
-        text = {
-            Text(label)
-        },
-        onClick = onClick,
-    )
 }
 
 @Composable

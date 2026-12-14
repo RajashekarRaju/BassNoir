@@ -3,6 +3,7 @@ package com.developersbreach.bassnoir.feature.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.developersbreach.bassnoir.core.datastore.AppPreferences
+import com.developersbreach.bassnoir.core.datastore.PreferenceFailure
 import com.developersbreach.bassnoir.feature.settings.screen.SettingsScreen
 
 @Preview(name = "settings_default", widthDp = 390, heightDp = 844)
@@ -27,5 +28,9 @@ fun SettingsPreferencesOffPreview() {
 @Preview(name = "settings_limited", widthDp = 390, heightDp = 844)
 @Composable
 fun SettingsLimitedPreview() {
-    SettingsScreen(state = SettingsState(loading = false), back = {}, onEvent = {})
+    SettingsScreen(
+        state = SettingsState(loading = false, readFailure = PreferenceFailure.Read),
+        back = {},
+        onEvent = {},
+    )
 }

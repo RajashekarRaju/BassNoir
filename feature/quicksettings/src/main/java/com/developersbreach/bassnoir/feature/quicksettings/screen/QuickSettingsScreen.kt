@@ -27,16 +27,16 @@ fun QuickSettingsScreen(
         state.tileResult?.let {
             NoirNotice(message = it.resolve(), warning = false)
         }
+        NoirSupportRibbon(dormant = true)
+        NoirText(text = stringResource(R.string.quicksettings_headline), role = NoirTextRole.Headline)
+        NoirText(text = stringResource(R.string.quicksettings_description), role = NoirTextRole.Body)
+        NoirNotice(message = stringResource(R.string.quicksettings_gated), warning = false)
         NoirPrimaryButton(
             label = stringResource(R.string.quicksettings_add),
             onClick = {
                 onEvent(QuickSettingsEvent.AddTile)
             },
-            enabled = !state.adding,
+            loading = state.adding,
         )
-        NoirSupportRibbon()
-        NoirText(text = stringResource(R.string.quicksettings_headline), role = NoirTextRole.Headline)
-        NoirText(text = stringResource(R.string.quicksettings_description), role = NoirTextRole.Body)
-        NoirNotice(message = stringResource(R.string.quicksettings_gated), warning = false)
     }
 }

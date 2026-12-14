@@ -1,5 +1,0 @@
-[Warning] Multiple displays were found, but no display id was specified! Defaulting to the first display found, however this default is not guaranteed to be consistent across captures. A display id should be specified.
-A display ID can be specified with the [-d display-id] option.
-See "dumpsys SurfaceFlinger --display-id" for valid display IDs.
-/sdcard/bass-review.png: 1 file pulled, 0 skipped. 15.2 MB/s (77079 bytes in 0.005s)
-CustomTile:    QSTile$State[spec=custom(com.developersbreach.bassnoir/.production.system.BassNoirTileService),icon=null,iconSupplier=com.android.systemui.qs.external.CustomTile$$ExternalSyntheticLambda0@2ff4af7,label=BassNoir,secondaryLabel=Unavailable,contentDescription=Bass Noir: Unavailable,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Button,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=0,sideViewCustomDrawable=null]

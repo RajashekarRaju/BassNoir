@@ -3,15 +3,15 @@ package com.developersbreach.bassnoir.feature.settings.screen
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.developersbreach.bassnoir.core.datastore.PreferenceUpdate
-import com.developersbreach.bassnoir.core.designsystem.NoirColors
 import com.developersbreach.bassnoir.core.designsystem.NoirIcons
+import com.developersbreach.bassnoir.core.designsystem.NoirLoadingIndicator
 import com.developersbreach.bassnoir.core.designsystem.NoirNotice
-import com.developersbreach.bassnoir.core.designsystem.NoirPrimaryButton
+import com.developersbreach.bassnoir.core.designsystem.NoirSecondaryButton
+import com.developersbreach.bassnoir.core.designsystem.NoirSectionHeading
 import com.developersbreach.bassnoir.core.designsystem.NoirSettingRow
 import com.developersbreach.bassnoir.core.designsystem.NoirSettingSwitch
+import com.developersbreach.bassnoir.core.designsystem.NoirSpacing
 import com.developersbreach.bassnoir.core.designsystem.NoirSupportScreen
-import com.developersbreach.bassnoir.core.designsystem.NoirText
-import com.developersbreach.bassnoir.core.designsystem.NoirTextRole
 import com.developersbreach.bassnoir.core.navigation.NoirRoute
 import com.developersbreach.bassnoir.core.ui.resolve
 import com.developersbreach.bassnoir.feature.settings.R
@@ -24,19 +24,21 @@ fun SettingsScreen(
     back: () -> Unit,
     onEvent: (SettingsEvent) -> Unit,
 ) {
-    val enabled = !state.loading && !state.saving && state.failure == null
+    val enabled = state.canEdit
     NoirSupportScreen(
         title = stringResource(R.string.settings_title),
         backLabel = stringResource(R.string.settings_back),
         onBack = back,
+        contentSpacing = NoirSpacing.ControlPadding,
     ) {
         if (state.loading) {
+            NoirLoadingIndicator()
             NoirNotice(message = stringResource(R.string.settings_loading), warning = false)
         }
         state.failure?.let {
             NoirNotice(message = it.resolve(), warning = true)
             if (state.canRetry) {
-                NoirPrimaryButton(
+                NoirSecondaryButton(
                     label = stringResource(R.string.settings_retry),
                     onClick = {
                         onEvent(SettingsEvent.Retry)
@@ -45,17 +47,14 @@ fun SettingsScreen(
             }
         }
 
-        NoirText(
-            text = stringResource(R.string.settings_listening),
-            role = NoirTextRole.Detail,
-            color = NoirColors.Violet,
-        )
+        NoirSectionHeading(title = stringResource(R.string.settings_listening))
         NoirSettingSwitch(
             title = stringResource(R.string.settings_depth),
             description = stringResource(R.string.settings_depth_description),
             checked = state.preferences.rememberDepth,
             enabled = enabled,
             icon = NoirIcons.Wave,
+            showDivider = true,
         ) {
             onEvent(SettingsEvent.Update(value = PreferenceUpdate.RememberDepth(enabled = it)))
         }
@@ -74,6 +73,7 @@ fun SettingsScreen(
             checked = state.preferences.rememberRequest,
             enabled = enabled,
             icon = NoirIcons.Power,
+            showDivider = true,
         ) {
             onEvent(SettingsEvent.Update(value = PreferenceUpdate.RememberRequest(enabled = it)))
         }
@@ -84,7 +84,7 @@ fun SettingsScreen(
             enabled = false,
             icon = NoirIcons.Alert,
         ) {}
-        NoirText(text = stringResource(R.string.settings_system), role = NoirTextRole.Detail, color = NoirColors.Violet)
+        NoirSectionHeading(title = stringResource(R.string.settings_system))
         NoirSettingRow(
             title = stringResource(R.string.settings_notifications),
             description = stringResource(R.string.settings_notifications_description),
@@ -92,6 +92,7 @@ fun SettingsScreen(
                 onEvent(SettingsEvent.Navigate(destination = NoirRoute.Notifications))
             },
             icon = NoirIcons.Bell,
+            showDivider = true,
         )
         NoirSettingRow(
             title = stringResource(R.string.settings_tile),
@@ -101,11 +102,7 @@ fun SettingsScreen(
             },
             icon = NoirIcons.Tile,
         )
-        NoirText(
-            text = stringResource(R.string.settings_support),
-            role = NoirTextRole.Detail,
-            color = NoirColors.Violet,
-        )
+        NoirSectionHeading(title = stringResource(R.string.settings_support))
         NoirSettingRow(
             title = stringResource(R.string.settings_compatibility),
             description = stringResource(R.string.settings_compatibility_description),
@@ -113,6 +110,7 @@ fun SettingsScreen(
                 onEvent(SettingsEvent.Navigate(destination = NoirRoute.Compatibility))
             },
             icon = NoirIcons.Shield,
+            showDivider = true,
         )
         NoirSettingRow(
             title = stringResource(R.string.settings_status),
@@ -121,6 +119,7 @@ fun SettingsScreen(
                 onEvent(SettingsEvent.Navigate(destination = NoirRoute.ServiceStatus))
             },
             icon = NoirIcons.Wave,
+            showDivider = true,
         )
         NoirSettingRow(
             title = stringResource(R.string.settings_about),
@@ -128,7 +127,7 @@ fun SettingsScreen(
             onClick = {
                 onEvent(SettingsEvent.Navigate(destination = NoirRoute.About))
             },
-            icon = NoirIcons.Alert,
+            icon = NoirIcons.Info,
         )
     }
 }

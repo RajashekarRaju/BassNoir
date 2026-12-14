@@ -1,0 +1,16 @@
+<resources>
+    <string name="component_gallery_title">Components</string>
+    <string name="component_gallery_back">Back</string>
+    <string name="component_gallery_action">Example action</string>
+    <string name="component_gallery_loading">Loading</string>
+    <string name="component_gallery_switch">Example switch</string>
+    <string name="component_gallery_switch_off">Off switch</string>
+    <string name="component_gallery_switch_disabled">Disabled switch</string>
+    <string name="component_gallery_interaction">Interactive preview</string>
+    <string name="component_gallery_warning">Example warning</string>
+    <string name="component_gallery_information">Example feedback</string>
+    <string name="component_gallery_dialog">Example dialog</string>
+    <string name="component_gallery_focused">Focused</string>
+    <string name="component_gallery_pressed">Pressed</string>
+    <string name="component_gallery_close">Close</string>
+</resources>

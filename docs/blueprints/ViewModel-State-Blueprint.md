@@ -11,9 +11,7 @@ internal sealed interface HomeEvent {
     data class ChangeDepth(val percent: Int) : HomeEvent
     data object FinishDepth : HomeEvent
     data object RetryPreferences : HomeEvent
-    data object OpenServiceStatus : HomeEvent
     data object OpenSettings : HomeEvent
-    data object OpenAbout : HomeEvent
 }
 
 // HomeViewModel.kt
@@ -30,7 +28,7 @@ An Effect is only warranted for an implemented one-shot host action. Put such a 
 in `<Destination>Effect.kt`, for example `sealed interface ExampleEffect` with a typed
 `OpenSystemSettings` case for a destination that actually opens system settings. Document
 delivery lifetime and cancellation. A consequence that must survive recreation belongs in
-state with an acknowledgement, rather than an ephemeral Effect. Current menu and Back
+state with an acknowledgement, rather than an ephemeral Effect. Current Settings and Back
 events navigate synchronously. No effect flow or Effect file is needed.
 
 Test restoration, duplicate dispatch, stale generations, durable failure and cancellation.

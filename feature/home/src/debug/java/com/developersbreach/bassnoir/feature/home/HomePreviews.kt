@@ -59,7 +59,7 @@ private fun PreviewHome(
             is HomeEvent.ChangeDepth -> store.dispatch(PlaybackIntent.SetDepth(depth = event.percent))
             HomeEvent.FinishDepth -> store.dispatch(PlaybackIntent.FinishDepth)
             HomeEvent.RetryPreferences -> store.dispatch(PlaybackIntent.RetryPreferences)
-            HomeEvent.OpenServiceStatus, HomeEvent.OpenSettings, HomeEvent.OpenAbout -> Unit
+            HomeEvent.OpenSettings -> Unit
         }
     }
 }

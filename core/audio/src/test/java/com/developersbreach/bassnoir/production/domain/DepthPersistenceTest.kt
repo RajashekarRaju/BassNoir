@@ -170,6 +170,45 @@ class DepthPersistenceTest {
         }
     }
 
+    @Test
+    fun readFailureAfterStartupBlocksPersistenceUntilReread() {
+        runTest {
+            val values = MutableStateFlow<PreferenceRead>(
+                PreferenceRead.Available(preferences = DepthPreferences(preferredDepth = 81)),
+            )
+            val writes = mutableListOf<DepthPreferences>()
+            val repository = object : DepthPreferencesRepository {
+
+                override val preferences = values
+
+                override suspend fun save(
+                    value: DepthPreferences,
+                ): PreferenceFailure? {
+                    writes.add(value)
+                    return null
+                }
+            }
+            val backend = NoAudioCommands()
+            val store = PlaybackStore(backend = backend, scope = backgroundScope, preferences = repository)
+            runCurrent()
+            assertEquals(81, store.state.value.requestedDepth)
+            values.value = PreferenceRead.Failed(failure = PreferenceFailure.Read)
+            runCurrent()
+            store.dispatch(PlaybackIntent.SetDepth(depth = 45))
+            store.dispatch(PlaybackIntent.FinishDepth)
+            runCurrent()
+            assertEquals(PreferenceFailure.Read, store.state.value.preferenceFailure)
+            assertTrue(writes.isEmpty())
+            assertTrue(backend.commands.isEmpty())
+            values.value = PreferenceRead.Available(preferences = DepthPreferences(preferredDepth = 81))
+            store.dispatch(PlaybackIntent.RetryPreferences)
+            runCurrent()
+            assertEquals(45, store.state.value.requestedDepth)
+            assertEquals(listOf(DepthPreferences(preferredDepth = 45)), writes)
+            assertEquals(null, store.state.value.preferenceFailure)
+        }
+    }
+
     private class Repository : DepthPreferencesRepository {
 
         val read = CompletableDeferred<PreferenceRead>()

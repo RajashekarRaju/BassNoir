@@ -23,3 +23,14 @@ class PlaybackGateTest(unittest.TestCase):
                           (self.audio.replace('Muted: false',''),self.policy,self.query,'speaker',14),
                           (self.audio.replace('Muted: false','Muted: true'),self.policy,self.query,'speaker',14)]:
             with self.assertRaises(ValueError): gate.verify(a,p,q,r,n)
+
+    def test_volume_rejection_explains_expected_actual_and_home_recovery(self):
+        audio = self.audio.replace('streamVolume:14', 'streamVolume:10')
+        query = self.query.replace('volume is 14', 'volume is 10')
+        with self.assertRaises(ValueError) as result:
+            gate.verify(audio, self.policy, query, 'speaker', 2)
+        message = str(result.exception)
+        self.assertIn('expected media index 2', message)
+        self.assertIn('AudioService reports 10', message)
+        self.assertIn('media-session query reports 10', message)
+        self.assertIn('return Home to Dormant and tap Awaken again', message)

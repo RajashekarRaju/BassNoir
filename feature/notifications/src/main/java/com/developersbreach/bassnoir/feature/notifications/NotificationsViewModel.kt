@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.developersbreach.bassnoir.core.datastore.AppPreferencesRepository
 import com.developersbreach.bassnoir.core.ui.UiText
-import com.developersbreach.bassnoir.core.ui.message
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,7 +54,7 @@ class NotificationsViewModel(
 
             NotificationsEvent.Retry -> {
                 if (state.value.canRetry) {
-                    mutableState.value = state.value.copy(loading = true, failure = null, canRetry = false)
+                    mutableState.value = state.value.copy(loading = true, readFailure = null, writeFailure = null)
                     observe()
                 }
             }
@@ -65,14 +64,13 @@ class NotificationsViewModel(
             }
 
             is NotificationsEvent.Update -> {
-                if (!state.value.loading && !state.value.saving) {
+                if (state.value.canEdit) {
                     mutableState.value = state.value.copy(saving = true)
                     viewModelScope.launch {
                         val failure = repository.update(event.value)
                         mutableState.value = state.value.copy(
                             saving = false,
-                            failure = failure?.message(),
-                            canRetry = failure?.canRetryStorage == true,
+                            writeFailure = failure,
                         )
                     }
                 }

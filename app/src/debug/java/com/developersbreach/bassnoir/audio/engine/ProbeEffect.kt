@@ -18,6 +18,11 @@ internal interface ProbeEffect : AutoCloseable {
     fun setDepth(
         depth: Int,
     )
+
+    fun closeAndVerifyRestoration(): Boolean {
+        close()
+        return false
+    }
 }
 
 internal data class EffectReading(

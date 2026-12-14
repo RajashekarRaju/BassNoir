@@ -290,15 +290,22 @@ internal class DynamicsProcessingProbe(
     }
 
     override fun close() {
+        closeAndVerifyRestoration()
+    }
+
+    override fun closeAndVerifyRestoration(): Boolean {
         try {
             effect.setControlStatusListener(null)
             effect.setEnableStatusListener(null)
             val saved = original
             if (saved != null && effect.hasControl()) {
                 restore(saved = saved)
-            } else if (saved != null) {
+                return true
+            }
+            if (saved != null) {
                 forgetRestoreState()
             }
+            return false
         } catch (error: RuntimeException) {
             Log.w(AUDIO_PROBE_TAG, "DynamicsProcessing session=$sessionId cleanup failed", error)
             reportEvent?.invoke("ERROR", sessionId) { "operation=effect_cleanup detail=\"${error.message}\"" }
@@ -407,9 +414,14 @@ internal class DynamicsProcessingProbe(
                 restoreChannels(saved = saved.channels)
             }
         }
+        val actualChannels = readChannels()
         check(
-            effect.getEnabled() == saved.enabled &&
-                readChannels().map { it.toReading() } == saved.channels.map { it.toReading() },
+            effect.getEnabled() == saved.enabled && actualChannels.size == saved.channels.size &&
+                actualChannels.zip(saved.channels).all { (actual, original) ->
+                    actual.toReading() == original.toReading() &&
+                        actual.preEq.isInUse == original.preEq.isInUse &&
+                        actual.limiter.matchesSettings(original.limiter)
+                } && effect.hasControl(),
         ) { "DynamicsProcessing settings did not match the saved configuration after restore." }
         Log.i(AUDIO_PROBE_TAG, "DynamicsProcessing session=$sessionId post-attachment settings restored")
         reportEvent?.invoke("RESOURCE_RELEASE", sessionId) {
@@ -473,6 +485,17 @@ private fun DynamicsProcessing.Limiter.diagSettings(): String {
             value = releaseTime,
         )} " +
         "limiter_configured_post_gain_db=${diagNumber(value = postGain)}"
+}
+
+private fun DynamicsProcessing.Limiter.matchesSettings(
+    saved: DynamicsProcessing.Limiter,
+): Boolean {
+    if (isInUse != saved.isInUse) return false
+    return !isInUse || (
+        isEnabled == saved.isEnabled && linkGroup == saved.linkGroup &&
+            threshold == saved.threshold && ratio == saved.ratio && attackTime == saved.attackTime &&
+            releaseTime == saved.releaseTime && postGain == saved.postGain
+    )
 }
 
 private fun DynamicsProcessing.Channel.toReading(): DynamicsChannelReading {

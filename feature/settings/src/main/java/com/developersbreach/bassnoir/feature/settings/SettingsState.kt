@@ -1,12 +1,20 @@
 package com.developersbreach.bassnoir.feature.settings
 
 import com.developersbreach.bassnoir.core.datastore.AppPreferences
+import com.developersbreach.bassnoir.core.datastore.PreferenceFailure
 import com.developersbreach.bassnoir.core.ui.UiText
+import com.developersbreach.bassnoir.core.ui.message
 
 data class SettingsState(
     val preferences: AppPreferences = AppPreferences(),
     val loading: Boolean = true,
-    val canRetry: Boolean = false,
     val saving: Boolean = false,
-    val failure: UiText? = null,
-)
+    val readFailure: PreferenceFailure? = null,
+    val writeFailure: PreferenceFailure? = null,
+) {
+
+    val failure: UiText? get() = (readFailure ?: writeFailure)?.message()
+    val canRetry: Boolean get() = (readFailure ?: writeFailure)?.canRetryStorage == true
+    val canEdit: Boolean get() = !loading && !saving && readFailure == null &&
+        writeFailure != PreferenceFailure.Corruption
+}

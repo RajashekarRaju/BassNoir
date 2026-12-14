@@ -70,24 +70,22 @@ internal class ExpectedMediaOutput(
         }
     }
 
+    private val observation = RouteListenerRegistration(
+        registerDevices = { audio?.registerAudioDeviceCallback(devices, Handler(Looper.getMainLooper())) },
+        unregisterDevices = { audio?.unregisterAudioDeviceCallback(devices) },
+        registerRouter = { router?.addCallback(MediaRouter.ROUTE_TYPE_LIVE_AUDIO, routing, 0) },
+        unregisterRouter = { router?.removeCallback(routing) },
+    )
+
     fun start() {
         clients++
-        if (listening) {
-            refresh()
-            return
-        }
-        listening = true
         try {
-            audio?.registerAudioDeviceCallback(devices, Handler(Looper.getMainLooper()))
-            router?.addCallback(MediaRouter.ROUTE_TYPE_LIVE_AUDIO, routing, 0)
+            observation.start()
+            listening = true
             refresh()
-        } catch (
-            _: SecurityException,
-        ) {
+        } catch (_: SecurityException) {
             mutableRoute.value = failed(reason = RouteObservationFailure.Permission)
-        } catch (
-            _: IllegalStateException,
-        ) {
+        } catch (_: IllegalStateException) {
             mutableRoute.value = failed(reason = RouteObservationFailure.Platform)
         }
     }
@@ -97,18 +95,10 @@ internal class ExpectedMediaOutput(
         if (clients > 0) return
         listening = false
         try {
-            try {
-                audio?.unregisterAudioDeviceCallback(devices)
-            } finally {
-                router?.removeCallback(routing)
-            }
-        } catch (
-            _: SecurityException,
-        ) {
+            observation.stop()
+        } catch (_: SecurityException) {
             failed(reason = RouteObservationFailure.Permission)
-        } catch (
-            _: IllegalStateException,
-        ) {
+        } catch (_: IllegalStateException) {
             failed(reason = RouteObservationFailure.Platform)
         }
         mutableRoute.value = ExpectedRoute.Unknown

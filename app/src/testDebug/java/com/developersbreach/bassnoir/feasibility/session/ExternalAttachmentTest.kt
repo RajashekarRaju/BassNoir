@@ -4,12 +4,23 @@ import com.developersbreach.bassnoir.audio.engine.DynamicsReading
 import com.developersbreach.bassnoir.audio.engine.EffectReading
 import com.developersbreach.bassnoir.audio.engine.ProbeEffect
 import com.developersbreach.bassnoir.feasibility.probe.ToneAmplitude
+import com.developersbreach.bassnoir.production.domain.ExpectedRoute
+import com.developersbreach.bassnoir.production.domain.PlaybackFailure
+import com.developersbreach.bassnoir.production.domain.PlaybackIntent
+import com.developersbreach.bassnoir.production.domain.PlaybackStatus
+import com.developersbreach.bassnoir.production.domain.PlaybackStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ExternalAttachmentTest {
 
     private val lease = FixtureLease(
@@ -44,6 +55,8 @@ class ExternalAttachmentTest {
         var enabled = false
         var controlled = true
         var releases = 0
+        var failRelease = false
+        var rejectDepthReadback = false
         val depths = mutableListOf<Int>()
 
         override fun enable(
@@ -64,12 +77,25 @@ class ExternalAttachmentTest {
                 enabled = enabled,
                 controllable = controlled,
                 adjustable = true,
-                dynamics = DynamicsReading(channels = emptyList(), discrepancies = emptyList()),
+                dynamics = DynamicsReading(
+                    channels = emptyList(),
+                    discrepancies = if (rejectDepthReadback && depths.lastOrNull() == 50) {
+                        listOf(listOf("gain mismatch"))
+                    } else {
+                        emptyList()
+                    },
+                ),
             )
         }
 
         override fun close() {
             releases++
+            check(!failRelease) { "release failed" }
+        }
+
+        override fun closeAndVerifyRestoration(): Boolean {
+            close()
+            return controlled
         }
     }
 
@@ -83,6 +109,7 @@ class ExternalAttachmentTest {
         var failAttach = false
         var now = 42L
         var mediaRoute = "expected:speaker"
+        val runId: String get() = requireNotNull(lab.state.value.runId)
         lateinit var changed: (Boolean) -> Unit
         val lab = ExternalAttachment(
             reserve = { !busy },
@@ -100,6 +127,14 @@ class ExternalAttachmentTest {
                 completed(true)
             },
         )
+
+        fun peak(
+            peakMb: Int = -600,
+            revision: Long = lab.state.value.labProbe.measurementRevision,
+            runId: String = this.runId,
+        ) {
+            lab.onMixPeak(runId = runId, revision = revision, peakMb = peakMb)
+        }
     }
 
     @Test
@@ -224,6 +259,33 @@ class ExternalAttachmentTest {
         assertNull(h.lab.state.value.lease)
         assertNull(h.lab.state.value.candidate)
         assertEquals(1, h.effect.releases)
+    }
+
+    @Test
+    fun terminalStateDistinguishesRestoredUnconfirmedAndFailedCleanup() {
+        for (expected in listOf(NativeCleanup.Restored, NativeCleanup.Unconfirmed, NativeCleanup.Failed)) {
+            val h = startSpotify()
+            assertEquals(NativeCleanup.Pending, h.lab.state.value.nativeCleanup)
+            h.effect.controlled = expected != NativeCleanup.Unconfirmed
+            h.effect.failRelease = expected == NativeCleanup.Failed
+            h.lab.finish()
+            assertNull(h.lab.state.value.runId)
+            assertFalse(h.lab.state.value.labProbe.awakened)
+            assertEquals(expected, h.lab.state.value.nativeCleanup)
+            assertEquals(1, h.effect.releases)
+        }
+    }
+
+    @Test
+    fun depthWithMismatchedNativeReadbackIsNeverPublishedAsApplied() {
+        val h = startSpotify()
+        h.effect.rejectDepthReadback = true
+        h.peak()
+        h.lab.depth(50)
+        assertEquals(listOf(0, 50), h.effect.depths)
+        assertEquals(0, h.lab.state.value.labProbe.depth)
+        assertFalse(h.lab.state.value.labProbe.awakened)
+        assertNull(h.lab.state.value.runId)
     }
 
     @Test
@@ -406,14 +468,17 @@ class ExternalAttachmentTest {
     @Test
     fun spotifyReleaseOnFullScaleRequiresCurrentBoostedPeak() {
         val h = startSpotify()
-        h.lab.onMixPeak(h.lab.state.value.labProbe.measurementRevision, 20)
+        h.peak(peakMb = 20)
         assertTrue(h.lab.state.value.labProbe.awakened)
         h.lab.depth(50)
+        assertEquals(listOf(0), h.effect.depths)
+        h.peak()
+        h.lab.depth(50)
         val revision = h.lab.state.value.labProbe.measurementRevision
-        h.lab.onMixPeak(revision - 1, 20)
-        h.lab.onMixPeak(revision, -1)
+        h.peak(peakMb = 20, revision = revision - 1)
+        h.peak(peakMb = -1, revision = revision)
         assertTrue(h.lab.state.value.labProbe.awakened)
-        h.lab.onMixPeak(revision, 0)
+        h.peak(peakMb = 0, revision = revision)
         h.lab.startSpotifyEffect()
         assertEquals(listOf(19), h.sessions)
         assertEquals(1, h.effect.releases)
@@ -423,6 +488,50 @@ class ExternalAttachmentTest {
                 .second
                 .contains("reason=native_mix_headroom"),
         )
+    }
+
+    @Test
+    fun boostRequiresFreshPeakForTheCurrentRunAndDepthRevision() {
+        val h = startSpotify()
+        val neutralRevision = h.lab.state.value.labProbe.measurementRevision
+        h.peak(runId = "other run")
+        h.lab.depth(50)
+        h.peak()
+        h.now += MIX_PEAK_TIMEOUT_MS
+        h.lab.depth(50)
+        assertEquals(listOf(0), h.effect.depths)
+        h.peak()
+        h.lab.depth(50)
+        h.peak(revision = neutralRevision)
+        h.lab.depth(75)
+        assertEquals(listOf(0, 50), h.effect.depths)
+        h.peak()
+        h.lab.depth(75)
+        assertEquals(listOf(0, 50, 75), h.effect.depths)
+        h.lab.depth(0)
+        assertEquals(listOf(0, 50, 75, 0), h.effect.depths)
+    }
+
+    @Test
+    fun lossOfMonitoringStopsBoostAndConsumesAuthorization() {
+        val losses: List<(Harness) -> Unit> = listOf(
+            { it.lab.checkMixMonitor(it.runId) },
+            { it.peak() },
+            { it.lab.onMixCaptureEnded(it.runId) },
+        )
+        for (loseMonitor in losses) {
+            val h = startSpotify()
+            h.peak()
+            h.lab.depth(50)
+            h.now += MIX_PEAK_TIMEOUT_MS
+            loseMonitor(h)
+            h.lab.startSpotifyEffect()
+            assertEquals(listOf(19), h.sessions)
+            assertNull(h.lab.state.value.runId)
+            assertEquals(1, h.effect.releases)
+            val terminal = h.events.last().second
+            assertTrue(terminal.contains("reason=native_mix_monitor_lost"))
+        }
     }
 
     @Test
@@ -445,13 +554,112 @@ class ExternalAttachmentTest {
         h.lab.authorize(open, stress)
         h.lab.confirmIsolation()
         h.lab.startEffect(stress)
+        h.peak(peakMb = -301)
         h.lab.depth(50)
         val revision = h.lab.state.value.labProbe.measurementRevision
-        h.lab.onMixPeak(revision - 1, 100)
-        h.lab.onMixPeak(revision, -301)
+        h.peak(peakMb = 100, revision = revision - 1)
+        h.peak(peakMb = -301, revision = revision)
         assertEquals(0, h.effect.releases)
-        h.lab.onMixPeak(revision, -300)
+        h.peak(peakMb = -300, revision = revision)
         assertEquals(1, h.effect.releases)
+    }
+
+    @Test
+    fun fixtureHomeUsesNeutralAttachLiveDepthReadbackAndVerifiedDormancy() {
+        runTest {
+            val h = Harness()
+            val store = fixtureHome(h = h, scope = backgroundScope)
+            store.dispatch(PlaybackIntent.Toggle)
+            runCurrent()
+            assertEquals(PlaybackStatus.Awakened, store.state.value.status)
+            assertEquals(0, store.state.value.processing.actualDepth)
+            assertEquals(listOf(lease.sessionId), h.sessions)
+
+            store.dispatch(PlaybackIntent.SetDepth(depth = 40))
+            runCurrent()
+            assertEquals(40, store.state.value.requestedDepth)
+            assertEquals(0, store.state.value.processing.actualDepth)
+            h.peak()
+            runCurrent()
+            assertEquals(40, store.state.value.processing.actualDepth)
+            assertEquals(listOf(0, 40), h.effect.depths)
+
+            store.dispatch(PlaybackIntent.Toggle)
+            runCurrent()
+            assertEquals(PlaybackStatus.Dormant, store.state.value.status)
+            assertEquals(NativeCleanup.Restored, h.lab.state.value.nativeCleanup)
+            assertNull(h.lab.state.value.candidate)
+            assertEquals(1, h.effect.releases)
+        }
+    }
+
+    @Test
+    fun fixtureHomeNeverClaimsDormancyWhenRestoreIsUnconfirmed() {
+        runTest {
+            val h = Harness()
+            val store = fixtureHome(h = h, scope = backgroundScope)
+            store.dispatch(PlaybackIntent.Toggle)
+            runCurrent()
+            h.effect.controlled = false
+            store.dispatch(PlaybackIntent.Toggle)
+            runCurrent()
+            assertEquals(PlaybackStatus.Interrupted, store.state.value.status)
+            assertEquals(PlaybackFailure.ReleaseFailed, store.state.value.processing.failure)
+            store.dispatch(PlaybackIntent.Toggle)
+            runCurrent()
+            assertEquals(listOf(lease.sessionId), h.sessions)
+        }
+    }
+
+    @Test
+    fun operatorHomeUsesReferenceNeutralAttachAndStopsOnStaleHeadroom() {
+        val h = Harness()
+        h.lab.selectHeadroomProfile(HeadroomProfile.REFERENCE)
+        h.lab.startOperatorSession(session = 19)
+        assertEquals(listOf(19), h.sessions)
+        assertEquals(0, h.lab.state.value.labProbe.depth)
+        assertEquals(-300, h.lab.state.value.mixPeakThresholdMb)
+        h.lab.depth(40)
+        assertEquals(listOf(0), h.effect.depths)
+        h.peak(peakMb = -301)
+        h.lab.depth(40)
+        assertEquals(listOf(0, 40), h.effect.depths)
+        h.lab.onMixCaptureEnded(runId = requireNotNull(h.lab.state.value.runId))
+        assertFalse(h.lab.state.value.labProbe.awakened)
+        assertEquals(NativeCleanup.Restored, h.lab.state.value.nativeCleanup)
+        assertNull(h.lab.state.value.operatorSession)
+    }
+
+    @Test
+    fun operatorHomeRejectsReattachmentAfterUnconfirmedCleanup() {
+        val h = Harness()
+        h.lab.startOperatorSession(session = 19)
+        h.effect.controlled = false
+        h.lab.finish()
+        assertEquals(NativeCleanup.Unconfirmed, h.lab.state.value.nativeCleanup)
+        val result = runCatching { h.lab.startOperatorSession(session = 19) }
+        assertTrue(result.isFailure)
+        assertEquals(listOf(19), h.sessions)
+    }
+
+    private fun fixtureHome(
+        h: Harness,
+        scope: CoroutineScope,
+    ): PlaybackStore {
+        h.lab.onAnnouncement(open)
+        h.lab.authorize(open, lease)
+        assertFalse(h.lab.armFixtureHome())
+        h.lab.confirmIsolation()
+        assertTrue(h.lab.armFixtureHome())
+        val backend = FixtureHomeBackend(
+            attachment = h.lab,
+            scope = scope,
+            confirm = { lease },
+            routeAtArm = h.mediaRoute,
+            armed = h.lab.state.value,
+            expectedRoute = MutableStateFlow(ExpectedRoute.Unknown),
+        )
+        return PlaybackStore(backend = backend, scope = scope)
     }
 
     private fun startSpotify(): Harness {

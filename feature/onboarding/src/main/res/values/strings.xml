@@ -8,9 +8,9 @@
     <string name="onboarding_compatibility_title">Made for\nyour listening.</string>
     <string name="onboarding_compatibility_body">Not every app or device allows audio effects. Production enhancement is currently unavailable.</string>
     <string name="onboarding_permissions_title">Stay in control.</string>
-    <string name="onboarding_permissions_body">Bass Noir only asks for what an implemented feature needs. You can continue without granting access.</string>
+    <string name="onboarding_permissions_body">You can continue without granting access.</string>
     <string name="onboarding_ready_title">Make it yours.</string>
-    <string name="onboarding_ready_body">Adjust your preferred Depth on Home. The strings represent your request, while Service status explains processing availability. External enhancement remains unavailable.</string>
+    <string name="onboarding_ready_body">Set your preferred Depth on Home. Service status explains what processing is available.</string>
     <string name="onboarding_storage_error">Setup could not be saved. Your preferences have been preserved. Try again when storage is available.</string>
     <string name="onboarding_bass">Bass</string>
     <string name="onboarding_noir">Noir</string>

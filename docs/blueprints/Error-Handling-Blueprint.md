@@ -45,3 +45,10 @@ notification actions validate a process token and generation before dispatching;
 revalidates recovery. Current production never posts the future live notification, requests its
 permission or starts a processing FGS. Onboarding corruption has a distinct explanation and no
 unsafe reset/retry. A failed launch read offers safe reread without starting onboarding anew.
+
+For Settings and Notifications, track read and write failures independently. A failed read blocks
+edits. Reload preferences reconnects observation and clears retryable notices. A successful write
+can clear its own failure while the current read failure remains visible. Home observes Depth
+preference read failures after initial restoration and suspends persistence until valid storage is
+read again. The native route observation adapter rolls back a partial callback registration and
+retries unregistration when needed.

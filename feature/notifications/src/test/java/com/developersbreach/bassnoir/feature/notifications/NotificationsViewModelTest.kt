@@ -46,6 +46,9 @@ class NotificationsViewModelTest {
                 repository.read.value = AppPreferenceRead.Failed(failure = PreferenceFailure.Corruption)
                 runCurrent()
                 assertFalse(model.state.value.canRetry)
+                model.onEvent(NotificationsEvent.Update(value = PreferenceUpdate.ShowDepthInStatus(enabled = true)))
+                runCurrent()
+                assertFalse(model.state.value.preferences.showDepthInStatus)
                 assertNotNull(model.state.value.failure)
             } finally {
                 Dispatchers.resetMain()

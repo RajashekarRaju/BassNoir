@@ -21,8 +21,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.developersbreach.bassnoir.R
 import com.developersbreach.bassnoir.audio.engine.DynamicsProbeProfile
 import com.developersbreach.bassnoir.audio.engine.DynamicsProcessingProbe
 import com.developersbreach.bassnoir.audio.engine.initialConfig
@@ -32,6 +34,7 @@ import com.developersbreach.bassnoir.feasibility.diagnostics.ProbeDiagnostics
 import com.developersbreach.bassnoir.feasibility.diagnostics.describe
 import com.developersbreach.bassnoir.feasibility.probe.AudioProbeController
 import com.developersbreach.bassnoir.feasibility.session.ExternalAttachment
+import com.developersbreach.bassnoir.feasibility.session.ExternalAttachmentState
 import com.developersbreach.bassnoir.feasibility.session.FixtureConsentClient
 import com.developersbreach.bassnoir.feasibility.session.FixtureLease
 import com.developersbreach.bassnoir.feasibility.session.HeadroomProfile
@@ -39,6 +42,7 @@ import com.developersbreach.bassnoir.feasibility.session.SessionAnnouncement
 import com.developersbreach.bassnoir.feasibility.visualization.AudioSpectrumMonitor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
@@ -56,6 +60,7 @@ internal class ExternalAttachmentRuntime(
     private val consent = FixtureConsentClient(context = context)
     private val profile = DynamicsProbeProfile()
     private var capture: Job? = null
+    private var captureFailed = false
     private val diagnostics = ProbeDiagnostics(
         sink = { message ->
             logProbe(message = message)
@@ -109,7 +114,7 @@ internal class ExternalAttachmentRuntime(
             } else {
                 job.invokeOnCompletion { cause ->
                     capture = null
-                    done(cause == null || cause is CancellationException)
+                    done(!captureFailed && (cause == null || cause is CancellationException))
                 }
                 job.cancel()
             }
@@ -137,11 +142,31 @@ internal class ExternalAttachmentRuntime(
         id: String,
     ) {
         val state = attachment.state.value
-        if (state.runId != id || state.finishing || capture != null) return
-        val onPeak = attachment::onMixPeak
-        capture = scope.launch {
-            monitor.capture(SpectrumTarget(sessionId = 0, compareGlobal = false), meterState, onPeak)
+        if (state.runId != id || state.finishing || capture?.isCompleted == false) return
+        captureFailed = false
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            val watchdog = launch {
+                while (true) {
+                    delay(100)
+                    attachment.checkMixMonitor(runId = id)
+                }
+            }
+            try {
+                monitor.capture(SpectrumTarget(sessionId = 0, compareGlobal = false), meterState) { revision, peak ->
+                    attachment.onMixPeak(runId = id, revision = revision, peakMb = peak)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: RuntimeException) {
+                captureFailed = true
+                Log.w(BASS_DIAG_TAG, "External mix capture stopped", error)
+            } finally {
+                watchdog.cancel()
+                attachment.onMixCaptureEnded(runId = id)
+            }
         }
+        capture = job
+        job.start()
     }
 
     suspend fun confirm(
@@ -182,6 +207,8 @@ internal fun ExternalAttachmentPanel(
     var checking by remember {
         mutableStateOf(false)
     }
+    var fixtureHome by remember { mutableStateOf<Pair<String, ExternalAttachmentState>?>(null) }
+    var unknownHomeRoute by remember { mutableStateOf(false) }
     val permission = granted || localPermission || runtime.measureAllowed()
     val permissionRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         localPermission = it
@@ -318,6 +345,23 @@ internal fun ExternalAttachmentPanel(
                 Text("Confirm isolated effect chain")
             }
         }
+        if (lease != null && state.isolatedChainConfirmed && !probe.requested &&
+            state.headroomProfile == HeadroomProfile.REFERENCE
+        ) {
+            OutlinedButton(
+                enabled = !state.finishing && !checking && permission,
+                onClick = {
+                    val expected = runtime.expectedRoute()
+                    unknownHomeRoute = !expected.startsWith("expected:")
+                    if (!unknownHomeRoute && attachment.armFixtureHome()) {
+                        fixtureHome = expected to attachment.state.value
+                    }
+                },
+            ) {
+                Text(stringResource(R.string.fixture_home_open))
+            }
+            if (unknownHomeRoute) Text(stringResource(R.string.fixture_home_route_required))
+        }
         if (trial != null && !trial.released && !state.isolatedChainConfirmed) {
             OutlinedButton(enabled = !state.finishing, onClick = attachment::confirmSpotifyPreflight) {
                 Text("Confirm native preflight")
@@ -371,7 +415,8 @@ internal fun ExternalAttachmentPanel(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(0, 50, 100).forEach { depth ->
                     OutlinedButton(
-                        enabled = probe.depth != depth,
+                        enabled = probe.depth != depth &&
+                            (depth == 0 || state.mixPeakThresholdMb == null || state.mixReadyForBoost),
                         onClick = {
                             attachment.depth(depth)
                         },
@@ -381,9 +426,11 @@ internal fun ExternalAttachmentPanel(
                 }
             }
         }
+        val waitingForPeak = probe.awakened && state.mixPeakThresholdMb != null && !state.mixReadyForBoost
         Text(
             when {
                 !permission -> "Mix measurement permission unavailable"
+                waitingForPeak -> "Waiting for a fresh mix peak below the stop threshold"
                 settled && average?.levelDb != null -> "Global bass ${average.levelDb} dB relative"
                 settled -> "Settled FFT is below the tap resolution"
                 else -> spectrum.message ?: "Waiting for a settled measurement"
@@ -420,5 +467,8 @@ internal fun ExternalAttachmentPanel(
     }
     state.message?.let {
         Text(it, color = MaterialTheme.colorScheme.error)
+    }
+    fixtureHome?.let { (expected, armed) ->
+        FixtureHomeDialog(runtime = runtime, routeAtArm = expected, armed = armed, close = { fixtureHome = null })
     }
 }

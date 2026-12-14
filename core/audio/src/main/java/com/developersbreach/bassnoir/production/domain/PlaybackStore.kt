@@ -14,7 +14,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
@@ -162,6 +162,7 @@ class PlaybackStore(
     private var editedDepth = false
     private var preferencesReady = preferences == null
     private var readJob: Job? = null
+    private var preferenceReadFailed = false
 
     private data class DepthWrite(
         val depth: Int,
@@ -188,10 +189,13 @@ class PlaybackStore(
             restorePreferences()
             scope.launch {
                 depthWrites.receiveAsFlow().debounce { if (it.final) 0L else 120L }.collect { write ->
-                    if (preferencesReady && state.value.preferenceFailure != PreferenceFailure.Corruption) {
-                        recordPreferenceFailure(
-                            failure = preferences.save(DepthPreferences(preferredDepth = write.depth)),
-                        )
+                    if (preferencesReady && !preferenceReadFailed &&
+                        state.value.preferenceFailure != PreferenceFailure.Corruption
+                    ) {
+                        val failure = preferences.save(DepthPreferences(preferredDepth = write.depth))
+                        if (!preferenceReadFailed) {
+                            recordPreferenceFailure(failure = failure)
+                        }
                     }
                 }
             }
@@ -213,7 +217,9 @@ class PlaybackStore(
         intent: PlaybackIntent,
     ) {
         if (intent == PlaybackIntent.RetryPreferences) {
-            if (!preferencesReady && state.value.preferenceFailure?.canRetryStorage != false) {
+            if ((!preferencesReady || preferenceReadFailed) &&
+                state.value.preferenceFailure?.canRetryStorage != false
+            ) {
                 restorePreferences()
             } else if (preferencesReady && state.value.preferenceFailure?.canRetryStorage == true) {
                 depthWrites?.trySend(DepthWrite(state.value.requestedDepth, true))
@@ -282,32 +288,44 @@ class PlaybackStore(
         if (readJob?.isActive == true) return
         mutableState.value = state.value.copy(preferenceInitialization = PreferenceInitialization.Loading)
         readJob = scope.launch {
-            when (val read = repository.preferences.first()) {
-                is PreferenceRead.Available -> {
-                    if (!editedDepth) {
-                        mutableState.value = state.value.copy(requestedDepth = read.preferences.preferredDepth)
-                    }
-                    preferencesReady = true
-                    recordPreferenceFailure(failure = null)
-                    if (editedDepth) {
-                        depthWrites?.trySend(DepthWrite(state.value.requestedDepth, true))
-                    }
-                    val request = state.value.pendingRequest
-                    mutableState.value = state.value.copy(
-                        preferenceInitialization = PreferenceInitialization.Ready,
-                        pendingRequest = null,
-                    )
-                    if (request != null) {
-                        dispatch(intent = PlaybackIntent.SetRequest(request = request))
-                    }
-                }
+            repository.preferences.firstOrNull { read ->
+                applyPreferenceRead(read = read)
+                read is PreferenceRead.Failed
+            }
+        }
+    }
 
-                is PreferenceRead.Failed -> {
-                    mutableState.value = state.value.copy(
-                        preferenceInitialization = PreferenceInitialization.Failed,
-                    )
-                    recordPreferenceFailure(failure = read.failure)
+    private fun applyPreferenceRead(
+        read: PreferenceRead,
+    ) {
+        when (read) {
+            is PreferenceRead.Available -> {
+                if (preferencesReady && !preferenceReadFailed) return
+                preferenceReadFailed = false
+                if (!editedDepth) {
+                    mutableState.value = state.value.copy(requestedDepth = read.preferences.preferredDepth)
                 }
+                preferencesReady = true
+                recordPreferenceFailure(failure = null)
+                if (editedDepth) {
+                    depthWrites?.trySend(DepthWrite(state.value.requestedDepth, true))
+                }
+                val request = state.value.pendingRequest
+                mutableState.value = state.value.copy(
+                    preferenceInitialization = PreferenceInitialization.Ready,
+                    pendingRequest = null,
+                )
+                if (request != null) {
+                    dispatch(intent = PlaybackIntent.SetRequest(request = request))
+                }
+            }
+
+            is PreferenceRead.Failed -> {
+                preferenceReadFailed = true
+                mutableState.value = state.value.copy(
+                    preferenceInitialization = PreferenceInitialization.Failed,
+                )
+                recordPreferenceFailure(failure = read.failure)
             }
         }
     }

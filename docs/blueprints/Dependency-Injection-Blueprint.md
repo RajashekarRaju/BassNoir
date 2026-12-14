@@ -41,3 +41,8 @@ Onboarding's module uses `parametersOf(step)` for each destination-owned instanc
 binds actual package `AboutMetadata`, LaunchViewModel and ExpectedMediaOutput. Android tile and
 receiver entry points resolve the same process PlaybackStore; no feature or composable acts as a
 service locator. Native presentation builders and pure mappers require no injectable wrapper.
+
+The app backend definition delegates variant construction through its `di` package. Release creates
+`UnavailablePlaybackBackend`; debug creates the supervised `SupervisedPlaybackBackend`. Both feed the one
+process store. This does not require Koin definition overrides or a feature-specific store. Keep
+experimental adapters in the debug source set and verify their absence from the release APK.
