@@ -47,3 +47,7 @@ IO can be retried by resubscribing; cancellation and unexpected programmer error
 Startup explicit Depth edits win even when equal to the temporary default. Inert remembered
 requests are never replayed into PlaybackStore. Isolated graphs replace **both** repository
 contracts to avoid accidentally opening the process backing file twice.
+
+Notification request history shares this store: requested-before and observed-denial flags only.
+Persist the attempt before launching Android permission UI; a failed write prevents that request,
+while skipping remains available. Never persist permission grants or infer audio authorization.

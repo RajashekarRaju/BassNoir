@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.Lifecycle
 import com.developersbreach.bassnoir.core.navigation.NoirRoute
 import com.developersbreach.bassnoir.production.system.ExpectedMediaOutput
+import com.developersbreach.bassnoir.production.system.StatusNotificationCoordinator
 import com.developersbreach.bassnoir.production.ui.BassNoirApp
 
 class MainActivity : ComponentActivity() {
@@ -35,6 +36,11 @@ class MainActivity : ComponentActivity() {
             value.getBooleanExtra("open_service_status", false) -> NoirRoute.ServiceStatus
             else -> null
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        (application as BassNoirApplication).dependencies.get<StatusNotificationCoordinator>().refresh()
     }
 
     override fun onStart() {
@@ -63,6 +69,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         val graph = (application as BassNoirApplication).graph
+        graph.koin.get<StatusNotificationCoordinator>().start()
         setContent {
             val lifecycleState by lifecycle.currentStateFlow.collectAsState()
             BassNoirApp(

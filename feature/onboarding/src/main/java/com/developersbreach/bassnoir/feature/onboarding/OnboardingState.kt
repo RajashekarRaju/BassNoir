@@ -11,6 +11,9 @@ enum class OnboardingStep {
 
 data class OnboardingState(
     val step: OnboardingStep,
+    val notificationAccess: OnboardingNotificationAccess = OnboardingNotificationAccess.Unavailable,
+    val notificationBusy: Boolean = false,
+    val notificationEffect: OnboardingEffect? = null,
     val canRetry: Boolean = true,
     val saving: Boolean = false,
     val completed: Boolean = false,

@@ -9,6 +9,11 @@ in this build. Depth sets a preference, and Signal Path describes the expected o
 see the [development guide](docs/04-android.md#supervised-spotify-through-regular-home-debug-only).
 Simulated processing states remain available in debug previews.
 
+Onboarding includes optional Android notification permission and settings recovery, independently
+of audio availability. After setup, optional live status notifications follow the same playback store
+as Home, show selected Depth when enabled, and offer Details and a guarded Disable action.
+Notifications neither activate enhancement nor keep audio processing alive in the background.
+
 The app includes first-run onboarding, Home, Settings, Notifications, Quick Settings setup, Audio
 compatibility, Service status, and About. The debug build includes a separate diagnostic laboratory.
 

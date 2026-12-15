@@ -18,7 +18,10 @@ The store revalidates actions for every entry point. `SetRequest(Dormant)` is id
 Turning off requires detached and disabled evidence from the current generation without
 held native control. Unconfirmed cleanup blocks restart. Failed cleanup stays Interrupted
 through incomplete reports. A complete current-generation cleanup observation can clear
-it. Retry is a no-op while the backend lacks a proven recovery policy. An unavailable
+it. Retry is a no-op while the backend lacks a proven recovery policy. Explicit cleanup verification
+is a separate capability-gated domain intent: it cannot request enhancement, change generation or
+write preferences. Home must expose its localized recovery action for a supported failed-cleanup
+state, disable duplicate checks, and preserve Interrupted until native cleanup is confirmed. An unavailable
 backend remains distinct from a failed cleanup.
 
 ```kotlin
@@ -42,8 +45,10 @@ Native tile-add outcomes are typed Added/AlreadyAdded/NotAdded/Unavailable/Faile
 QuickSettingsState. System settings launch failures remain in NotificationsState. Expected output
 registration/query failures log typed permission/platform reasons and render Unknown. Native
 notification actions validate a process token and generation before dispatching; the domain
-revalidates recovery. Current production never posts the future live notification, requests its
-permission or starts a processing FGS. Onboarding corruption has a distinct explanation and no
+revalidates the generation and cancel-only recovery restriction atomically. Notification delivery
+reports typed access, preferences, publish and cancellation failures independently of audio. It
+cancels stale content when possible and offers an explicit Settings retry. No processing FGS starts. Optional notification permission is independent of audio eligibility: native launch
+and history persistence failures remain visible in OnboardingState, with a safe continue action. Onboarding corruption has a distinct explanation and no
 unsafe reset/retry. A failed launch read offers safe reread without starting onboarding anew.
 
 For Settings and Notifications, track read and write failures independently. A failed read blocks

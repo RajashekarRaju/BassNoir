@@ -26,6 +26,8 @@ android {
 
 dependencies {
     implementation(libs.koin.viewmodel)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.ktx)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(project(":core:audio"))

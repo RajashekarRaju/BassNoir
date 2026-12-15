@@ -46,3 +46,17 @@ The app backend definition delegates variant construction through its `di` packa
 `UnavailablePlaybackBackend`; debug creates the supervised `SupervisedPlaybackBackend`. Both feed the one
 process store. This does not require Koin definition overrides or a feature-specific store. Keep
 experimental adapters in the debug source set and verify their absence from the release APK.
+
+Onboarding's native permission reader and settings opener are stateless Activity boundary helpers
+in app, supplied to the feature route as callbacks. The route owns the ActivityResult launcher and
+resume observation; the destination ViewModel owns history persistence, policy and acknowledged
+actions. Native tests replace both preference views and the backend in their isolated test graph.
+
+Native notification delivery is an app-owned platform adapter behind the feature:notifications
+NotificationsDelivery port. App owns its Main process scope, Android sink and coordinator bindings;
+the coordinator receives PlaybackStore.state and the shared preferences repository by constructor.
+Start it at MainActivity, never in feature composables or preview graphs. Close its scope and
+observer with the graph. Settings observes only the port; platform receivers resolve the same
+process store/coordinator at their entry point. Isolated rendering tests start an isolated publisher
+explicitly and replace both preference views plus the backend. They never replace the real process
+binding or authorize an audio session.

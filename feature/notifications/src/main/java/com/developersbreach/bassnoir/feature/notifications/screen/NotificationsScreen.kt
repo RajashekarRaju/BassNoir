@@ -64,7 +64,7 @@ fun NotificationsScreen(
             icon = NoirIcons.Bell,
         )
         NoirSectionHeading(title = stringResource(R.string.notifications_live))
-        NoirNotice(message = stringResource(R.string.notifications_gated), warning = false)
+        NoirNotice(message = stringResource(state.liveDescription), warning = false)
         NoirSettingSwitch(
             title = stringResource(R.string.notifications_depth),
             description = stringResource(R.string.notifications_depth_description),

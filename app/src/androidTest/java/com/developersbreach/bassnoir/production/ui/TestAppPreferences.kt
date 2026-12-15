@@ -23,9 +23,18 @@ internal class TestAppPreferences(
         snapshots.value = AppPreferenceRead.Available(
             value = when (update) {
                 PreferenceUpdate.CompleteOnboarding -> current.copy(onboardingComplete = true)
+
                 is PreferenceUpdate.RememberDepth -> current.copy(rememberDepth = update.enabled)
+
                 is PreferenceUpdate.RememberRequest -> current.copy(rememberRequest = update.enabled)
+
                 is PreferenceUpdate.RememberedRequest -> current.copy(rememberedRequest = update.requested)
+
+                is PreferenceUpdate.NotificationRequestHistory -> current.copy(
+                    notificationRequested = true,
+                    notificationDenialObserved = update.denialObserved,
+                )
+
                 is PreferenceUpdate.ShowDepthInStatus -> current.copy(showDepthInStatus = update.enabled)
             },
         )

@@ -1,6 +1,8 @@
 package com.developersbreach.bassnoir.feasibility.session
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.media.audiofx.Visualizer
 import android.os.SystemClock
 import android.util.Log
@@ -35,9 +37,18 @@ import org.json.JSONObject
 
 /** Foreground, supervised experiment. No exported component, restored authorization or background service. */
 internal class SupervisedPlaybackBackend(
-    context: Context,
+    private val context: Context,
     override val expectedRoute: StateFlow<ExpectedRoute>,
 ) : PlaybackBackend {
+
+    override val supportsCleanupVerification = true
+
+    override fun verifyCleanup(
+        generation: Long,
+    ) {
+        if (busy || generation != this.generation || request != PlaybackRequest.Dormant) return
+        scope.launch { finish(reason = "cleanup_retry") }
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val directory = File(context.filesDir, "spotify-home").apply { mkdirs() }
@@ -175,8 +186,13 @@ internal class SupervisedPlaybackBackend(
         val attempt = generation
         mutable.value = mutable.value.copy(generation = generation, attachment = Attachment.Checking)
         val verified = verify(phase = "preflight", target = 0)
+        val monitorAllowed =
+            context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (!monitorAllowed) {
+            Log.w("BassNoirSpotify", "Output-mix monitoring permission absent; rerun supervised preparation")
+        }
         if (verified == null || attempt != generation || request != PlaybackRequest.Awakened ||
-            expectedRoute.value !is ExpectedRoute.Output
+            expectedRoute.value !is ExpectedRoute.Output || !monitorAllowed
         ) {
             busy = false
             publish(
@@ -228,7 +244,7 @@ internal class SupervisedPlaybackBackend(
         meter = null
         mutable.value = mutable.value.copy(
             generation = generation,
-            attachment = Attachment.Unknown,
+            attachment = if (uncertain.exists()) Attachment.Checking else Attachment.Unknown,
             control = NativeControl.Unknown,
             enabled = NativeEnabled.Unknown,
             actualDepth = null,
@@ -241,7 +257,7 @@ internal class SupervisedPlaybackBackend(
         publish(
             failure = if (!clean) {
                 PlaybackFailure.ReleaseFailed
-            } else if (reason == "user") {
+            } else if (reason == "user" || reason == "cleanup_retry") {
                 null
             } else {
                 PlaybackFailure.ServiceFailed
@@ -296,7 +312,11 @@ internal class SupervisedPlaybackBackend(
                 val response = runCatching { JSONObject(responseFile.readText()) }.getOrNull()
                 if (response?.optString("nonce") == nonce) {
                     val id = response.optInt("session")
-                    return id.takeIf { response.optBoolean("ok") && it > 0 }
+                    return id.takeIf {
+                        response.optBoolean(
+                            "ok",
+                        ) && acceptsVerifiedSession(phase = phase, session = it)
+                    }
                 }
                 delay(25.milliseconds)
             }

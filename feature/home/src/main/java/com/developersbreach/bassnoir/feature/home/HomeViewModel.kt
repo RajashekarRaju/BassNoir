@@ -21,9 +21,15 @@ class HomeViewModel(
     ) {
         when (event) {
             HomeEvent.FinishDepth -> store.dispatch(PlaybackIntent.FinishDepth)
+
             HomeEvent.RetryPreferences -> store.dispatch(PlaybackIntent.RetryPreferences)
-            HomeEvent.ToggleRequest -> store.dispatch(PlaybackIntent.Toggle)
+
+            HomeEvent.ToggleRequest -> store.dispatch(
+                if (store.state.value.canVerifyCleanup) PlaybackIntent.VerifyCleanup else PlaybackIntent.Toggle,
+            )
+
             is HomeEvent.ChangeDepth -> store.dispatch(PlaybackIntent.SetDepth(depth = event.percent))
+
             HomeEvent.OpenSettings -> Unit
         }
     }

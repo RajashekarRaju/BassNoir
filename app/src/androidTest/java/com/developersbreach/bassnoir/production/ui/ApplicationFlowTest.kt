@@ -79,7 +79,7 @@ class ApplicationFlowTest {
             .onNodeWithContentDescription("Back")
             .performClick()
         compose
-            .onNodeWithText("Sound, with\nmore depth.")
+            .onNodeWithText("Sound, with more depth.")
             .assertExists()
         compose
             .onNodeWithText("Continue")

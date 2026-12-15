@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.developersbreach.bassnoir.core.designsystem.NoirBackButton
 import com.developersbreach.bassnoir.core.designsystem.NoirColors
@@ -23,6 +25,7 @@ import com.developersbreach.bassnoir.core.designsystem.NoirInformationRow
 import com.developersbreach.bassnoir.core.designsystem.NoirNotice
 import com.developersbreach.bassnoir.core.designsystem.NoirPrimaryButton
 import com.developersbreach.bassnoir.core.designsystem.NoirScreenSurface
+import com.developersbreach.bassnoir.core.designsystem.NoirSecondaryButton
 import com.developersbreach.bassnoir.core.designsystem.NoirSpacing
 import com.developersbreach.bassnoir.core.designsystem.NoirStepIndicator
 import com.developersbreach.bassnoir.core.designsystem.NoirSupportRibbon
@@ -30,15 +33,22 @@ import com.developersbreach.bassnoir.core.designsystem.NoirText
 import com.developersbreach.bassnoir.core.designsystem.NoirTextRole
 import com.developersbreach.bassnoir.core.designsystem.NoirWordmark
 import com.developersbreach.bassnoir.core.ui.resolve
+import com.developersbreach.bassnoir.feature.onboarding.OnboardingNotificationAction
 import com.developersbreach.bassnoir.feature.onboarding.OnboardingState
 import com.developersbreach.bassnoir.feature.onboarding.OnboardingStep
 import com.developersbreach.bassnoir.feature.onboarding.R
+import com.developersbreach.bassnoir.feature.onboarding.description
+import com.developersbreach.bassnoir.feature.onboarding.primaryAction
+import com.developersbreach.bassnoir.feature.onboarding.primaryLabel
+import com.developersbreach.bassnoir.feature.onboarding.secondaryAction
+import com.developersbreach.bassnoir.feature.onboarding.secondaryLabel
 
 @Composable
 fun OnboardingScreen(
     state: OnboardingState,
     back: () -> Unit,
     next: () -> Unit,
+    notificationAction: (OnboardingNotificationAction) -> Unit = {},
 ) {
     NoirScreenSurface(dormant = true, motion = false) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -63,9 +73,10 @@ fun OnboardingScreen(
                             }
                         }
                         NoirSupportRibbon(
-                            expanded = state.step == OnboardingStep.Welcome || state.step == OnboardingStep.Ready,
+                            expanded = state.step != OnboardingStep.Permissions,
                             dormant = state.step == OnboardingStep.Permissions,
                             wide = true,
+                            fitVertically = state.step != OnboardingStep.Permissions,
                         )
                         Column(
                             Modifier.fillMaxWidth().padding(NoirSpacing.Content),
@@ -96,7 +107,11 @@ fun OnboardingScreen(
                                 OnboardingStep.Permissions -> R.string.onboarding_permissions_body
                                 OnboardingStep.Ready -> R.string.onboarding_ready_body
                             }
-                            NoirText(text = stringResource(title), role = NoirTextRole.Headline)
+                            NoirText(
+                                text = stringResource(title),
+                                role = NoirTextRole.Headline,
+                                modifier = Modifier.semantics { heading() },
+                            )
                             NoirText(text = stringResource(body), role = NoirTextRole.Lead)
                             when (state.step) {
                                 OnboardingStep.Compatibility -> {
@@ -126,33 +141,55 @@ fun OnboardingScreen(
                                     NoirInformationRow(
                                         icon = NoirIcons.Bell,
                                         title = stringResource(R.string.onboarding_notifications),
-                                        description = stringResource(R.string.onboarding_notifications_body),
+                                        description = stringResource(state.notificationAccess.description()),
                                     )
                                 }
 
-                                else -> {
-                                    Unit
-                                }
+                                else -> { }
                             }
                             state.failure?.let {
                                 NoirNotice(message = it.resolve(), warning = true)
                             }
                         }
                     }
-                    Column(Modifier.fillMaxWidth().padding(NoirSpacing.Content)) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(NoirSpacing.Content),
+                        verticalArrangement = Arrangement.spacedBy(NoirSpacing.ControlPadding),
+                    ) {
                         if (state.canRetry || state.saving) {
                             NoirPrimaryButton(
                                 label = stringResource(
                                     if (state.step == OnboardingStep.Ready) {
                                         R.string.onboarding_complete
+                                    } else if (state.step == OnboardingStep.Permissions) {
+                                        state.notificationAccess.primaryLabel()
                                     } else {
                                         R.string.onboarding_continue
                                     },
                                 ),
-                                onClick = next,
+                                onClick = {
+                                    if (state.step == OnboardingStep.Permissions) {
+                                        notificationAction(state.notificationAccess.primaryAction())
+                                    } else {
+                                        next()
+                                    }
+                                },
                                 loading = state.saving,
+                                enabled = !state.notificationBusy,
                                 modifier = Modifier.fillMaxWidth(),
                             )
+                        }
+                        if (state.step == OnboardingStep.Permissions) {
+                            state.notificationAccess.secondaryLabel()?.let { label ->
+                                NoirSecondaryButton(
+                                    label = stringResource(label),
+                                    enabled = !state.notificationBusy,
+                                    onClick = {
+                                        notificationAction(state.notificationAccess.secondaryAction())
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                         }
                     }
                 }
@@ -170,5 +207,19 @@ private fun OnboardingProgress(
         OnboardingStep.Compatibility -> 1
         OnboardingStep.Permissions, OnboardingStep.Ready -> 2
     }
-    NoirStepIndicator(step = selected, count = 3, modifier = Modifier.width(84.dp))
+    NoirStepIndicator(
+        step = selected,
+        count = 3,
+        completed = step == OnboardingStep.Ready,
+        description = stringResource(
+            if (step == OnboardingStep.Ready) {
+                R.string.onboarding_progress_complete
+            } else {
+                R.string.onboarding_progress_step
+            },
+            selected + 1,
+            3,
+        ),
+        modifier = Modifier.width(84.dp),
+    )
 }

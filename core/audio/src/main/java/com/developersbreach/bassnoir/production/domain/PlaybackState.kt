@@ -118,7 +118,12 @@ data class PlaybackState(
     val preferenceInitialization: PreferenceInitialization = PreferenceInitialization.Ready,
     val requestPreferenceFailure: PreferenceFailure? = null,
     val pendingRequest: PlaybackRequest? = null,
+    val cleanupVerificationSupported: Boolean = false,
 ) {
+
+    val canVerifyCleanup: Boolean
+        get() = cleanupVerificationSupported && request == PlaybackRequest.Dormant &&
+            requestRecovery == RequestRecovery.CleanupFailed && processing.attachment != Attachment.Checking
 
     private val cleanupUncertain: Boolean
         get() =

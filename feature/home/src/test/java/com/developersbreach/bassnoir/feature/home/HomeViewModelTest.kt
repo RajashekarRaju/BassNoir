@@ -31,6 +31,35 @@ import org.junit.Test
 class HomeViewModelTest {
 
     @Test
+    fun interruptedCleanupTapVerifiesCleanupWithoutRequestingEnhancement() {
+        runTest {
+            Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+            try {
+                val backend = RecordingBackend()
+                backend.supportsCleanupVerification = true
+                backend.processing.value = ProcessingEvidence(failure = PlaybackFailure.ReleaseFailed)
+                val store = PlaybackStore(backend = backend, scope = backgroundScope)
+                val model = HomeViewModel(store = store)
+                runCurrent()
+                assertTrue(model.state.value.canToggle)
+                assertTrue(model.state.value.canVerifyCleanup)
+                model.onEvent(HomeEvent.ToggleRequest)
+                assertEquals(1, backend.cleanupChecks)
+                assertTrue(backend.commands.isEmpty())
+                runCurrent()
+                assertFalse(model.state.value.canToggle)
+                backend.processing.value =
+                    ProcessingEvidence(attachment = Attachment.Detached, enabled = NativeEnabled.Disabled)
+                runCurrent()
+                assertEquals(HeroVisual.Dormant, model.state.value.visual)
+                assertFalse(model.state.value.canVerifyCleanup)
+            } finally {
+                Dispatchers.resetMain()
+            }
+        }
+    }
+
+    @Test
     fun reportsUnavailableAndBlocksAStaleRestartWhileCleanupIsUncertain() {
         runTest {
             Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
@@ -84,6 +113,15 @@ class HomeViewModelTest {
     }
 
     private class RecordingBackend : PlaybackBackend {
+
+        override var supportsCleanupVerification = false
+        var cleanupChecks = 0
+
+        override fun verifyCleanup(
+            generation: Long,
+        ) {
+            cleanupChecks++
+        }
 
         override val processing = MutableStateFlow(ProcessingEvidence())
         override val expectedRoute = MutableStateFlow<ExpectedRoute>(ExpectedRoute.Unknown)

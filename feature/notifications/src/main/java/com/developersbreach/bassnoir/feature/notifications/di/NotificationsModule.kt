@@ -8,7 +8,7 @@ import org.koin.dsl.module
 fun notificationsModule(): Module {
     return module {
         viewModel {
-            NotificationsViewModel(repository = get())
+            NotificationsViewModel(repository = get(), delivery = get())
         }
     }
 }

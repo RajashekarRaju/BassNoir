@@ -29,7 +29,8 @@ in `<Destination>Effect.kt`, for example `sealed interface ExampleEffect` with a
 `OpenSystemSettings` case for a destination that actually opens system settings. Document
 delivery lifetime and cancellation. A consequence that must survive recreation belongs in
 state with an acknowledgement, rather than an ephemeral Effect. Current Settings and Back
-events navigate synchronously. No effect flow or Effect file is needed.
+events navigate synchronously. Onboarding uses a separately named Effect in acknowledged destination state for native permission
+requests, settings and continuation. It is consumed before launch, and never persisted.
 
 Test restoration, duplicate dispatch, stale generations, durable failure and cancellation.
 Collect mapped flows with a controlled Main dispatcher in local tests.
@@ -38,4 +39,6 @@ Storage init state and queued requests are explicit PlaybackState fields. Depth 
 and request-memory write failure are independent, so one successful write cannot hide another
 failed preference. Onboarding owns durable saving/completed/failure state; launch independently
 observes the confirmed completion. Tile-add success is only a platform callback outcome, never an
-optimistic UI state. Notification permission is reconciled from Android on lifecycle changes.
+optimistic UI state. Notification permission is reconciled from Android on lifecycle changes. NotificationsViewModel
+observes its module-owned NotificationsDelivery port for actual permission, dismissal and typed
+delivery failure state. It never owns a second playback state or posts native notifications.

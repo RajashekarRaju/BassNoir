@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 sealed interface PlaybackIntent {
+    data object VerifyCleanup : PlaybackIntent
+
     data object Toggle : PlaybackIntent
 
     data object Retry : PlaybackIntent
@@ -26,6 +28,10 @@ sealed interface PlaybackIntent {
     data object RetryPreferences : PlaybackIntent
 
     data object FinishDepth : PlaybackIntent
+
+    data class CancelRequest(
+        val generation: Long,
+    ) : PlaybackIntent
 
     data class SetRequest(
         val request: PlaybackRequest,
@@ -88,12 +94,24 @@ private fun reduce(
                     )
                 }
 
+                is PlaybackIntent.CancelRequest -> {
+                    if (intent.generation == state.processing.generation &&
+                        state.requestRecovery == RequestRecovery.CanCancel
+                    ) {
+                        state.changeRequest(PlaybackRequest.Dormant)
+                    } else {
+                        state
+                    }
+                }
+
                 is PlaybackIntent.SetRequest -> {
                     state.changeRequest(intent.request)
                 }
 
                 // No backend can currently certify safe retry eligibility.
-                PlaybackIntent.Retry, PlaybackIntent.RetryPreferences, PlaybackIntent.FinishDepth -> {
+                PlaybackIntent.Retry, PlaybackIntent.RetryPreferences, PlaybackIntent.FinishDepth,
+                PlaybackIntent.VerifyCleanup,
+                -> {
                     state
                 }
 
@@ -145,6 +163,7 @@ class PlaybackStore(
 
     private val mutableState = MutableStateFlow(
         PlaybackState(
+            cleanupVerificationSupported = backend.supportsCleanupVerification,
             preferenceInitialization = if (preferences == null) {
                 PreferenceInitialization.Ready
             } else {
@@ -216,6 +235,15 @@ class PlaybackStore(
     fun dispatch(
         intent: PlaybackIntent,
     ) {
+        if (intent == PlaybackIntent.VerifyCleanup) {
+            if (state.value.canVerifyCleanup) {
+                mutableState.value = state.value.copy(
+                    processing = state.value.processing.copy(attachment = Attachment.Checking),
+                )
+                backend.verifyCleanup(state.value.processing.generation)
+            }
+            return
+        }
         if (intent == PlaybackIntent.RetryPreferences) {
             if ((!preferencesReady || preferenceReadFailed) &&
                 state.value.preferenceFailure?.canRetryStorage != false

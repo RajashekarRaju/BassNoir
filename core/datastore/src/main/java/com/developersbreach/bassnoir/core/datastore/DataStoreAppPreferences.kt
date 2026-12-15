@@ -18,6 +18,8 @@ internal object PreferenceKeys {
     val RememberDepth = booleanPreferencesKey("remember_depth")
     val RememberRequest = booleanPreferencesKey("remember_request")
     val RememberedRequest = booleanPreferencesKey("remembered_request")
+    val NotificationRequested = booleanPreferencesKey("notification_requested")
+    val NotificationDenial = booleanPreferencesKey("notification_denial_observed")
     val ShowDepth = booleanPreferencesKey("show_depth_in_status")
 }
 
@@ -37,6 +39,8 @@ internal class DataStoreAppPreferences(
             rememberRequest = this[PreferenceKeys.RememberRequest] ?: true,
             rememberedRequest = this[PreferenceKeys.RememberedRequest] ?: false,
             showDepthInStatus = this[PreferenceKeys.ShowDepth] ?: true,
+            notificationRequested = this[PreferenceKeys.NotificationRequested] ?: false,
+            notificationDenialObserved = this[PreferenceKeys.NotificationDenial] ?: false,
         )
     }
 
@@ -63,6 +67,11 @@ internal class DataStoreAppPreferences(
                 when (update) {
                     PreferenceUpdate.CompleteOnboarding -> {
                         values[PreferenceKeys.Onboarding] = true
+                    }
+
+                    is PreferenceUpdate.NotificationRequestHistory -> {
+                        values[PreferenceKeys.NotificationRequested] = true
+                        values[PreferenceKeys.NotificationDenial] = update.denialObserved
                     }
 
                     is PreferenceUpdate.RememberDepth -> {

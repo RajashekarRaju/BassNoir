@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -23,12 +24,44 @@ import org.junit.Test
 class NotificationsViewModelTest {
 
     @Test
+    fun deliveryStateUpdatesSettingsAndRetryRefreshesOnlyPresentation() {
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            try {
+                val delivery = Delivery()
+                val model = NotificationsViewModel(repository = Repository(), delivery = delivery)
+                runCurrent()
+                delivery.state.value = NotificationsDeliveryState(
+                    permissionEnabled = true,
+                    failure = NotificationsDeliveryFailure.Publish,
+                )
+                runCurrent()
+                assertTrue(model.state.value.permissionEnabled)
+                assertNotNull(model.state.value.failure)
+                assertTrue(model.state.value.canRetry)
+                model.onEvent(NotificationsEvent.Retry)
+                runCurrent()
+                assertEquals(1, delivery.refreshes)
+                delivery.state.value = NotificationsDeliveryState(permissionEnabled = true, published = true)
+                runCurrent()
+                assertNull(model.state.value.failure)
+                delivery.state.value = NotificationsDeliveryState(dismissed = true)
+                runCurrent()
+                assertFalse(model.state.value.permissionEnabled)
+                assertTrue(model.state.value.delivery.dismissed)
+            } finally {
+                Dispatchers.resetMain()
+            }
+        }
+    }
+
+    @Test
     fun writeFailureRetainsSavedValuesAndRetryReloadsWithoutFabricatingSuccess() {
         runTest {
             Dispatchers.setMain(StandardTestDispatcher(testScheduler))
             try {
                 val repository = Repository()
-                val model = NotificationsViewModel(repository = repository)
+                val model = NotificationsViewModel(repository = repository, delivery = Delivery())
                 runCurrent()
                 assertFalse(model.state.value.loading)
                 repository.failure = PreferenceFailure.Write
@@ -53,6 +86,16 @@ class NotificationsViewModelTest {
             } finally {
                 Dispatchers.resetMain()
             }
+        }
+    }
+
+    private class Delivery : NotificationsDelivery {
+
+        override val state = MutableStateFlow(NotificationsDeliveryState())
+        var refreshes = 0
+
+        override fun refresh() {
+            refreshes++
         }
     }
 

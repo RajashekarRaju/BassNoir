@@ -1,5 +1,6 @@
 package com.developersbreach.bassnoir.feature.home.screen
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
@@ -89,6 +90,7 @@ internal fun HomeScreen(
                     status = status,
                     label = state.label,
                     requested = state.requested,
+                    verifyCleanup = state.canVerifyCleanup,
                     enabled = state.canToggle,
                     failure = state.failure,
                     depth = state.depth,
@@ -117,7 +119,9 @@ internal fun HomeScreen(
                         },
                         modifier = Modifier.padding(top = NoirSpacing.Section + tallSpace * .10f),
                     )
-                    if (status != HeroVisual.Interrupted && status != HeroVisual.Unavailable) {
+                    if (state.showCleanupNotice ||
+                        (status != HeroVisual.Interrupted && status != HeroVisual.Unavailable)
+                    ) {
                         state.failure?.let {
                             NoirNotice(message = it.resolve(), warning = true, modifier = Modifier.padding(top = 8.dp))
                         }
@@ -152,6 +156,7 @@ private fun HomeHero(
     status: HeroVisual,
     label: UiText,
     requested: Boolean,
+    verifyCleanup: Boolean,
     enabled: Boolean,
     failure: UiText?,
     depth: Int,
@@ -164,7 +169,10 @@ private fun HomeHero(
     val focused by interactions.collectIsFocusedAsState()
     val haptics = LocalHapticFeedback.current
     val request = stringResource(if (requested) R.string.request_awakened else R.string.request_dormant)
-    val announcement = if (failure != null) {
+    val cleanupAction = stringResource(R.string.home_cleanup_action)
+    val announcement = if (verifyCleanup) {
+        stringResource(R.string.home_request_with_issue, cleanupAction, failure?.resolve().orEmpty())
+    } else if (failure != null) {
         stringResource(R.string.home_request_with_issue, request, failure.resolve())
     } else {
         request
@@ -177,15 +185,28 @@ private fun HomeHero(
             .fillMaxWidth()
             .height(artworkHeight + extraHeight)
             .clipToBounds()
-            .toggleable(
-                value = requested,
-                enabled = enabled,
-                role = Role.Switch,
-                interactionSource = interactions,
-                indication = null,
-                onValueChange = {
-                    haptics.noirRequestChanged(it)
-                    onToggle()
+            .then(
+                if (verifyCleanup) {
+                    Modifier.clickable(
+                        enabled = enabled,
+                        role = Role.Button,
+                        onClickLabel = cleanupAction,
+                        interactionSource = interactions,
+                        indication = null,
+                        onClick = onToggle,
+                    )
+                } else {
+                    Modifier.toggleable(
+                        value = requested,
+                        enabled = enabled,
+                        role = Role.Switch,
+                        interactionSource = interactions,
+                        indication = null,
+                        onValueChange = {
+                            haptics.noirRequestChanged(it)
+                            onToggle()
+                        },
+                    )
                 },
             ).semantics {
                 stateDescription = announcement

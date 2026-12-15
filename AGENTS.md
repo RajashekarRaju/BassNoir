@@ -9,8 +9,11 @@ Put Koin definitions in the owning module's `di` package. App assembles the grap
 Event and applicable Effect contracts in separate feature-root files. Persist only implemented
 preferences through `core:datastore`. Enforce request and recovery restrictions in the audio store.
 Both preference repository views must share one DataStore. Isolated tests replace both views.
-Remembered requests are inert; process startup remains Dormant. Do not request notification access
-or post the future live status notification while the production backend remains unavailable.
+Remembered requests are inert; process startup remains Dormant. Optional notification access is independent of audio eligibility. Request only after an explicit user
+action; keep skip available, reconcile Android state on resume, and never treat a false callback as
+proof of denial. Native status delivery observes the authoritative PlaybackStore and confirmed
+preferences. Keep it silent, optional, dismissible and generation-guarded; it grants no audio
+authority or background execution. Preserve its expiry lease and separate delivery error handling.
 Use `:app:assembleDebugAndroidTest` for the application suite; avoid assembling unused library test APKs.
 Keep the [development guide](docs/04-android.md) and [state contract](docs/03-state-contract.md) current.
 Follow the root `.editorconfig` and run `./gradlew ktlintCheck` for Kotlin and Gradle Kotlin changes.

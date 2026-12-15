@@ -8,6 +8,8 @@ data class AppPreferences(
     val rememberRequest: Boolean = true,
     val rememberedRequest: Boolean = false,
     val showDepthInStatus: Boolean = true,
+    val notificationRequested: Boolean = false,
+    val notificationDenialObserved: Boolean = false,
 )
 
 sealed interface AppPreferenceRead {
@@ -22,6 +24,11 @@ sealed interface AppPreferenceRead {
 
 sealed interface PreferenceUpdate {
     data object CompleteOnboarding : PreferenceUpdate
+
+    /** History only; Android remains authoritative for grants and current notification availability. */
+    data class NotificationRequestHistory(
+        val denialObserved: Boolean,
+    ) : PreferenceUpdate
 
     data class RememberDepth(
         val enabled: Boolean,

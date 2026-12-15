@@ -43,6 +43,9 @@ class AppPreferencesTest {
             open { app, depth ->
                 coroutineScope {
                     launch {
+                        assertNull(app.update(PreferenceUpdate.NotificationRequestHistory(denialObserved = true)))
+                    }
+                    launch {
                         assertNull(app.update(PreferenceUpdate.CompleteOnboarding))
                     }
                     launch {
@@ -59,6 +62,8 @@ class AppPreferencesTest {
             open { app, depth ->
                 val saved = (app.appPreferences.first() as AppPreferenceRead.Available).value
                 assertTrue(saved.onboardingComplete)
+                assertTrue(saved.notificationRequested)
+                assertTrue(saved.notificationDenialObserved)
                 assertTrue(saved.rememberedRequest)
                 assertFalse(saved.showDepthInStatus)
                 assertEquals(39, (depth.preferences.first() as PreferenceRead.Available).preferences.preferredDepth)

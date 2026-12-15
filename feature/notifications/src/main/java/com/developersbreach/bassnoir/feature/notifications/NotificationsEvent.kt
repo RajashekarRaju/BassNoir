@@ -10,10 +10,6 @@ sealed interface NotificationsEvent {
         val success: Boolean,
     ) : NotificationsEvent
 
-    data class PermissionChanged(
-        val enabled: Boolean,
-    ) : NotificationsEvent
-
     data object Retry : NotificationsEvent
 
     data class Update(

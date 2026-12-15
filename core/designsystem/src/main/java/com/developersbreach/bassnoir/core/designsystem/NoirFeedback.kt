@@ -25,8 +25,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.window.Dialog
 
 @Composable
@@ -93,11 +96,20 @@ fun NoirStepIndicator(
     step: Int,
     count: Int,
     modifier: Modifier = Modifier,
+    completed: Boolean = false,
+    description: String? = null,
 ) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(NoirSpacing.StepGap)) {
+    require(count > 0 && step in 0 until count)
+    Row(
+        modifier.semantics {
+            progressBarRangeInfo = ProgressBarRangeInfo(if (completed) 1f else (step + 1f) / count, 0f..1f, count - 1)
+            description?.let { stateDescription = it }
+        },
+        horizontalArrangement = Arrangement.spacedBy(NoirSpacing.StepGap),
+    ) {
         repeat(count) { index ->
             val color = when {
-                index == step -> NoirColors.Violet
+                completed || index == step -> NoirColors.Violet
                 index < step -> NoirColors.Violet.copy(alpha = .45f)
                 else -> NoirColors.Line
             }

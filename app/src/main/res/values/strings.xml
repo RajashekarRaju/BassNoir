@@ -16,5 +16,11 @@
     <string name="notification_details">Details</string>
     <string name="notification_disable">Disable request</string>
     <string name="notification_title_depth">%1$s · Depth %2$s</string>
-    <string name="notification_result_description">View details for processing availability and your request.</string>
+    <string name="notification_body_dormant">Enhancement is off.</string>
+    <string name="notification_body_awakening">Checking supported playback.</string>
+    <string name="notification_body_awakened">Enhancement is active.</string>
+    <string name="notification_body_waiting">Waiting for supported playback.</string>
+    <string name="notification_body_unavailable">Enhancement is unavailable. Open details for the reason.</string>
+    <string name="notification_body_releasing">Turning enhancement off. Cleanup is not confirmed yet.</string>
+    <string name="notification_body_interrupted">Enhancement was interrupted. Open details to check cleanup.</string>
 </resources>

@@ -76,6 +76,13 @@ def verify_chains(flinger, phase, session, pid):
             raise ValueError('Effect client owner differs from Bass Noir')
 
 
+def prepare_meter(shell, phase):
+    # --arm authorizes this actual output-mix meter. Reinstall resets its runtime grant;
+    # never cache the startup grant across attachment attempts, or grant during cleanup.
+    if phase == 'preflight':
+        shell('pm', 'grant', PACKAGE, 'android.permission.RECORD_AUDIO')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--serial', required=True)
@@ -106,7 +113,7 @@ def main():
     uid = int(re.search(r'^package:com.spotify.music uid:(\d+)$', uid_text, re.M)[1])
     shell('am', 'start', '-n', PACKAGE + '/.MainActivity')
     # This is a real output-mix meter, not microphone capture or compatibility simulation.
-    shell('pm', 'grant', PACKAGE, 'android.permission.RECORD_AUDIO')
+    prepare_meter(shell, 'preflight')
     identity = None
     last_nonce = None
     saved_active = False
@@ -130,6 +137,7 @@ def main():
             response = dict(nonce=nonce, ok=False, session=challenge['session'])
             snapshots = {}
             try:
+                prepare_meter(shell, phase)
                 jobs = {key: pool.submit(shell, *command) for key, command in {
                     'audio': ('dumpsys', 'audio'), 'policy': ('dumpsys', 'media.audio_policy'),
                     'media': ('dumpsys', 'media_session'),

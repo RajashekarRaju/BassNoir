@@ -23,6 +23,35 @@ def chain(session, name, pid=123):
 class SpotifyHomeTest(unittest.TestCase):
     policy = '-STRATEGY_MEDIA (id: 0)\n      Selected Device: {AUDIO_DEVICE_OUT_SPEAKER, @:}'
 
+    def test_reinstall_permission_reset_is_repaired_for_each_preflight(self):
+        device = {'granted': False}
+        commands = []
+
+        def shell(*parts):
+            commands.append(parts)
+            device['granted'] = True
+
+        HOME.prepare_meter(shell, 'preflight')
+        self.assertTrue(device['granted'])
+        device['granted'] = False  # Reinstall while the same host supervisor remains running.
+        HOME.prepare_meter(shell, 'preflight')
+        self.assertTrue(device['granted'])
+        self.assertEqual([('pm', 'grant', HOME.PACKAGE, 'android.permission.RECORD_AUDIO')] * 2, commands)
+
+    def test_monitor_access_is_never_changed_by_active_or_cleanup_checks(self):
+        def shell(*parts):
+            self.fail('Only an explicitly armed attachment preflight may prepare the meter')
+
+        HOME.prepare_meter(shell, 'active')
+        HOME.prepare_meter(shell, 'cleanup')
+
+    def test_failed_meter_preparation_propagates_to_preflight_rejection(self):
+        def shell(*parts):
+            raise subprocess.CalledProcessError(1, parts)
+
+        with self.assertRaises(subprocess.CalledProcessError):
+            HOME.prepare_meter(shell, 'preflight')
+
     def test_home_route_verification_accepts_every_volume_and_mute(self):
         for level in range(26):
             for muted in ('true', 'false'):

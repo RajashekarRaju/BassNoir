@@ -48,3 +48,12 @@ class FeatureContractsTest(unittest.TestCase):
             errors = check(root)
             self.assertTrue(any('cross-owner import' in error for error in errors))
             self.assertTrue(any('DataStore is owned' in error for error in errors))
+
+    def test_features_cannot_own_native_notification_publishing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            feature = self.fixture(root)
+            (feature / 'Bad.kt').write_text('import android.app.NotificationManager\n'
+                                          'import androidx.core.app.NotificationCompat')
+            errors = check(root)
+            self.assertEqual(2, sum('native notification delivery belongs' in error for error in errors))

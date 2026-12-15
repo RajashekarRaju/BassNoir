@@ -41,3 +41,16 @@ Use resource-backed text, semantic headings, and a minimum 48 dp touch target fo
 controls. Check compact windows, landscape, large text, RTL, reduced motion, and actual system
 insets. Native permissions, notification surfaces, and the Quick Settings tile follow Android
 styling.
+
+## Onboarding refinement
+
+The repository theme and component catalog remain authoritative: preserve bundled Latin display/
+interface fonts and String Accent controls. No approved typography/button replacement was found.
+All four destinations share one safe-inset, minimum-viewport-height scroll layout. Its top content
+anchors are independent of footer action count; oversized text/content increases scroll extent,
+not the top anchor position. Compatibility joins Welcome/Ready's expressive art; Permissions keeps
+its restrained static art. The decorative support ribbon is static, distinct from Home's animation.
+The onboarding-only fit uses a 245-unit envelope (244.83 units including stroke is the conservative
+analytic bound), preserving edge-to-edge horizontal geometry, density and palette. Default support
+consumers and Home do not opt in. Ready uses READY and three fully highlighted segments with
+completion semantics. Permission fixture variants do not establish real platform behavior.

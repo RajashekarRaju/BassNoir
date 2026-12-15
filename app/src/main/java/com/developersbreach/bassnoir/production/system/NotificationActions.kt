@@ -12,11 +12,8 @@ import com.developersbreach.bassnoir.BassNoirApplication
 import com.developersbreach.bassnoir.MainActivity
 import com.developersbreach.bassnoir.R
 import com.developersbreach.bassnoir.production.domain.PlaybackIntent
-import com.developersbreach.bassnoir.production.domain.PlaybackRequest
-import com.developersbreach.bassnoir.production.domain.PlaybackState
 import com.developersbreach.bassnoir.production.domain.PlaybackStatus
 import com.developersbreach.bassnoir.production.domain.PlaybackStore
-import com.developersbreach.bassnoir.production.domain.RequestRecovery
 import java.text.NumberFormat
 import java.util.UUID
 
@@ -33,9 +30,7 @@ class NotificationRevokeReceiver : BroadcastReceiver() {
             return
         }
         val store = (context.applicationContext as BassNoirApplication).dependencies.get<PlaybackStore>()
-        if (intent.getLongExtra(Generation, -1L) == store.state.value.processing.generation) {
-            store.dispatch(PlaybackIntent.SetRequest(request = PlaybackRequest.Dormant))
-        }
+        store.dispatch(PlaybackIntent.CancelRequest(generation = intent.getLongExtra(Generation, -1L)))
     }
 
     internal companion object {
@@ -48,7 +43,30 @@ class NotificationRevokeReceiver : BroadcastReceiver() {
     }
 }
 
-/** Presentation boundary for a future validated backend; production currently never posts it. */
+/** Dismissal closes presentation for this generation without changing the audio request. */
+class NotificationDismissReceiver : BroadcastReceiver() {
+
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
+        if (intent.action != DismissAction || !intent.hasExtra(NotificationRevokeReceiver.Generation) ||
+            intent.getStringExtra(NotificationRevokeReceiver.ProcessToken) != NotificationRevokeReceiver.processToken
+        ) {
+            return
+        }
+        (context.applicationContext as BassNoirApplication)
+            .dependencies
+            .get<StatusNotificationCoordinator>()
+            .dismiss(intent.getLongExtra(NotificationRevokeReceiver.Generation, -1L))
+    }
+
+    internal companion object {
+        const val DismissAction = "com.developersbreach.bassnoir.DISMISS_STATUS"
+    }
+}
+
+/** Native Android presentation of confirmed store status; never activates processing. */
 internal class StatusNotificationPresentation(
     private val context: Context,
 ) {
@@ -66,8 +84,7 @@ internal class StatusNotificationPresentation(
     }
 
     fun build(
-        state: PlaybackState,
-        showDepth: Boolean,
+        content: StatusNotificationContent,
     ): Notification {
         val details = PendingIntent.getActivity(
             context,
@@ -76,7 +93,7 @@ internal class StatusNotificationPresentation(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val label = context.getString(
-            when (state.status) {
+            when (content.status) {
                 PlaybackStatus.Awakened -> R.string.tile_active
                 PlaybackStatus.Dormant -> R.string.tile_off
                 PlaybackStatus.Unavailable -> R.string.tile_unavailable
@@ -88,24 +105,47 @@ internal class StatusNotificationPresentation(
         )
         val percent = NumberFormat
             .getPercentInstance(context.resources.configuration.locales[0])
-            .format(state.requestedDepth / 100.0)
-        val title = if (showDepth) {
+            .format((content.depth ?: 0) / 100.0)
+        val title = if (content.depth != null) {
             context.getString(R.string.notification_title_depth, label, percent)
         } else {
             label
         }
+        val dismissalIdentity = Uri
+            .Builder()
+            .scheme("bassnoir")
+            .authority("dismiss")
+            .appendPath(NotificationRevokeReceiver.processToken)
+            .appendPath(content.generation.toString())
+            .build()
         val builder = Notification
             .Builder(context, Channel)
             .setSmallIcon(R.drawable.noir_tile)
             .setContentTitle(title)
-            .setContentText(context.getString(R.string.notification_result_description))
-            .setContentIntent(details)
+            .setContentText(context.getString(content.bodyResource()))
+            .setCategory(Notification.CATEGORY_STATUS)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setAutoCancel(false)
+            .setTimeoutAfter(StatusNotificationCoordinator.LeaseMillis)
+            .setDeleteIntent(
+                PendingIntent.getBroadcast(
+                    context,
+                    12,
+                    Intent(context, NotificationDismissReceiver::class.java)
+                        .setAction(NotificationDismissReceiver.DismissAction)
+                        .setData(dismissalIdentity)
+                        .putExtra(NotificationRevokeReceiver.ProcessToken, NotificationRevokeReceiver.processToken)
+                        .putExtra(NotificationRevokeReceiver.Generation, content.generation),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                ),
+            ).setContentIntent(details)
             .addAction(
                 Notification.Action
                     .Builder(null, context.getString(R.string.notification_details), details)
                     .build(),
             )
-        if (state.requestRecovery == RequestRecovery.CanCancel) {
+        if (content.canDisable) {
             val revoke = PendingIntent.getBroadcast(
                 context,
                 11,
@@ -120,12 +160,12 @@ internal class StatusNotificationPresentation(
                             .authority("notification")
                             .appendPath(
                                 NotificationRevokeReceiver.processToken,
-                            ).appendPath(state.processing.generation.toString())
+                            ).appendPath(content.generation.toString())
                             .build(),
                     ).putExtra(
                         NotificationRevokeReceiver.ProcessToken,
                         NotificationRevokeReceiver.processToken,
-                    ).putExtra(NotificationRevokeReceiver.Generation, state.processing.generation),
+                    ).putExtra(NotificationRevokeReceiver.Generation, content.generation),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             builder.addAction(
@@ -139,5 +179,17 @@ internal class StatusNotificationPresentation(
 
     companion object {
         const val Channel = "bass_noir_status"
+    }
+}
+
+internal fun StatusNotificationContent.bodyResource(): Int {
+    return when (status) {
+        PlaybackStatus.Dormant -> R.string.notification_body_dormant
+        PlaybackStatus.Awakening -> R.string.notification_body_awakening
+        PlaybackStatus.Awakened -> R.string.notification_body_awakened
+        PlaybackStatus.Waiting -> R.string.notification_body_waiting
+        PlaybackStatus.Unavailable -> R.string.notification_body_unavailable
+        PlaybackStatus.Releasing -> R.string.notification_body_releasing
+        PlaybackStatus.Interrupted -> R.string.notification_body_interrupted
     }
 }

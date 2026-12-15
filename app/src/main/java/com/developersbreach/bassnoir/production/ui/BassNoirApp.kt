@@ -1,18 +1,15 @@
 package com.developersbreach.bassnoir.production.ui
 
-import android.app.NotificationManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.developersbreach.bassnoir.R
 import com.developersbreach.bassnoir.core.designsystem.NoirNotice
@@ -39,6 +36,7 @@ import com.developersbreach.bassnoir.feature.servicestatus.screen.ServiceStatusR
 import com.developersbreach.bassnoir.feature.settings.SettingsViewModel
 import com.developersbreach.bassnoir.feature.settings.screen.SettingsRoute
 import com.developersbreach.bassnoir.production.system.addBassNoirTile
+import com.developersbreach.bassnoir.production.system.notificationPermissionSnapshot
 import com.developersbreach.bassnoir.production.system.openNotificationSettings
 import org.koin.compose.KoinIsolatedContext
 import org.koin.compose.viewmodel.koinViewModel
@@ -72,14 +70,6 @@ private fun BassNoirNavHost(
     onNativeDestinationHandled: () -> Unit,
 ) {
     val activity = checkNotNull(LocalActivity.current)
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val lifecycleState by lifecycle.currentStateFlow.collectAsStateWithLifecycle()
-    val permissionEnabled = remember(lifecycleState) {
-        activity
-            .getSystemService(NotificationManager::class.java)
-            ?.areNotificationsEnabled() ==
-            true
-    }
     val startup by launch.state.collectAsStateWithLifecycle()
     var stack by rememberSaveable {
         mutableStateOf<List<String>>(emptyList())
@@ -200,7 +190,6 @@ private fun BassNoirNavHost(
                     back = back,
                     navigate = navigate,
                     openSystemSettings = activity::openNotificationSettings,
-                    permissionEnabled = permissionEnabled,
                 )
             }
 
@@ -244,6 +233,8 @@ private fun BassNoirNavHost(
                         },
                     ),
                     back = back,
+                    notificationSnapshot = activity::notificationPermissionSnapshot,
+                    openNotificationSettings = activity::openNotificationSettings,
                 ) {
                     navigate(
                         when (destination) {

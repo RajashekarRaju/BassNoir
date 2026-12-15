@@ -23,10 +23,16 @@ sealed interface PlaybackCommand {
  * Route reporting is independent.
  */
 interface PlaybackBackend {
+    val supportsCleanupVerification: Boolean get() = false
     val processing: StateFlow<ProcessingEvidence>
     val expectedRoute: StateFlow<ExpectedRoute>
 
     fun submit(
         command: PlaybackCommand,
     )
+
+    /** Explicit read-only recovery; must never attach or reclaim an effect. */
+    fun verifyCleanup(
+        generation: Long,
+    ) { }
 }

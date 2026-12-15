@@ -3,7 +3,9 @@
 Keep the ViewModel, State, Event and separately named mapper at the feature package root.
 Keep navigation adapters and stateless screens under `screen`, and move distinctive
 rendering into feature-owned components only when it improves readability. An Effect gets
-its own file when a destination has an implemented effect. Current destinations use synchronous host callbacks and durable state; none need an Effect contract.
+its own file when a destination has an implemented effect. Onboarding uses an acknowledged Effect contract for native permission/settings host actions.
+Register the ActivityResult launcher unconditionally, reconcile on resume and keep action eligibility
+in the ViewModel/mapper. Never treat a false callback alone as a user denial.
 
 ```text
 feature/home/src/main/java/com/developersbreach/bassnoir/feature/home/

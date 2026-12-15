@@ -1,10 +1,13 @@
 package com.developersbreach.bassnoir.feature.home
 
 import com.developersbreach.bassnoir.core.designsystem.NoirIcons
+import com.developersbreach.bassnoir.core.ui.UiText
 import com.developersbreach.bassnoir.core.ui.label
 import com.developersbreach.bassnoir.core.ui.message
+import com.developersbreach.bassnoir.production.domain.Attachment
 import com.developersbreach.bassnoir.production.domain.DepthCapability
 import com.developersbreach.bassnoir.production.domain.ExpectedRoute
+import com.developersbreach.bassnoir.production.domain.PlaybackFailure
 import com.developersbreach.bassnoir.production.domain.PlaybackRequest
 import com.developersbreach.bassnoir.production.domain.PlaybackState
 import com.developersbreach.bassnoir.production.domain.PlaybackStatus
@@ -24,11 +27,27 @@ internal fun PlaybackState.toHomeState(): HomeState {
             PlaybackStatus.Interrupted -> HeroVisual.Interrupted
         },
         requested = request == PlaybackRequest.Awakened,
-        canToggle = requestRecovery == RequestRecovery.CanRequest || requestRecovery == RequestRecovery.CanCancel,
+        canToggle = requestRecovery == RequestRecovery.CanRequest || requestRecovery == RequestRecovery.CanCancel ||
+            canVerifyCleanup,
+        canVerifyCleanup = canVerifyCleanup,
+        showCleanupNotice = request == PlaybackRequest.Dormant && processing.failure == PlaybackFailure.ReleaseFailed &&
+            cleanupVerificationSupported,
         depth = requestedDepth,
         fixedDepth = processing.depthCapability == DepthCapability.Fixed,
         route = expectedRoute.toSignalPath(),
-        failure = processing.failure?.message(),
+        failure = if (request == PlaybackRequest.Dormant && processing.failure == PlaybackFailure.ReleaseFailed &&
+            cleanupVerificationSupported
+        ) {
+            UiText.Resource(
+                id = if (processing.attachment == Attachment.Checking) {
+                    R.string.home_cleanup_checking
+                } else {
+                    R.string.home_cleanup_blocked
+                },
+            )
+        } else {
+            processing.failure?.message()
+        },
         preferenceFailure = (preferenceFailure ?: requestPreferenceFailure)?.message(),
         canRetryPreferences =
             preferenceFailure?.canRetryStorage == true || requestPreferenceFailure?.canRetryStorage == true,

@@ -5,7 +5,6 @@ import android.service.quicksettings.TileService
 import com.developersbreach.bassnoir.BassNoirApplication
 import com.developersbreach.bassnoir.R
 import com.developersbreach.bassnoir.production.domain.PlaybackIntent
-import com.developersbreach.bassnoir.production.domain.PlaybackRequest
 import com.developersbreach.bassnoir.production.domain.PlaybackState
 import com.developersbreach.bassnoir.production.domain.PlaybackStore
 import com.developersbreach.bassnoir.production.domain.RequestRecovery
@@ -55,7 +54,7 @@ class BassNoirTileService : TileService() {
         val current = store.state.value
         // Gated backend never accepts an enable request from this background entry point.
         if (current.requestRecovery == RequestRecovery.CanCancel) {
-            store.dispatch(PlaybackIntent.SetRequest(request = PlaybackRequest.Dormant))
+            store.dispatch(PlaybackIntent.CancelRequest(generation = current.processing.generation))
         }
         render(value = store.state.value)
     }

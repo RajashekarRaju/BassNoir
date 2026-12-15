@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".BassNoirApplication"
         android:allowBackup="true"
@@ -37,6 +39,9 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+        <receiver
+            android:name=".production.system.NotificationDismissReceiver"
+            android:exported="false" />
         <receiver
             android:name=".production.system.NotificationRevokeReceiver"
             android:exported="false" />

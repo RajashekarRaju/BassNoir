@@ -9,12 +9,13 @@ the [version catalog](../gradle/libs.versions.toml).
 ## Current capabilities
 
 - Onboarding is Welcome, Compatibility, Permissions, and Ready. The Permissions screen explains the
-  current limits and lets the user continue without a native prompt.
+  current limits and offers optional native notification permission, settings recovery, or skipping.
 - Home sets the bass request and preferred Depth and displays the expected media output. Production
   external audio enhancement remains unavailable. Service status explains the request, native
   evidence, and recovery separately.
-- Notifications opens Android's app notification settings. The live status notification is gated
-  while the production backend is unavailable. Quick Settings setup uses Android's add-tile flow,
+- Notifications opens Android's app notification settings and controls selected Depth visibility.
+  Optional native status follows Home, with Details and a guarded Disable action. Notification
+  access and audio eligibility remain independent. Quick Settings setup uses Android's add-tile flow,
   and the tile reflects actual processing availability.
 - The diagnostic laboratory and simulated preview backend are debug-only. The separate session
   fixture supports controlled development tests. Release excludes the laboratory and simulation.
@@ -94,11 +95,44 @@ does not satisfy the preflight. A changed session or route needs
 fresh preparation as described below. Native rejection details stay in the host diagnostics so the
 finalized production Home is preserved.
 
+UI/permission verification deliberately leaves audio unarmed. Finishing those tests or installing a
+new APK does not prepare a Spotify experiment. Before handing the device back for audio use,
+restart the supervisor for its current ADB serial and verified route, confirm `Supervisor ready`,
+and verify a fresh Home attachment and Dormant cleanup. Keep the supervisor running afterward.
+A passing notification test or an enabled notification permission is never evidence of audio readiness.
+
+Restarting or killing Bass Noir while Awakened is not a clean shutdown. Android can retain a
+DynamicsProcessing chain with zero clients after the process exits. On restart, the persisted
+`uncertain` marker blocks attachment until existing cleanup verification succeeds; a running host
+supervisor does not override it. Use Dormant and wait for verified cleanup before closing the app.
+Reinstalling Bass Noir does not release Spotify's existing native session or its orphaned chain.
+If a clientless chain remains, stop Spotify completely, verify that the native chain inventory is
+empty, reopen Spotify and resume playback, then restart the supervisor for the fresh session.
+If the original Bass Noir data is retained, tap Interrupted to **Recheck cleanup** after releasing
+the stale session. The request is already off in this state; the app must verify the empty chain
+before it can display Dormant. The existing hero exposes a button action and a localized explanation,
+not an inert switch. During verification it is disabled to reject duplicate checks. Failure remains
+Interrupted with the recovery instruction. A newly started supervisor can verify cleanup before
+any new track has been armed; it never attaches an effect to perform recovery. Never delete the marker or construct
+another effect to reclaim control. This restart limitation is part of the debug experiment, not
+production restart support.
+
 Use a new evidence directory for each invocation. The script opens regular Bass Noir and grants the
 debug output-mix meter permission through ADB. It records private native preflight/cleanup evidence
 outside the repository. `--arm` explicitly authorizes the operator experiment; each Home Awaken tap
 then authorizes one attachment after fresh native verification. Keep the terminal running and the
 phone unlocked with Bass Noir visible. No laboratory Home or ongoing ADB taps are needed.
+
+Reinstalling Bass Noir resets the debug output-mix meter's RECORD_AUDIO grant. The armed
+supervisor re-establishes that grant before every attachment preflight, including when the app was
+reinstalled while the supervisor stayed running. Native code independently checks the grant
+after preflight and before constructing DynamicsProcessing. Missing access rejects attachment
+without enabling an effect; failures creating the monitor despite permission still trigger normal
+restoration and verified cleanup. Never bypass the meter or automatically prompt for microphone
+access in production. This grant is solely for real debug output-mix measurements. Regression
+verification must cover permission reset after supervisor startup, failed grants and no permission
+changes during active/cleanup checks. Reinstalling while active still requires releasing any orphaned
+Spotify effect chain as described above; permission preparation cannot clear that chain.
 
 1. Set a modest Depth, then tap the Home hero to Awaken. The effect starts neutral and applies Depth
    only after the live peak monitor confirms headroom. Native readback validates both channels.
@@ -203,3 +237,62 @@ The root `.editorconfig` sets shared formatting. CI runs `./gradlew ktlintCheck`
   assignment line when they fit.
 - Put declared parameters on separate lines. Keep short calls inline and use one argument per line
   when a call wraps. Use named arguments where the callable and parameter names are known.
+
+## Targeted onboarding review
+
+See [the review report](reviews/onboarding/README.md) for native captures, comparison results and
+verification limits. `OnboardingReviewCaptureTest` renders static fixtures on a real device without
+writing preferences or attaching audio. `OnboardingRuntimeTest` exercises the actual centralized app
+navigation with isolated preference views and the unavailable backend using native accessibility
+interactions. This avoids the known Android 17 Espresso initialization issue. `OnboardingPermissionRuntimeTest` separately drives the real Android notification permission dialog,
+including dismissal, denial, explicit retry, grant, recreation and settings recovery. Onboarding
+requests optional POST_NOTIFICATIONS on API 33+ independently of audio; API 31–32 offer settings
+when notifications are blocked. No permission dialog is automatic, and skipping never blocks setup.
+Existing installs that completed onboarding continue to Home; use a fresh install/test graph to
+review first-run onboarding rather than erasing personal preferences. Settings → Notifications →
+Android notification settings remains available afterward. After setup, granting access enables
+optional native status delivery; it does not enable audio enhancement.
+
+### Reproduce native notification permission verification
+
+Build/install the debug application and `:app:assembleDebugAndroidTest` APKs and complete initial setup once,
+and leave the device unlocked in English with supervised audio fully cleaned up. Run:
+
+```sh
+python3 scripts/verify-onboarding-permissions.py --serial YOUR_SERIAL --evidence NEW_EVIDENCE_DIRECTORY
+```
+
+The script requires an explicit device, rejects policy-controlled permission and incomplete debug
+audio cleanup, snapshots the existing permission choice and preference-file hash, exercises real
+OS dialogs/settings with isolated onboarding preferences, and restores/verifies the original choice.
+It never clears app data. Keep the device idle while the test interacts with native prompts. API 31–32
+legacy branches have JVM policy coverage; this native dialog suite requires API 33+. The notification
+publisher and audio attachment are independent; granting this permission allows status delivery
+after setup but does not enable audio attachment.
+
+
+### Reproduce native status delivery verification
+
+Build and install the debug app and application test APK, complete initial setup once, and leave
+supervised audio fully cleaned up. Keep the device unlocked in English and run:
+
+```sh
+python3 scripts/verify-status-notifications.py --serial YOUR_SERIAL --evidence NEW_EVIDENCE_DIRECTORY
+```
+
+The script requires API 33+, records permission flags and the preference-file hash, grants optional
+notification access temporarily, runs actual Android notification presentation/actions/expiry tests,
+and restores/verifies the previous permission and settings. It never clears app data or supplies an
+audio preflight response. The native fixtures feed an isolated PlaybackStore and both isolated
+preference views; their Awakened artwork is presentation evidence, not real enhancement proof.
+Separate tests use the real app's unarmed backend to exercise Disable, stale-action rejection,
+Details navigation, dismissal and recreation. Captures retain only Bass Noir's card from System UI.
+See [the delivery review](reviews/notifications/README.md) for results and remaining limits.
+
+For normal use, allow optional notifications during onboarding, or enable them under Settings →
+Notifications → Android notification settings. Return to Bass Noir to refresh status. Show Depth
+controls whether the selected Depth appears in the title. Details opens Service Status; Disable
+request follows the normal guarded stop/cleanup path. Closing status suppresses the current request;
+a new request may show it again. Denial does not block Home. Status expires without renewal if the
+process stops; it grants no background audio lifetime. The debug experiment still requires its
+existing host preparation, fresh attachment authorization and visible-Home safeguards.

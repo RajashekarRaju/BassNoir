@@ -38,8 +38,9 @@ Upstream license texts are non-translatable resources split below Android's stri
 feature-authored titles/actions remain translatable. No synthetic translations are included.
 
 Support Headline (35 sp) and Lead (15 sp) are distinct shared roles; Home's accepted Hero role
-remains 28 sp. Onboarding's local progress segments reflect its approved three-stage design, with
-Permissions and Ready sharing the final stage. Support art uses SVG-equivalent center-crop scaling;
+remains 28 sp. Onboarding uses the shared three-segment indicator: Welcome, Compatibility and Permissions select
+one segment; Ready lights all segments and announces completion without a fourth number.
+Onboarding opts into a stroke-inclusive vertical ribbon envelope; other support artwork retains its scaling;
 Home's optimized Living Strings renderer is separate and unchanged.
 
 `app/src/debug/.../preview/AppPreviewGallery.kt` provides extra consolidated Studio wrappers over

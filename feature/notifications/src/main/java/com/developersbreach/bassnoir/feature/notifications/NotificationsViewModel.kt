@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 
 class NotificationsViewModel(
     private val repository: AppPreferencesRepository,
+    private val delivery: NotificationsDelivery,
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(NotificationsState())
@@ -19,6 +20,9 @@ class NotificationsViewModel(
 
     init {
         observe()
+        viewModelScope.launch {
+            delivery.state.collect { mutableState.value = state.value.copy(delivery = it) }
+        }
     }
 
     private fun observe() {
@@ -34,13 +38,7 @@ class NotificationsViewModel(
         event: NotificationsEvent,
     ) {
         when (event) {
-            NotificationsEvent.OpenSystemSettings -> {
-                Unit
-            }
-
-            is NotificationsEvent.PermissionChanged -> {
-                mutableState.value = state.value.copy(permissionEnabled = event.enabled)
-            }
+            NotificationsEvent.OpenSystemSettings -> { }
 
             is NotificationsEvent.SystemResult -> {
                 mutableState.value = state.value.copy(
@@ -56,12 +54,11 @@ class NotificationsViewModel(
                 if (state.value.canRetry) {
                     mutableState.value = state.value.copy(loading = true, readFailure = null, writeFailure = null)
                     observe()
+                    delivery.refresh()
                 }
             }
 
-            is NotificationsEvent.Navigate -> {
-                Unit
-            }
+            is NotificationsEvent.Navigate -> { }
 
             is NotificationsEvent.Update -> {
                 if (state.value.canEdit) {

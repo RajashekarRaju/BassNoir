@@ -39,6 +39,8 @@ if __name__ == "__main__":
         raise SystemExit(f"Debug markers missing: {missing}. Release markers leaked: {leaked}.")
     if not PROBE_PERMISSIONS <= debug_perms or PROBE_PERMISSIONS & release_perms:
         raise SystemExit("Unexpected debug or release probe permissions.")
+    if not all("android.permission.POST_NOTIFICATIONS" in permissions for permissions in (debug_perms, release_perms)):
+        raise SystemExit("Optional notification permission must be declared independently in both builds.")
     if ("Bass Noir Diagnostics" not in debug_manifest or "FeasibilityActivity" in release_manifest
             or ".MainActivity" not in release_manifest):
         raise SystemExit("Unexpected launcher packaging.")

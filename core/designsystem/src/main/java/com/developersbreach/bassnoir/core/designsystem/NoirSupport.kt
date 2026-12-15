@@ -260,6 +260,7 @@ fun NoirSupportRibbon(
     expanded: Boolean = false,
     dormant: Boolean = false,
     wide: Boolean = false,
+    fitVertically: Boolean = false,
 ) {
     Box(
         modifier
@@ -277,7 +278,17 @@ fun NoirSupportRibbon(
                     endX = size.width,
                 )
                 // Keep the static support ribbon centered within its available height.
-                val scaleY = min(size.width / 390f, size.height / if (dormant) 118f else 290f)
+                // A conservative analytic envelope includes every sinusoid, strand spread and half stroke.
+                // Only onboarding opts in; other support consumers and Home retain their geometry.
+                val envelope = 245f
+                val referenceHeight = if (fitVertically) {
+                    envelope
+                } else if (dormant) {
+                    118f
+                } else {
+                    290f
+                }
+                val scaleY = min(size.width / 390f, size.height / referenceHeight)
                 val scaleX = if (wide || dormant) size.width / 390f else scaleY
                 val offsetX = (size.width - 390f * scaleX) / 2f
                 val offsetY = size.height / 2f - 151f * scaleY

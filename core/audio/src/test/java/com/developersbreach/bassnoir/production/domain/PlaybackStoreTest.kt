@@ -13,6 +13,81 @@ import org.junit.Test
 class PlaybackStoreTest {
 
     @Test
+    fun explicitCleanupVerificationCannotAttachOrFabricateDormantAndRejectsDuplicateChecks() {
+        runTest {
+            val backend = TestBackend(supportsCleanupVerification = true)
+            backend.processing.value = ProcessingEvidence(failure = PlaybackFailure.ReleaseFailed)
+            val store = PlaybackStore(backend = backend, scope = backgroundScope)
+            runCurrent()
+            assertTrue(store.state.value.canVerifyCleanup)
+            store.dispatch(PlaybackIntent.Toggle)
+            assertTrue(backend.commands.isEmpty())
+            store.dispatch(PlaybackIntent.VerifyCleanup)
+            store.dispatch(PlaybackIntent.VerifyCleanup)
+            assertEquals(listOf(0L), backend.cleanupChecks)
+            assertEquals(PlaybackRequest.Dormant, store.state.value.request)
+            assertEquals(PlaybackStatus.Interrupted, store.state.value.status)
+            assertTrue(backend.commands.isEmpty())
+            backend.processing.value =
+                ProcessingEvidence(failure = PlaybackFailure.ReleaseFailed, availability = Availability.Unavailable)
+            runCurrent()
+            assertTrue(store.state.value.canVerifyCleanup)
+            store.dispatch(PlaybackIntent.VerifyCleanup)
+            assertEquals(listOf(0L, 0L), backend.cleanupChecks)
+            backend.processing.value =
+                ProcessingEvidence(attachment = Attachment.Detached, enabled = NativeEnabled.Disabled)
+            runCurrent()
+            assertEquals(PlaybackStatus.Dormant, store.state.value.status)
+            assertNull(store.state.value.processing.failure)
+            store.dispatch(PlaybackIntent.VerifyCleanup)
+            assertEquals(2, backend.cleanupChecks.size)
+        }
+    }
+
+    @Test
+    fun unsupportedBackendCannotReceiveCleanupVerification() {
+        runTest {
+            val backend = TestBackend()
+            backend.processing.value = ProcessingEvidence(failure = PlaybackFailure.ReleaseFailed)
+            val store = PlaybackStore(backend = backend, scope = backgroundScope)
+            store.dispatch(PlaybackIntent.VerifyCleanup)
+            assertTrue(backend.cleanupChecks.isEmpty())
+            assertEquals(PlaybackStatus.Interrupted, store.state.value.status)
+        }
+    }
+
+    @Test
+    fun externalCancelCannotAffectANewerGenerationOrActivateDormantPlayback() {
+        runTest {
+            val backend = TestBackend()
+            val store = PlaybackStore(backend = backend, scope = backgroundScope)
+            store.dispatch(PlaybackIntent.CancelRequest(generation = 0))
+            assertTrue(backend.commands.isEmpty())
+            store.dispatch(PlaybackIntent.Toggle)
+            val first = backend.lastRequest.generation
+            store.dispatch(PlaybackIntent.CancelRequest(generation = first - 1))
+            assertEquals(PlaybackRequest.Awakened, store.state.value.request)
+            store.dispatch(PlaybackIntent.CancelRequest(generation = first))
+            val cleanup = backend.lastRequest
+            assertEquals(PlaybackRequest.Dormant, cleanup.request)
+            assertEquals(PlaybackStatus.Releasing, store.state.value.status)
+            store.dispatch(PlaybackIntent.CancelRequest(generation = cleanup.generation))
+            assertEquals(cleanup, backend.lastRequest)
+            backend.processing.value = ProcessingEvidence(
+                generation = cleanup.generation,
+                attachment = Attachment.Detached,
+                enabled = NativeEnabled.Disabled,
+            )
+            runCurrent()
+            store.dispatch(PlaybackIntent.Toggle)
+            val next = backend.lastRequest
+            store.dispatch(PlaybackIntent.CancelRequest(generation = first))
+            assertEquals(next, backend.lastRequest)
+            assertEquals(PlaybackRequest.Awakened, store.state.value.request)
+        }
+    }
+
+    @Test
     fun awakenedRequiresAllFourNativeObservations() {
         runTest {
             val backend = TestBackend()
@@ -183,7 +258,17 @@ class PlaybackStoreTest {
         )
     }
 
-    private class TestBackend : PlaybackBackend {
+    private class TestBackend(
+        override val supportsCleanupVerification: Boolean = false,
+    ) : PlaybackBackend {
+
+        val cleanupChecks = mutableListOf<Long>()
+
+        override fun verifyCleanup(
+            generation: Long,
+        ) {
+            cleanupChecks += generation
+        }
 
         override val processing = MutableStateFlow(ProcessingEvidence())
         override val expectedRoute = MutableStateFlow<ExpectedRoute>(ExpectedRoute.Unknown)

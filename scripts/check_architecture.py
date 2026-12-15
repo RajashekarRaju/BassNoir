@@ -95,6 +95,8 @@ def check(root: Path) -> list[str]:
                         errors.append(f"{source.relative_to(root)}: cross-owner import {imported}")
                     if imported.startswith("androidx.compose.material3."):
                         errors.append(f"{source.relative_to(root)}: use Noir design components")
+                    if imported.startswith(("android.app.Notification", "androidx.core.app.Notification")):
+                        errors.append(f"{source.relative_to(root)}: native notification delivery belongs to app")
                     if pure and (imported.startswith((DOMAIN, "androidx.lifecycle.", "org.koin."))
                                  or imported.endswith("ViewModel")):
                         errors.append(f"{source.relative_to(root)}: non-presentation import {imported}")
