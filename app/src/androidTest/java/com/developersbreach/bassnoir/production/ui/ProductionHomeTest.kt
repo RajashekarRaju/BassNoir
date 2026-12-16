@@ -12,7 +12,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.developersbreach.bassnoir.BassNoirApplication
 import com.developersbreach.bassnoir.MainActivity
+import com.developersbreach.bassnoir.production.backend.UnavailablePlaybackBackend
+import com.developersbreach.bassnoir.production.domain.PlaybackBackend
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,6 +30,13 @@ class ProductionHomeTest {
 
     @Test
     fun launcherUsesRealUnavailableBackendAndKeepsRequestAcrossNavigation() {
+        val application = InstrumentationRegistry
+            .getInstrumentation()
+            .targetContext.applicationContext as BassNoirApplication
+        assumeTrue(
+            "Unavailable-build UI contract only; supported runtime has a separate native permission/session suite.",
+            application.dependencies.get<PlaybackBackend>() is UnavailablePlaybackBackend,
+        )
         // Fresh installs complete real onboarding before exercising Home.
         compose.waitForIdle()
         if (compose

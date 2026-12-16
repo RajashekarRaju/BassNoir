@@ -13,8 +13,55 @@ PROJECT_EDGE = re.compile(r'\bproject\s*\(\s*"(:[^"]+)"')
 IMPORT = re.compile(r"^import\s+(\S+)", re.MULTILINE)
 
 
-def check(root: Path) -> list[str]:
+def audio_runtime_errors(root: Path) -> list[str]:
+    """Guard native execution boundaries without implying native compatibility verification."""
     errors = []
+    runtime = root / "app/src/debug/java/com/developersbreach/bassnoir/production/audio"
+    if not runtime.exists():
+        return errors
+    android = "{http://schemas.android.com/apk/res/android}"
+    manifest = ElementTree.parse(root / "app/src/debug/AndroidManifest.xml").getroot()
+    application = manifest.find("application")
+    components = {item.get(android + "name"): item for item in application}
+    service = components.get(".production.audio.AudioProcessingService")
+    stop = components.get(".production.audio.AudioStopReceiver")
+    if service is None or any(service.get(android + name) != value for name, value in (
+        ("exported", "false"), ("stopWithTask", "false"), ("foregroundServiceType", "specialUse"),
+    )):
+        errors.append("audio runtime: execution service must be private, specialUse and receive task-removal cleanup")
+    if service is not None and not any(
+        item.get(android + "name") == "android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        and item.get(android + "value") for item in service.findall("property")
+    ):
+        errors.append("audio runtime: specialUse requires a concrete manifest explanation")
+    if stop is None or stop.get(android + "exported") != "false":
+        errors.append("audio runtime: stop receiver must be private")
+    service_source = runtime / "AudioProcessingService.kt"
+    if service_source.exists():
+        text = service_source.read_text()
+        if "override fun onTaskRemoved" not in text or "PlaybackIntent.CancelRequest" not in text:
+            errors.append("audio runtime: task removal must explicitly cancel the authoritative request")
+    backend = runtime / "SessionPlaybackBackend.kt"
+    if backend.exists():
+        text = backend.read_text()
+        guard = runtime / "AudioCrashGuard.kt"
+        if "AudioCrashGuard.install" not in text or "nativeWork {" not in text or not guard.exists():
+            errors.append("audio runtime: native ownership requires serialized fatal-exception cleanup")
+        elif "previous.uncaughtException(thread, error)" not in guard.read_text():
+            errors.append("audio runtime: fatal cleanup must delegate the original exception to Android")
+    for source in runtime.glob("*.kt"):
+        text = source.read_text()
+        if re.search(r"^import android\.media\.(?:AudioRecord|MediaRecorder)\b", text, re.M):
+            errors.append(f"{source.relative_to(root)}: playback monitoring must not open microphone input")
+        if re.search(r"\bSTART_(?:STICKY|REDELIVER_INTENT)\b", text):
+            errors.append(f"{source.relative_to(root)}: audio execution must not restore a request")
+        if re.search(r"DynamicsProcessing\(\s*[^,]+,\s*0\s*[,)]", text):
+            errors.append(f"{source.relative_to(root)}: Session 0 processing is forbidden")
+    return errors
+
+
+def check(root: Path) -> list[str]:
+    errors = audio_runtime_errors(root)
     strings = {}
     graph = json.loads((root / "gradle/module-boundaries.json").read_text())
     discovered = {":feature:" + p.parent.name for p in (root / "feature").glob("*/build.gradle.kts")}

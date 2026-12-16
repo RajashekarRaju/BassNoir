@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DynamicsFrameworkConfigTest {
 
-    private val profile = DynamicsProbeProfile()
+    private val profile = ReferenceDynamicsProfile()
 
     @Test
     fun experimentalNativeTransitionsReadBackBothChannelsAndRelease() {
@@ -33,7 +33,7 @@ class DynamicsFrameworkConfigTest {
         try {
             for (candidate in HeadroomProfile.entries) {
                 val native = DynamicsProcessing(Int.MIN_VALUE, track.audioSessionId, profile.initialConfig())
-                val probe = DynamicsProcessingProbe(
+                val probe = ReferenceDynamicsEffect(
                     effect = native,
                     sessionId = track.audioSessionId,
                     profile = profile,

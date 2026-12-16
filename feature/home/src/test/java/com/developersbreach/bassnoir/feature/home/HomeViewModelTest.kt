@@ -11,6 +11,7 @@ import com.developersbreach.bassnoir.production.domain.NativeEnabled
 import com.developersbreach.bassnoir.production.domain.PlaybackBackend
 import com.developersbreach.bassnoir.production.domain.PlaybackCommand
 import com.developersbreach.bassnoir.production.domain.PlaybackFailure
+import com.developersbreach.bassnoir.production.domain.PlaybackRequest
 import com.developersbreach.bassnoir.production.domain.PlaybackStore
 import com.developersbreach.bassnoir.production.domain.ProcessingEvidence
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +30,74 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
+
+    @Test
+    fun failedPermissionLaunchAllowsExplicitRetryWithoutActivating() {
+        runTest {
+            Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+            try {
+                val backend = RecordingBackend()
+                backend.requiresMonitoringPermission = true
+                val store = PlaybackStore(backend = backend, scope = backgroundScope)
+                val model = HomeViewModel(store = store)
+                model.activate(false)
+                model.monitoringLaunchFailed()
+                runCurrent()
+                assertNotNull(model.state.value.failure)
+                assertTrue(backend.commands.isEmpty())
+                model.activate(false)
+                model.monitoringResult(true)
+                runCurrent()
+                assertEquals(1, backend.commands.size)
+            } finally {
+                Dispatchers.resetMain()
+            }
+        }
+    }
+
+    @Test
+    fun missingMonitoringAccessNeverActivatesAndFalseResultDoesNotClaimDenial() {
+        runTest {
+            Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+            try {
+                val backend = RecordingBackend()
+                backend.requiresMonitoringPermission = true
+                val store = PlaybackStore(backend = backend, scope = backgroundScope)
+                val model = HomeViewModel(store = store)
+                model.monitoringSnapshot(false)
+                model.activate(false)
+                model.activate(false)
+                runCurrent()
+                assertTrue(backend.commands.isEmpty())
+                assertNotNull(model.state.value.monitoringNotice)
+                model.monitoringResult(false)
+                assertTrue(backend.commands.isEmpty())
+                model.activate(false)
+                model.monitoringResult(true)
+                runCurrent()
+                assertEquals(1, backend.commands.size)
+                assertEquals(PlaybackRequest.Awakened, store.state.value.request)
+            } finally {
+                Dispatchers.resetMain()
+            }
+        }
+    }
+
+    @Test
+    fun unrequestedPermissionCallbackAfterRecreationCannotActivate() {
+        runTest {
+            Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+            try {
+                val backend = RecordingBackend()
+                backend.requiresMonitoringPermission = true
+                val store = PlaybackStore(backend = backend, scope = backgroundScope)
+                HomeViewModel(store = store).monitoringResult(true)
+                assertTrue(backend.commands.isEmpty())
+            } finally {
+                Dispatchers.resetMain()
+            }
+        }
+    }
 
     @Test
     fun interruptedCleanupTapVerifiesCleanupWithoutRequestingEnhancement() {
@@ -113,6 +182,8 @@ class HomeViewModelTest {
     }
 
     private class RecordingBackend : PlaybackBackend {
+
+        override var requiresMonitoringPermission = false
 
         override var supportsCleanupVerification = false
         var cleanupChecks = 0

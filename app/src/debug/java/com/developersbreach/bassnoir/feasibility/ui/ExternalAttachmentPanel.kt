@@ -25,8 +25,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.developersbreach.bassnoir.R
-import com.developersbreach.bassnoir.audio.engine.DynamicsProbeProfile
-import com.developersbreach.bassnoir.audio.engine.DynamicsProcessingProbe
+import com.developersbreach.bassnoir.audio.engine.ReferenceDynamicsEffect
+import com.developersbreach.bassnoir.audio.engine.ReferenceDynamicsProfile
 import com.developersbreach.bassnoir.audio.engine.initialConfig
 import com.developersbreach.bassnoir.audio.session.SpectrumTarget
 import com.developersbreach.bassnoir.feasibility.diagnostics.BASS_DIAG_TAG
@@ -40,6 +40,7 @@ import com.developersbreach.bassnoir.feasibility.session.FixtureLease
 import com.developersbreach.bassnoir.feasibility.session.HeadroomProfile
 import com.developersbreach.bassnoir.feasibility.session.SessionAnnouncement
 import com.developersbreach.bassnoir.feasibility.visualization.AudioSpectrumMonitor
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -58,7 +59,7 @@ internal class ExternalAttachmentRuntime(
 ) {
 
     private val consent = FixtureConsentClient(context = context)
-    private val profile = DynamicsProbeProfile()
+    private val profile = ReferenceDynamicsProfile()
     private var capture: Job? = null
     private var captureFailed = false
     private val diagnostics = ProbeDiagnostics(
@@ -83,7 +84,7 @@ internal class ExternalAttachmentRuntime(
                         "type_uuid=${descriptor.type} connect_mode=${descriptor.connectMode} " +
                         "control=${effect.hasControl()} enabled=${effect.enabled}"
                 }
-                DynamicsProcessingProbe(
+                ReferenceDynamicsEffect(
                     effect = effect,
                     sessionId = session,
                     profile = profile,
@@ -147,7 +148,7 @@ internal class ExternalAttachmentRuntime(
         val job = scope.launch(start = CoroutineStart.LAZY) {
             val watchdog = launch {
                 while (true) {
-                    delay(100)
+                    delay(100.milliseconds)
                     attachment.checkMixMonitor(runId = id)
                 }
             }
@@ -232,7 +233,7 @@ internal fun ExternalAttachmentPanel(
         if (run == null) return@LaunchedEffect
         val route = trial?.expectedRoute ?: runtime.expectedRoute()
         while (true) {
-            delay(350)
+            delay(350.milliseconds)
             if (!attachment.verifyRoute(route)) {
                 return@LaunchedEffect
             }

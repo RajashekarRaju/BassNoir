@@ -78,6 +78,9 @@ fun Availability.explanation(): UiText? {
 fun PlaybackFailure.message(): UiText.Resource {
     return UiText.Resource(
         id = when (this) {
+            PlaybackFailure.HeadroomUnavailable -> R.string.failure_headroom
+            PlaybackFailure.SessionUnavailable -> R.string.failure_session
+            PlaybackFailure.MonitoringUnavailable -> R.string.failure_monitoring
             PlaybackFailure.AttachFailed -> R.string.failure_attach
             PlaybackFailure.ControlLost -> R.string.failure_control
             PlaybackFailure.ServiceFailed -> R.string.failure_service

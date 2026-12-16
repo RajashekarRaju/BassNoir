@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.developersbreach.bassnoir.core.ui.UiText
 import com.developersbreach.bassnoir.core.ui.message
+import com.developersbreach.bassnoir.production.domain.Availability
 import com.developersbreach.bassnoir.production.domain.ExpectedRoute
 import com.developersbreach.bassnoir.production.domain.PlaybackBackend
 import com.developersbreach.bassnoir.production.domain.PlaybackCommand
@@ -30,6 +32,32 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ServiceStatusViewModelTest {
+
+    @Test
+    fun recoveryExplanationReflectsBackendCapabilityWithoutChangingEligibility() {
+        for (availability in Availability.entries) {
+            val state = PlaybackState(processing = ProcessingEvidence(availability = availability))
+            val supported = availability == Availability.Available
+            assertEquals(
+                UiText.Resource(
+                    id = if (supported) {
+                        R.string.status_recovery_request_supported
+                    } else {
+                        R.string.status_recovery_request
+                    },
+                ),
+                state.toServiceStatus().recovery,
+            )
+            val active = state.copy(request = PlaybackRequest.Awakened).toServiceStatus()
+            assertEquals(
+                UiText.Resource(
+                    id = if (supported) R.string.status_recovery_cancel_supported else R.string.status_recovery_cancel,
+                ),
+                active.recovery,
+            )
+            assertTrue(active.canDisable)
+        }
+    }
 
     @Test
     fun mapsEveryFailureAndKeepsRequestedAndAppliedDepthSeparate() {

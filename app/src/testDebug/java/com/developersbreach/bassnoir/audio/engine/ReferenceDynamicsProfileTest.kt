@@ -3,9 +3,9 @@ package com.developersbreach.bassnoir.audio.engine
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class DynamicsProbeProfileTest {
+class ReferenceDynamicsProfileTest {
 
-    private val profile = DynamicsProbeProfile()
+    private val profile = ReferenceDynamicsProfile()
 
     @Test
     fun requestedGainsFollowTheValidatedProfileAndClampDepth() {

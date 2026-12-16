@@ -6,6 +6,10 @@ boundaries and destination conventions are documented in
 the [architecture blueprints](blueprints/README.md). Dependency and SDK versions live in
 the [version catalog](../gradle/libs.versions.toml).
 
+Current priorities, parked work and baseline acceptance results live in the
+[central task tracker](TASKS.md). Update task status there; keep procedures here and dated evidence
+in the linked review documents. Baseline acceptance means dependable development, not publication.
+
 ## Current capabilities
 
 - Onboarding is Welcome, Compatibility, Permissions, and Ready. The Permissions screen explains the
@@ -19,6 +23,86 @@ the [version catalog](../gradle/libs.versions.toml).
   and the tile reflects actual processing availability.
 - The diagnostic laboratory and simulated preview backend are debug-only. The separate session
   fixture supports controlled development tests. Release excludes the laboratory and simulation.
+
+## Phone-only runtime under validation
+
+Current debug Home uses `SessionPlaybackBackend`, the standard player OPEN/CLOSE protocol and the
+shared unchanged REFERENCE engine. No computer or supervisor authorizes its attachments. Release
+remains gated because an abrupt process kill can leave enabled native processing behind.
+
+1. Open Bass Noir and play music locally in a cooperating player. If Home is waiting, pause/resume
+   the player so it announces its session. Multiple playback sessions are rejected.
+2. Tap the strings. If Android requests microphone access, it is for the real playback-level meter;
+   Bass Noir does not open microphone input. Denial/dismissal leaves the request off. Android app
+   permissions are reachable from Home, including after further runtime requests are blocked.
+3. Awaken registers the required silent audio execution notification. Android may only show its
+   active-app indication when notification access is denied. Optional live-status notifications
+   remain separately controlled by Settings. Notification access does not authorize audio.
+4. Backgrounding Home and screen off are supported by the user-started execution service. Removing
+   the task ends the request. The service is nonsticky; process startup never restores enhancement.
+5. If the headroom guard holds neutral Depth, Home shows Waiting and explains that the selected Depth
+   has not been applied. Volume indices are not authorization gates. You can cancel while waiting.
+6. Dormant restores/releases native processing and removes execution ownership. After a process death
+   during processing, restart the player to obtain a different session if cleanup remains uncertain.
+   Reusing the same numeric session never clears that uncertainty.
+
+Pixel 6a verification confirmed native REFERENCE Depth 40 and 53 on both channels, repeated
+Awaken/Dormant cleanup, foreground execution after backgrounding Home, a five-second screen-off
+trial, late playback activation after 23 seconds of Waiting, and real native permission dismissal,
+denial, retry, grant and Activity recreation. Notification permission remained denied independently.
+
+**Production blocker:** a hard process kill retained an enabled DynamicsProcessing effect with zero
+clients while the player continued. Bass Noir restart correctly refuses to attach, but cannot claim
+that the orphaned effect stopped. End/restart the player session; merely restarting Bass Noir or
+pausing/resuming the same session is insufficient. Start playback after restarting the player so
+it announces its new session. If multiple stale claims remain, reopen Bass Noir before starting the
+fresh player session. No automatic control reclaim is used. Native evidence and final verification
+status are recorded in [verification record](verification/2026-12-16-development-baseline.md).
+
+The service receives task removal explicitly (`stopWithTask=false`) and cancels the authoritative
+request before stopping. Automatic stop-with-task was observed to bypass the intended cleanup path;
+it must not be used as a substitute for native restoration. A force-stop, crash or operating-system
+process kill cannot guarantee an application cleanup callback.
+
+The debug runtime also installs a best-effort uncaught Java/Kotlin exception handler while its
+backend is owned. Native operations and crash cleanup share a lock; fatal handling blocks later
+writes, waits at most 500 ms for an in-flight operation to release the lock, attempts normal native
+restoration, and always delegates the original exception to Android. Failure preserves uncertainty.
+This is not a SIGKILL, native-crash or force-stop hook and does not guarantee a bounded native Binder
+call. The surviving-external-effect case remains tracked separately as BN-001.
+
+For repeatable real-device lifecycle checks, build/install the debug and application test APKs,
+complete onboarding, grant monitoring through Home, and start a cooperating music player at a
+conservative volume. Begin with Home Dormant and known-clean native state:
+
+```sh
+python3 scripts/verify-audio-lifecycle.py --serial DEVICE --scenario regular --evidence /tmp/noir-regular
+python3 scripts/verify-audio-lifecycle.py --serial DEVICE --scenario background --seconds 180 --evidence /tmp/noir-background
+python3 scripts/verify-audio-lifecycle.py --serial DEVICE --scenario fatal-crash --evidence /tmp/noir-crash
+```
+
+This optional host verification script drives real UI and records read-only native diagnostics; it
+supplies no audio authorization and is never required for regular app use. Each output directory
+must be new. It requires an unlocked English device with actual player announcements and headroom.
+`--scenario hard-kill` deliberately sends SIGKILL and records an unresolved/blocked outcome separately;
+run only when prepared to restart the player afterward. It never deletes a recovery journal.
+The same verifier supports `--scenario interruption` and `--scenario task-removal`; the latter
+requires exactly one identifiable Bass Noir card in Recents and rejects ambiguity.
+
+`AudioRuntimeAcceptanceTest#realHomeDepthServiceStatusAndBothNativeStopActionsShareOneStore` is
+opt-in with instrumentation argument `realAudioAcceptance=true`. It requires clean native state,
+real playback, monitoring access and notification access, and exercises the real graph. The separate
+`#realScreenOffMonitoringAndNativeStop` method uses `screenOffAcceptance=true`; it checks 120 seconds
+of screen-off monitoring, stops using the real execution notification action, then wakes without
+bypassing the lock screen. Restore any temporary notification access after testing. Pause playback
+before the notification-only `StatusNotificationRuntimeTest` suite, and run it in a separate invocation
+from real-audio tests; its request-coordination checks must not accidentally construct native effects.
+
+## Historical diagnostic lanes
+
+The sections below describe preserved debug experiments. Their host diagnostics and fixture consent
+are not dependencies of current regular Home. The former Home supervisor is no longer selected by
+variant wiring and its script cannot authorize the new backend.
 
 ## Guarded Reference profile and Home
 
@@ -51,14 +135,32 @@ in-memory store. Its debug header shows readback-confirmed Depth separately from
 After Awaken rechecks the lease and confirms native enablement at neutral Depth 0, a slider edit can
 apply once the mix peak is below the conservative −3 dBFS diagnostic threshold. Dormant ends the
 authorized run. Unconfirmed cleanup shows Interrupted and prevents another Home attachment. Leaving
-the dialog, stopping observation, or backgrounding Diagnostics also ends the run. Release Home still uses the unavailable backend. Debug regular Home also supports the supervised
-Spotify lane described below.
+the dialog, stopping observation, or backgrounding Diagnostics also ends the run. Release Home still uses the unavailable backend. Debug regular Home uses the phone-only runtime
+described above; the supervised prototype below is historical.
 
 On the Pixel 6a, the consented fixture run started at native Depth 0%, read back a Home slider
 change to 48% on both channels, and verified restoration and release when Home returned to Dormant.
 The native effect-chain inventory showed no remaining fixture chain after release.
 
 ## Supervised Spotify through regular Home (debug only)
+
+**Historical prototype, no longer selected by regular Home:** `PlayerSessionVerification` supplied
+public claims to the former supervised adapter for a foreground-only proof. The current debug runtime
+is `SessionPlaybackBackend` with a user-started service. The host commands below document the retained
+trial infrastructure and do not prepare or authorize the current Home backend.
+
+Pixel verification of this intermediate adapter: Spotify session 31033 attached from
+Home without host authorization; both channels read back REFERENCE Depth 65, and a
+Depth gesture wrote native Depth 40. Dormant restored and released the adapter, followed
+by an empty diagnostic effect inventory. Existing debug meter permission was already
+granted: this does **not** establish fresh-install permission handling, background
+execution, process-death recovery or production readiness. Release remains unavailable.
+
+The [verification record](verification/2026-12-16-development-baseline.md) records
+the later Pixel test: Spotify did emit positive-session OPEN/CLOSE events after pause/resume,
+but sender identity was unavailable and public playback observations were anonymized.
+An earlier missing announcement is not proof that Spotify never sends them. These events
+do not replace the independent native ownership, route and chain checks required by this lane.
 
 Install the debug APK and connect the Pixel 6a with USB or wireless ADB. Start Spotify playback locally,
 choose speaker output, and use a comfortable listening volume. Volume and mute are not preparation
@@ -73,7 +175,7 @@ python3 -B scripts/spotify-home.py --serial YOUR_ADB_SERIAL --route speaker \
   --arm --evidence /private/tmp/bass-spotify-session-1
 ```
 
-Regular Home uses the generic debug `SupervisedPlaybackBackend`; the host helper currently performs
+The former regular Home prototype used the generic debug `SupervisedPlaybackBackend`; the host helper currently performs
 Spotify-specific ownership verification. Player-specific trial types retain their names. Reusable
 processing adapters are named for their responsibilities, while verified compatibility remains
 explicitly scoped to the tested player and device.
@@ -240,7 +342,7 @@ The root `.editorconfig` sets shared formatting. CI runs `./gradlew ktlintCheck`
 
 ## Targeted onboarding review
 
-See [the review report](reviews/onboarding/README.md) for native captures, comparison results and
+See [verification record](verification/2026-12-16-development-baseline.md) for recorded results and
 verification limits. `OnboardingReviewCaptureTest` renders static fixtures on a real device without
 writing preferences or attaching audio. `OnboardingRuntimeTest` exercises the actual centralized app
 navigation with isolated preference views and the unavailable backend using native accessibility
@@ -287,7 +389,7 @@ audio preflight response. The native fixtures feed an isolated PlaybackStore and
 preference views; their Awakened artwork is presentation evidence, not real enhancement proof.
 Separate tests use the real app's unarmed backend to exercise Disable, stale-action rejection,
 Details navigation, dismissal and recreation. Captures retain only Bass Noir's card from System UI.
-See [the delivery review](reviews/notifications/README.md) for results and remaining limits.
+See [verification record](verification/2026-12-16-development-baseline.md) for results and remaining limits.
 
 For normal use, allow optional notifications during onboarding, or enable them under Settings →
 Notifications → Android notification settings. Return to Bass Noir to refresh status. Show Depth

@@ -8,12 +8,15 @@ from zipfile import ZipFile
 DEBUG_ONLY = (
     b"PreviewPlaybackBackend", b"AtlasFixtures", b"AppPreviewGalleryKt", b"NoirComponentGalleryKt", b"PreviewGalleryCase", b"HomePreviewsKt", b"FeasibilityActivity", b"DiagnosticSession",
     b"EffectPanelProbeActivity", b"PanelProbeReceiver", b"AndroidAudioProbe",
-    b"DynamicsProcessingProbe", b"BassBoostProbe", b"EqualizerProbe", b"AudioSpectrumMonitor",
+    b"BassBoostProbe", b"EqualizerProbe", b"AudioSpectrumMonitor",
     b"ExternalSessionObserver", b"ExternalAttachment", b"SpotifyAttachment", b"FixtureCaptureService",
+    b"AudioExecutionHost", b"AudioCrashGuard", b"ReferenceDynamicsProfile",
+    b"SessionPlaybackBackend", b"ReferenceDynamicsEffect", b"AudioProcessingService", b"AudioStopReceiver",
     b"FixtureHomeBackend", b"FixtureHomeDialogKt", b"SupervisedPlaybackBackend",
 )
 PROBE_PERMISSIONS = {
     "android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS",
+    "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
     "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
 }
 

@@ -41,6 +41,7 @@ import com.developersbreach.bassnoir.core.designsystem.NoirIcons
 import com.developersbreach.bassnoir.core.designsystem.NoirNotice
 import com.developersbreach.bassnoir.core.designsystem.NoirPrimaryButton
 import com.developersbreach.bassnoir.core.designsystem.NoirScreenSurface
+import com.developersbreach.bassnoir.core.designsystem.NoirSecondaryButton
 import com.developersbreach.bassnoir.core.designsystem.NoirSpacing
 import com.developersbreach.bassnoir.core.designsystem.NoirText
 import com.developersbreach.bassnoir.core.designsystem.NoirTextRole
@@ -119,12 +120,17 @@ internal fun HomeScreen(
                         },
                         modifier = Modifier.padding(top = NoirSpacing.Section + tallSpace * .10f),
                     )
-                    if (state.showCleanupNotice ||
-                        (status != HeroVisual.Interrupted && status != HeroVisual.Unavailable)
-                    ) {
-                        state.failure?.let {
-                            NoirNotice(message = it.resolve(), warning = true, modifier = Modifier.padding(top = 8.dp))
-                        }
+                    state.failure?.let {
+                        NoirNotice(message = it.resolve(), warning = true, modifier = Modifier.padding(top = 8.dp))
+                    }
+                    state.monitoringNotice?.let {
+                        NoirNotice(message = it.resolve(), warning = false)
+                        NoirSecondaryButton(
+                            label = stringResource(R.string.home_monitoring_settings),
+                            onClick = {
+                                onEvent(HomeEvent.OpenMonitoringSettings)
+                            },
+                        )
                     }
                     state.preferenceFailure?.let {
                         NoirNotice(message = it.resolve(), warning = true, modifier = Modifier.padding(top = 8.dp))

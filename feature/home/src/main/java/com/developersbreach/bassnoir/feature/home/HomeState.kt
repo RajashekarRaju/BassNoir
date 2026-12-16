@@ -27,6 +27,7 @@ internal data class HomeState(
     val restoringPreferences: Boolean = false,
     val canVerifyCleanup: Boolean = false,
     val showCleanupNotice: Boolean = false,
+    val monitoringNotice: UiText? = null,
 )
 
 internal data class SignalPathState(

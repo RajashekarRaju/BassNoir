@@ -11,7 +11,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.developersbreach.bassnoir.audio.engine.DynamicsProbeProfile
+import com.developersbreach.bassnoir.audio.engine.ReferenceDynamicsProfile
 import com.developersbreach.bassnoir.audio.engine.initialConfig
 import java.util.UUID
 import org.junit.Assume.assumeTrue
@@ -157,7 +157,11 @@ private class ControllerAttempt(
         case: OwnershipCase,
     ) {
         val type = case.controller
-        val config = if (type == Engine.DP && !case.nullConfiguration) DynamicsProbeProfile().initialConfig() else null
+        val config = if (type == Engine.DP && !case.nullConfiguration) {
+            ReferenceDynamicsProfile().initialConfig()
+        } else {
+            null
+        }
         Log.i(
             OWNERSHIP_TAG,
             "run=$run actor=controller constructor=begin engine=$type session=$session " +

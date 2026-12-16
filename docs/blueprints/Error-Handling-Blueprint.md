@@ -57,3 +57,24 @@ can clear its own failure while the current read failure remains visible. Home o
 preference read failures after initial restoration and suspends persistence until valid storage is
 read again. The native route observation adapter rolls back a partial callback registration and
 retries unregistration when needed.
+
+For player-session processing, SessionUnavailable is an explicit Waiting reason with a localized
+pause/resume instruction; MonitoringUnavailable is independent of notification access. Show the actual
+failure explanation on Home, including Interrupted and Unavailable. A false monitoring permission result
+means access is absent, not proven denial. A release uncertainty journal cannot be silently discarded
+on startup or cleared by a same-number OPEN. A different single playing lease can retire it only under
+the explicitly approved player-protocol contract; never relabel this as an independent native audit.
+
+Task-removal regression: keep the audio service's automatic `stopWithTask` disabled and perform
+synchronous store cancellation/native cleanup in `onTaskRemoved` before stopping the service.
+A Pixel hard kill retained an enabled, zero-client native effect; journal recovery cannot make
+that old effect safe. End the player session, keep release enhancement gated, and never reclaim it
+automatically or describe the app's Dormant request as proof the external chain stopped.
+
+Debug fatal-exception cleanup must share serialization with native construction, parameter writes
+and normal release. Block new native writes once fatal handling begins, bound lock acquisition, and
+always delegate the original Throwable to the previous Android handler, including on cleanup failure.
+Never swallow a crash, wait on the crashing main Looper, clear uncertainty without restoration, or
+claim this covers SIGKILL/native death/force-stop. Test delegation, concurrent writes, cleanup failure
+and a real process exception separately from forced termination. See BN-001 in the
+[task tracker](../TASKS.md).

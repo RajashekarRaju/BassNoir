@@ -10,17 +10,17 @@ import android.media.audiofx.Equalizer
 import android.util.Log
 import com.developersbreach.bassnoir.audio.AUDIO_PROBE_TAG
 import com.developersbreach.bassnoir.audio.engine.BassBoostProbe
-import com.developersbreach.bassnoir.audio.engine.DynamicsProbeProfile
-import com.developersbreach.bassnoir.audio.engine.DynamicsProcessingProbe
 import com.developersbreach.bassnoir.audio.engine.EqualizerProbe
 import com.developersbreach.bassnoir.audio.engine.ProbeEffect
 import com.developersbreach.bassnoir.audio.engine.ProbeEngine
+import com.developersbreach.bassnoir.audio.engine.ReferenceDynamicsEffect
+import com.developersbreach.bassnoir.audio.engine.ReferenceDynamicsProfile
 import com.developersbreach.bassnoir.audio.engine.initialConfig
 import com.developersbreach.bassnoir.audio.session.diagRoute
 import com.developersbreach.bassnoir.feasibility.diagnostics.ProbeDiagnostics
 
 internal class AndroidAudioProbe(
-    private val dynamicsProfile: DynamicsProbeProfile = DynamicsProbeProfile(),
+    private val dynamicsProfile: ReferenceDynamicsProfile = ReferenceDynamicsProfile(),
     private val diagnostics: ProbeDiagnostics = ProbeDiagnostics(),
 ) : AudioProbeBackend {
 
@@ -99,7 +99,7 @@ internal class AndroidAudioProbe(
                         effect = DynamicsProcessing(0, sessionId, dynamicsProfile.initialConfig()),
                         sessionId = sessionId,
                     ) {
-                        DynamicsProcessingProbe(
+                        ReferenceDynamicsEffect(
                             effect = it,
                             sessionId = sessionId,
                             profile = dynamicsProfile,

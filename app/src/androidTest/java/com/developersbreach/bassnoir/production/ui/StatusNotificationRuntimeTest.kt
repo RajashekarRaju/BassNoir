@@ -9,6 +9,7 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Rect
+import android.media.AudioManager
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.view.accessibility.AccessibilityNodeInfo
@@ -164,6 +165,9 @@ class StatusNotificationRuntimeTest {
     @Test
     fun realBackendDisableDismissalDetailsAndRecreation() {
         requireUnlockedDevice()
+        check(context.getSystemService(AudioManager::class.java).activePlaybackConfigurations.isEmpty()) {
+            "Pause external playback first; real enhancement belongs to AudioRuntimeAcceptanceTest"
+        }
         check(context.readNotificationAccess().enabled)
         val application = context.applicationContext as BassNoirApplication
         val preferences = application.dependencies.get<AppPreferencesRepository>()
@@ -187,7 +191,8 @@ class StatusNotificationRuntimeTest {
             main { publisher.refresh() }
             check(notification() == null)
             check(store.state.value.request == PlaybackRequest.Dormant)
-            // No host response exists: this request cannot attach to or construct an audio effect.
+            // This test supplies no player lease; it checks request coordination, not enhancement.
+            // Real native enhancement is covered by the opt-in AudioRuntimeAcceptanceTest.
             main { store.dispatch(PlaybackIntent.Toggle) }
             await {
                 notification()?.actions?.any { it.title == context.getString(R.string.notification_disable) } ==

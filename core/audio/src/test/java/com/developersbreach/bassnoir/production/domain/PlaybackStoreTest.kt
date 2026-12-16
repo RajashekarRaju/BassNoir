@@ -13,6 +13,26 @@ import org.junit.Test
 class PlaybackStoreTest {
 
     @Test
+    fun neutralAttachmentAwaitingHeadroomIsWaitingAndCanBeCanceled() {
+        val evidence = ProcessingEvidence(
+            availability = Availability.Available,
+            attachment = Attachment.Attached,
+            enabled = NativeEnabled.Enabled,
+            control = NativeControl.Held,
+            actualDepth = 0,
+            failure = PlaybackFailure.HeadroomUnavailable,
+        )
+        val waiting = PlaybackState(request = PlaybackRequest.Awakened, processing = evidence, requestedDepth = 40)
+        assertEquals(PlaybackStatus.Waiting, waiting.status)
+        assertEquals(RequestRecovery.CanCancel, waiting.requestRecovery)
+        assertEquals(PlaybackStatus.Releasing, waiting.copy(request = PlaybackRequest.Dormant).status)
+        assertEquals(
+            PlaybackStatus.Awakened,
+            waiting.copy(processing = evidence.copy(actualDepth = 40, failure = null)).status,
+        )
+    }
+
+    @Test
     fun explicitCleanupVerificationCannotAttachOrFabricateDormantAndRejectsDuplicateChecks() {
         runTest {
             val backend = TestBackend(supportsCleanupVerification = true)

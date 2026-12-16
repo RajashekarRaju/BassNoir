@@ -11,5 +11,7 @@ internal sealed interface HomeEvent {
         val percent: Int,
     ) : HomeEvent
 
+    data object OpenMonitoringSettings : HomeEvent
+
     data object OpenSettings : HomeEvent
 }

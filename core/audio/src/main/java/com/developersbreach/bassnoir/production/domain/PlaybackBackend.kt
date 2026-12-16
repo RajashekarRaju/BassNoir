@@ -23,6 +23,7 @@ sealed interface PlaybackCommand {
  * Route reporting is independent.
  */
 interface PlaybackBackend {
+    val requiresMonitoringPermission: Boolean get() = false
     val supportsCleanupVerification: Boolean get() = false
     val processing: StateFlow<ProcessingEvidence>
     val expectedRoute: StateFlow<ExpectedRoute>

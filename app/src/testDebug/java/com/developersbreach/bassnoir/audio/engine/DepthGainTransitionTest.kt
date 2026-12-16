@@ -17,7 +17,7 @@ class DepthGainTransitionTest {
             assertEquals(profile.inputGainDb(0), profile.inputGainDb(-1), 0f)
             assertEquals(profile.inputGainDb(100), profile.inputGainDb(101), 0f)
         }
-        assertEquals(0f, DynamicsProbeProfile().inputGainDb, 0f)
+        assertEquals(0f, ReferenceDynamicsProfile().inputGainDb, 0f)
     }
 
     @Test

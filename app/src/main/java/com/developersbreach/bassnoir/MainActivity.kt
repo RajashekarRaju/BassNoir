@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.Lifecycle
 import com.developersbreach.bassnoir.core.navigation.NoirRoute
+import com.developersbreach.bassnoir.di.variantActivityVisibility
 import com.developersbreach.bassnoir.production.system.ExpectedMediaOutput
 import com.developersbreach.bassnoir.production.system.StatusNotificationCoordinator
 import com.developersbreach.bassnoir.production.ui.BassNoirApp
@@ -45,6 +46,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        variantActivityVisibility(graph = (application as BassNoirApplication).dependencies, visible = true)
         (application as BassNoirApplication)
             .dependencies
             .get<ExpectedMediaOutput>()
@@ -52,6 +54,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        variantActivityVisibility(graph = (application as BassNoirApplication).dependencies, visible = false)
         (application as BassNoirApplication)
             .dependencies
             .get<ExpectedMediaOutput>()

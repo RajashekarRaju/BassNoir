@@ -56,10 +56,15 @@ private fun PreviewHome(
     HomeScreen(state = state.toHomeState(), motion = false) { event ->
         when (event) {
             HomeEvent.ToggleRequest -> store.dispatch(PlaybackIntent.Toggle)
+
             is HomeEvent.ChangeDepth -> store.dispatch(PlaybackIntent.SetDepth(depth = event.percent))
+
             HomeEvent.FinishDepth -> store.dispatch(PlaybackIntent.FinishDepth)
+
             HomeEvent.RetryPreferences -> store.dispatch(PlaybackIntent.RetryPreferences)
-            HomeEvent.OpenSettings -> Unit
+
+            HomeEvent.OpenSettings,
+            HomeEvent.OpenMonitoringSettings -> Unit
         }
     }
 }

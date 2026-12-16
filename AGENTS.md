@@ -2,6 +2,8 @@
 
 Read the README and relevant docs before editing. Follow the
 [repository blueprints](docs/blueprints/README.md) when adding or changing feature screens.
+Use the [central task tracker](docs/TASKS.md) for priorities, backlog and acceptance status. Update
+tracked work and link dated verification evidence there; do not duplicate task status in other guides.
 Update affected blueprints and verification checks when changing production architecture.
 Run `python3 scripts/check_architecture.py` and `bash gradlew --offline --no-configuration-cache verifyResolvedProjectEdges`
 when changing production boundaries. Use Home and Service Status as the compiled references.

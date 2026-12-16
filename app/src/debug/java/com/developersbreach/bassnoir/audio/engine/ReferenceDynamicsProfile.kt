@@ -1,6 +1,6 @@
 package com.developersbreach.bassnoir.audio.engine
 
-internal data class DynamicsProbeProfile(
+internal data class ReferenceDynamicsProfile(
     val preEqBands: List<DynamicsBandTarget> =
         listOf(
             DynamicsBandTarget(cutoffHz = 20f, gainFraction = 0f),

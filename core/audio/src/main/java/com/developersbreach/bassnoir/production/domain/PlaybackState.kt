@@ -41,6 +41,9 @@ enum class DepthCapability {
 }
 
 enum class PlaybackFailure {
+    SessionUnavailable,
+    HeadroomUnavailable,
+    MonitoringUnavailable,
     AttachFailed,
     ControlLost,
     ServiceFailed,
@@ -119,6 +122,7 @@ data class PlaybackState(
     val requestPreferenceFailure: PreferenceFailure? = null,
     val pendingRequest: PlaybackRequest? = null,
     val cleanupVerificationSupported: Boolean = false,
+    val monitoringPermissionRequired: Boolean = false,
 ) {
 
     val canVerifyCleanup: Boolean
@@ -165,6 +169,10 @@ data class PlaybackState(
                     processing.availability == Availability.Unsupported ||
                     processing.failure == PlaybackFailure.AttachFailed -> {
                     PlaybackStatus.Unavailable
+                }
+
+                processing.failure == PlaybackFailure.HeadroomUnavailable -> {
+                    PlaybackStatus.Waiting
                 }
 
                 processing.availability == Availability.Available &&

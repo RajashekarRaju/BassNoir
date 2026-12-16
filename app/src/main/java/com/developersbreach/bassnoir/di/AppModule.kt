@@ -65,7 +65,7 @@ private fun appModule(): Module {
         single<NotificationsDelivery> { get<StatusNotificationCoordinator>() }
         single<PlaybackBackend> {
             variantPlaybackBackend(context = get(), output = get())
-        }
+        } onClose { (it as? AutoCloseable)?.close() }
     }
 }
 

@@ -19,6 +19,8 @@
     <string name="status_evidence_disabled">Disabled</string>
     <string name="status_recovery_cancel">You can revoke the current request. Production enhancement remains unavailable.</string>
     <string name="status_recovery_request">No active request. A new request cannot authorize external attachment in this build.</string>
+    <string name="status_recovery_cancel_supported">You can turn off the current request.</string>
+    <string name="status_recovery_request_supported">No active request. Awaken Bass Noir from Home when a supported session is available.</string>
     <string name="status_recovery_pending">Turning off. Cleanup is not confirmed, so new requests are blocked.</string>
     <string name="status_recovery_failed">Cleanup failed. New requests remain blocked until safe cleanup is confirmed.</string>
 </resources>

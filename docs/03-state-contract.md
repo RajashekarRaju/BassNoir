@@ -6,6 +6,8 @@ process-owned [PlaybackStore](../core/audio/src/main/java/com/developersbreach/b
 serializes requests and backend observations. Home, Service status, and native entry points derive
 from the same state.
 
+Milestone acceptance and outstanding lifecycle work are tracked in [TASKS.md](TASKS.md).
+
 | State axis          | Meaning                                                                        |
 |---------------------|--------------------------------------------------------------------------------|
 | Playback request    | The user's Dormant or Awakened request                                         |
@@ -43,7 +45,77 @@ exposes a typed error. Corrupt data is preserved for recovery. See
 the [DataStore](blueprints/DataStore-Blueprint.md)
 and [error handling](blueprints/Error-Handling-Blueprint.md) blueprints.
 
+## Phone-only session runtime (debug; release blocked by native orphan retention)
+
+The approved production direction trusts the documented player announcement protocol instead of
+independent ADB ownership, route and chain inventory checks. These are player claims, not proof of
+native ownership. No package allowlist, Session 0 processing or priority-based control reclaim exists.
+`SessionPlaybackBackend` feeds the existing PlaybackStore. `PlayerSessionLease` rejects nonpositive,
+malformed, conflicting and multiple session claims; a close/reopen invalidates the armed revision.
+Public playback count is a conservative ambiguity check, not an application identity lookup.
+
+An explicit Home gesture requests real output-meter access if missing. Android names that permission
+microphone access; the runtime only creates Visualizer on the output mix, never microphone input.
+False permission callbacks never label denial or activate; refreshed Android permission state is
+required. Returning from permission settings changes the notice, not the request. No remembered
+preference or permission grant on its own activates processing.
+
+A visible explicit request starts a nonsticky special-use foreground service. Its generation must
+match the store before it confirms execution; native construction waits for that confirmation.
+The service retains expected-route observation while Home is backgrounded. Required execution
+notification and optional live-status delivery are separate channels and lifetimes. An old execution
+notification action uses an immutable generation-specific PendingIntent and process token; it cannot
+cancel a newer request. Service destruction or task removal cancels the current request synchronously. `stopWithTask=false`
+allows `onTaskRemoved` to perform native cleanup before stopping itself; automatic stop-with-task
+was observed to kill the process before cleanup and must not be reintroduced.
+
+Waiting remains cancellable while awaiting one cooperating player's OPEN after a request. Starting
+music later can satisfy that same explicit request; no silent timeout leaves a false waiting state. New OPEN cannot restart a run stopped for loss of control, headroom, route or
+native error. A new user request is required. Depth starts at neutral 0 and only rises on a fresh
+mix peak below -3 dBFS. Missing readings expire after 750 ms. Native readback, stage and limiter
+validation, route/session invalidation, permission revocation and execution loss stop processing.
+A neutral attached effect waiting for headroom reports typed HeadroomUnavailable and Waiting,
+not Awakened; confirmed positive Depth clears that waiting reason. Dormant can cancel throughout.
+The shared Reference engine preserves the prior DSP configuration and restoration sequence.
+
+A private journal contains the active session number and claimed package, never activation authority.
+Normal Dormant requires native restoration/release and meter release. Uncertain cleanup stays blocked.
+Debug native operations are serialized with best-effort fatal Java/Kotlin exception cleanup. The
+handler prevents later native writes and delegates to Android even if cleanup fails or the lock is
+unavailable. It creates no recovery authority and cannot intercept SIGKILL/native process death.
+After process death startup remains off and reports the uncertainty. On the Pixel 6a a hard process
+kill retained enabled native DynamicsProcessing with zero clients until the player session ended.
+This is a production release blocker: off at startup describes the app's request, not guaranteed
+cessation of an orphaned external native effect. No autonomous reclaim is permitted. Under the approved cooperating-
+player contract, only a different positive session announced by the same claimed player, with a single
+playing lease, can retire the prior session. Merely pausing/resuming the same numeric session or
+restarting Bass Noir cannot clear it. This retires a protocol lease; it does not claim that the old
+native configuration was restored or that the global inventory is empty. Restart the player if needed.
+
+Release still uses UnavailablePlaybackBackend because abrupt process death retained enabled orphaned native processing. The completed permission/recovery flow does not resolve that native lifecycle issue.
+The runtime, Reference engine, service and native audio permissions are confined to debug sources.
+The release variant has no execution host/service and its Activity visibility boundary is inert.
+The special-use service declaration describes effect control, not media playback or microphone
+recording. Store publication claims only what the current adapter verifies; Play policy approval
+is a separate distribution review, not a result established by local tests.
+
+## Historical supervised debug lane
+
 ## Supervised debug playback through Home
+
+The subsequently approved public-session experiment now supplies a transient player
+claim verifier to debug Home. It does not assert independent native ownership or global
+chain absence. Attachment requires exactly one positive, fresh announced session and
+one public playback configuration; close/reopen revisions invalidate a run even when
+the numeric session is reused. Native restoration must still be known: a persisted
+uncertainty marker cannot be cleared using an unattempted adapter in a new process.
+This foreground experiment has not been promoted to release.
+
+A phone-only adapter cannot inherit the supervised lane's independently verified
+ownership/route/inventory guarantees merely by replacing host replies with player
+broadcast extras. Treat those extras as claims; document and resolve the production
+trust contract before enabling attachment. A positive session announcement is discovery
+evidence, not native ownership or proof that no competing effect exists.
 
 The debug variant supplies `SupervisedPlaybackBackend` to the same process PlaybackStore. Release continues
 using `UnavailablePlaybackBackend`. The backend name describes its generic command, monitoring and

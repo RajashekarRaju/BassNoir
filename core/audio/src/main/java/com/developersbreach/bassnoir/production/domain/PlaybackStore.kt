@@ -164,6 +164,7 @@ class PlaybackStore(
     private val mutableState = MutableStateFlow(
         PlaybackState(
             cleanupVerificationSupported = backend.supportsCleanupVerification,
+            monitoringPermissionRequired = backend.requiresMonitoringPermission,
             preferenceInitialization = if (preferences == null) {
                 PreferenceInitialization.Ready
             } else {

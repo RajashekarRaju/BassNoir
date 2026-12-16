@@ -1,5 +1,9 @@
 # Bass Noir design system
 
+The finalized design remains authoritative for the current development milestone. Notification UI
+polish (BN-005) and a logo/color revamp (BN-006) are parked in the [task tracker](TASKS.md); they are
+separate future work, not permission to change the current components or palette.
+
 Bass Noir uses dark plum surfaces, lavender controls, and restrained copper accents. Audiowide
 Regular is used for display text, the wordmark, and prominent values. Comfortaa is used for
 interface text. Fonts are bundled, and the shared theme selects system fallback for non-Latin

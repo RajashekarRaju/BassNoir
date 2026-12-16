@@ -1,8 +1,8 @@
 # Visual state atlas
 
-Every image is independently named. Full screen renders use one fixed 390 × 844 logical viewport at
-3×. Component images are separate crops; state catalog in prototype can switch between these.
-Examples are simulated.
+The atlas contains original design references, including illustrative Android surfaces and
+simulated processing states. Full-screen references use a 390 × 844 logical viewport at 3×.
+For the current app UI, use the [Compose screen gallery](../app/src/debug/java/com/developersbreach/bassnoir/preview/AppPreviewGallery.kt).
 
 ## Home
 

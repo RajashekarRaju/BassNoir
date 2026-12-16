@@ -39,6 +39,7 @@ import org.json.JSONObject
 internal class SupervisedPlaybackBackend(
     private val context: Context,
     override val expectedRoute: StateFlow<ExpectedRoute>,
+    private val playerSessions: PlayerSessionVerification? = null,
 ) : PlaybackBackend {
 
     override val supportsCleanupVerification = true
@@ -252,7 +253,9 @@ internal class SupervisedPlaybackBackend(
         )
         val native = attachment.state.value.nativeCleanup
         val chainGone = if (uncertain.exists()) verify(phase = "cleanup", target = session) != null else true
-        val clean = chainGone && monitorReleased && native in setOf(NativeCleanup.Restored, NativeCleanup.NotAttempted)
+        val restorationKnown = native == NativeCleanup.Restored ||
+            (native == NativeCleanup.NotAttempted && (playerSessions == null || !uncertain.exists()))
+        val clean = chainGone && monitorReleased && restorationKnown
         if (clean) uncertain.delete()
         publish(
             failure = if (!clean) {
@@ -290,7 +293,13 @@ internal class SupervisedPlaybackBackend(
         phase: String,
         target: Int,
     ): Int? {
-        return verificationLock.withLock { verifyLocked(phase = phase, target = target) }
+        return verificationLock.withLock {
+            if (playerSessions != null) {
+                runCatching { playerSessions?.verify(phase = phase, target = target) }.getOrNull()
+            } else {
+                verifyLocked(phase = phase, target = target)
+            }
+        }
     }
 
     private suspend fun verifyLocked(

@@ -1,6 +1,6 @@
 package com.developersbreach.bassnoir.feasibility.session
 
-// Experimental gain staging only. Never changes DynamicsProbeProfile or the default.
+// Experimental gain staging only. Never changes ReferenceDynamicsProfile or the default.
 internal enum class HeadroomProfile(
     val attenuationAt100Db: Float,
 ) {

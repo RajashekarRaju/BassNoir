@@ -5,13 +5,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.tooling.preview.Preview
 import com.developersbreach.bassnoir.audio.engine.DynamicsBandReading
 import com.developersbreach.bassnoir.audio.engine.DynamicsChannelReading
-import com.developersbreach.bassnoir.audio.engine.DynamicsProbeProfile
 import com.developersbreach.bassnoir.audio.engine.DynamicsReading
 import com.developersbreach.bassnoir.audio.engine.EffectReading
 import com.developersbreach.bassnoir.audio.engine.EqualizerBandReading
 import com.developersbreach.bassnoir.audio.engine.EqualizerReading
 import com.developersbreach.bassnoir.audio.engine.ProbeEffect
 import com.developersbreach.bassnoir.audio.engine.ProbeEngine
+import com.developersbreach.bassnoir.audio.engine.ReferenceDynamicsProfile
 import com.developersbreach.bassnoir.audio.session.ProbeMode
 import com.developersbreach.bassnoir.feasibility.probe.AudioProbeBackend
 import com.developersbreach.bassnoir.feasibility.probe.AudioProbeController
@@ -215,7 +215,7 @@ private class PreviewEffect(
     }
 
     private fun readDynamics(): DynamicsReading {
-        val profile = DynamicsProbeProfile()
+        val profile = ReferenceDynamicsProfile()
         val boosting = enabled && depthPercent > 0
         val channel = DynamicsChannelReading(
             inputGainDb = if (boosting) profile.inputGainDb else 0f,

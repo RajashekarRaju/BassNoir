@@ -5,6 +5,7 @@ import com.developersbreach.bassnoir.core.ui.explanation
 import com.developersbreach.bassnoir.core.ui.label
 import com.developersbreach.bassnoir.core.ui.message
 import com.developersbreach.bassnoir.production.domain.Attachment
+import com.developersbreach.bassnoir.production.domain.Availability
 import com.developersbreach.bassnoir.production.domain.NativeControl
 import com.developersbreach.bassnoir.production.domain.NativeEnabled
 import com.developersbreach.bassnoir.production.domain.PlaybackFailure
@@ -54,9 +55,20 @@ internal fun PlaybackState.toServiceStatus(): ServiceStatusState {
         ),
         recovery = UiText.Resource(
             id = when (requestRecovery) {
-                RequestRecovery.CanCancel -> R.string.status_recovery_cancel
-                RequestRecovery.CanRequest -> R.string.status_recovery_request
+                RequestRecovery.CanCancel -> if (processing.availability == Availability.Available) {
+                    R.string.status_recovery_cancel_supported
+                } else {
+                    R.string.status_recovery_cancel
+                }
+
+                RequestRecovery.CanRequest -> if (processing.availability == Availability.Available) {
+                    R.string.status_recovery_request_supported
+                } else {
+                    R.string.status_recovery_request
+                }
+
                 RequestRecovery.AwaitingCleanup -> R.string.status_recovery_pending
+
                 RequestRecovery.CleanupFailed -> R.string.status_recovery_failed
             },
         ),

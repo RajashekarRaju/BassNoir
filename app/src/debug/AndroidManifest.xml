@@ -4,11 +4,24 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <queries>
         <provider android:authorities="com.developersbreach.bassnoir.sessionfixture.consent" />
         <provider android:authorities="com.developersbreach.bassnoir.sessionfixture.ownership" />
     </queries>
     <application>
+        <service
+            android:name=".production.audio.AudioProcessingService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:stopWithTask="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-started audio effect control for a cooperating external music player. Maintains native DynamicsProcessing ownership, playback headroom monitoring and prompt cleanup while the user listens; does not play or record microphone audio." />
+        </service>
+        <receiver
+            android:name=".production.audio.AudioStopReceiver"
+            android:exported="false" />
         <activity android:name=".feasibility.ui.FeasibilityActivity"
             android:exported="true"
             android:label="@string/diagnostics_name"

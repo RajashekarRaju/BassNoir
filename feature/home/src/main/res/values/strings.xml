@@ -17,5 +17,8 @@
     <string name="home_settings">Settings</string>
     <string name="home_cleanup_action">Recheck cleanup</string>
     <string name="home_cleanup_checking">Checking that enhancement has stopped…</string>
-    <string name="home_cleanup_blocked">Your request is off, but cleanup is unconfirmed. Tap the strings to recheck. If it stays blocked, stop the music app completely and recheck with the debug supervisor running.</string>
+    <string name="home_cleanup_blocked">Your request is off, but cleanup is unconfirmed. Tap the strings to recheck. If it stays blocked, restart the music app to end the previous audio session.</string>
+    <string name="home_monitoring_explanation">For playback level monitoring, Android requires microphone access. Bass Noir monitors playback levels; it does not open microphone input. Tap the strings to allow access, or manage it in Android settings.</string>
+    <string name="home_monitoring_settings">App permissions</string>
+    <string name="home_monitoring_launch_failed">Android could not open the permission screen. Try again, or open Bass Noir in Android app settings.</string>
 </resources>

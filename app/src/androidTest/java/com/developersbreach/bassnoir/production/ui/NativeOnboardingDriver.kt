@@ -110,8 +110,10 @@ internal class NativeOnboardingDriver(
 
     fun capture(
         id: String,
+        waitForIdle: Boolean = true,
     ) {
-        instrumentation.waitForIdleSync()
+        // A continuously animated real Home need not become idle to produce a valid screenshot.
+        if (waitForIdle) instrumentation.waitForIdleSync()
         Thread.sleep(300)
         val image = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
         directory.resolve("$id.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }

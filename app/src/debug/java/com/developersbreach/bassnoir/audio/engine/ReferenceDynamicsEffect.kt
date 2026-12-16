@@ -12,7 +12,7 @@ private const val CUTOFF_TOLERANCE_HZ = 0.5f
 private const val LIMITER_TIME_TOLERANCE_MS = 0.1f
 private const val LIMITER_RATIO_TOLERANCE = 0.05f
 
-internal fun DynamicsProbeProfile.initialConfig(): DynamicsProcessing.Config {
+internal fun ReferenceDynamicsProfile.initialConfig(): DynamicsProcessing.Config {
     return DynamicsProcessing.Config
         .Builder(
             DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
@@ -30,7 +30,7 @@ internal fun DynamicsProbeProfile.initialConfig(): DynamicsProcessing.Config {
         .build()
 }
 
-internal fun DynamicsProbeProfile.preEq(
+internal fun ReferenceDynamicsProfile.preEq(
     depth: Int,
 ): DynamicsProcessing.Eq {
     return DynamicsProcessing
@@ -48,10 +48,10 @@ internal fun DynamicsLimiterProfile.stage(
     return DynamicsProcessing.Limiter(inUse, enabled, linkGroup, attackMs, releaseMs, ratio, thresholdDb, postGainDb)
 }
 
-internal class DynamicsProcessingProbe(
+internal class ReferenceDynamicsEffect(
     private val effect: DynamicsProcessing,
     private val sessionId: Int,
-    private val profile: DynamicsProbeProfile,
+    private val profile: ReferenceDynamicsProfile,
     private val reportEvent: ((String, Int, () -> String) -> Unit)?,
     onChanged: (Boolean) -> Unit,
     private val experimentalInputGain: ((Int) -> Float)? = null,

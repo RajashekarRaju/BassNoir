@@ -43,7 +43,9 @@ receiver entry points resolve the same process PlaybackStore; no feature or comp
 service locator. Native presentation builders and pure mappers require no injectable wrapper.
 
 The app backend definition delegates variant construction through its `di` package. Release creates
-`UnavailablePlaybackBackend`; debug creates the supervised `SupervisedPlaybackBackend`. Both feed the one
+`UnavailablePlaybackBackend`; debug creates `SessionPlaybackBackend` with its variant-owned process AudioExecutionHost. The app
+assembly delegates to a variant DI factory; only the debug module registers the execution host.
+Activity visibility crosses a variant boundary that is inert in release. Both feed the one
 process store. This does not require Koin definition overrides or a feature-specific store. Keep
 experimental adapters in the debug source set and verify their absence from the release APK.
 
@@ -60,3 +62,13 @@ observer with the graph. Settings observes only the port; platform receivers res
 process store/coordinator at their entry point. Isolated rendering tests start an isolated publisher
 explicitly and replace both preference views plus the backend. They never replace the real process
 binding or authorize an audio session.
+
+Native execution is app-owned platform code. Its service and Stop receiver resolve the same process
+store at entry points; neither holds another playback state. SessionPlaybackBackend owns native
+handles, transient player claims and the monitoring loop, and is closed with its graph. The service
+owns only execution notification/lifetime and a route-observation client. HomeViewModel decides when
+monitoring access is needed; HomeRoute owns the native launcher and resume snapshot. Backend permission
+checks remain mandatory even when the UI has checked access. Keep native failures typed in core:audio.
+The debug backend owns its fatal-exception guard registration and restores the previous handler on
+close only if it still owns the registration. Do not install it from a feature or replace Android's
+fatal handling. This guard is not another store or a background activation entry point.
