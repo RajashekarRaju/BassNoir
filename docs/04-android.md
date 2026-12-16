@@ -10,6 +10,22 @@ Current priorities, parked work and baseline acceptance results live in the
 [central task tracker](TASKS.md). Update task status there; keep procedures here and dated evidence
 in the linked review documents. Baseline acceptance means dependable development, not publication.
 
+## Continuous integration
+
+The single [CI workflow](../.github/workflows/ci.yml) runs on pushes, pull requests and manual
+dispatch. It runs Python unit tests, repository/architecture/preview source checks, Kotlin style,
+all configured local JVM unit tests via Gradle `test`, and resolved dependency/preview classpath
+checks. The exact SDK Manager package is read from `compileSdkPackage` in the version catalog;
+do not construct it from the numeric `compileSdk` value (API 37 uses `platforms;android-37.0`).
+Validate SDK provisioning against the published package catalog when changing CI or SDK versions;
+a local build with a preinstalled SDK does not verify a fresh runner's installation step.
+JVM XML/HTML test reports are retained
+as a workflow artifact for seven days, including on test failure.
+
+CI does not run instrumentation, Compose rendering/capture tests, Android integration tests or
+any emulator/device tasks. These remain separate local verification procedures below. Android SDK
+tools are needed to compile the JVM test subjects; no emulator or system image is installed.
+
 ## Current capabilities
 
 - Onboarding is Welcome, Compatibility, Permissions, and Ready. The Permissions screen explains the

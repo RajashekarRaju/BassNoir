@@ -3,6 +3,8 @@ ktlint = "1.8.0"
 koin = "4.1.1"
 datastore = "1.1.7"
 compileSdk = "37"
+# SDK Manager package identifiers are independent of Gradle's numeric API level.
+compileSdkPackage = "platforms;android-37.0"
 minSdk = "31"
 targetSdk = "37"
 javaBytecode = "11"
