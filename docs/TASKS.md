@@ -13,14 +13,16 @@ rediscovery, and the uninterrupted two-minute screen-off check are parked. The l
 trial remains incomplete, and hard-kill cleanup remains a known failure. Release attachment
 remains unavailable.
 
-| ID     | Task                                       | Priority / status                              | Completion requirement / next action                                                                                                                                                                        |
-|--------|--------------------------------------------|------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| BN-001 | Crash cleanup and recovery                 | Backlog · Parked; hard-kill failure reproduced | Java/Kotlin fatal cleanup and ordinary task removal pass. SIGKILL still leaves native processing alive; requires a different native ownership/lifetime contract. Player-session reset recovery is verified. |
-| BN-002 | Quick Settings activation integration      | Backlog · Parked by owner                      | Retain existing status/cancel behavior. Future activation must hand off to visible Home and respect permission/session eligibility.                                                                         |
-| BN-003 | Session rediscovery                        | Backlog · Parked; assessment complete          | Cold-start discovery depends on player announcements; investigate an improvement without stale authorization, fabricated sessions or extra privileged access. See effort below.                             |
-| BN-004 | Baseline verification and screen-off check | Backlog · Parked; screen-off check incomplete  | Keep the completed acceptance evidence below. On revisit, run the uninterrupted two-minute screen-off check and verify native stop and cleanup. Hard-kill cleanup remains tracked in BN-001.                |
-| BN-005 | Notification UI polish                     | Backlog · Parked by owner                      | Review presentation later; preserve current store synchronization, optional access, expiry and generation guards. Functional notification checks remain in BN-004.                                          |
-| BN-006 | App logo and color palette revamp          | Backlog · Parked by owner                      | Separate future design assignment. Preserve the finalized design during this milestone.                                                                                                                     |
+| ID     | Task                                       | Priority / status                              | Completion requirement / next action                                                                                                                                                                          |
+|--------|--------------------------------------------|------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| BN-001 | Crash cleanup and recovery                 | Backlog · Parked; hard-kill failure reproduced | Java/Kotlin fatal cleanup and ordinary task removal pass. SIGKILL still leaves native processing alive; requires a different native ownership/lifetime contract. Player-session reset recovery is verified.   |
+| BN-002 | Quick Settings activation integration      | Backlog · Parked by owner                      | Retain existing status/cancel behavior. Future activation must hand off to visible Home and respect permission/session eligibility.                                                                           |
+| BN-003 | Session rediscovery                        | Backlog · Parked; assessment complete          | Cold-start discovery depends on player announcements; investigate an improvement without stale authorization, fabricated sessions or extra privileged access. See effort below.                               |
+| BN-004 | Baseline verification and screen-off check | Backlog · Parked; screen-off check incomplete  | Keep the completed acceptance evidence below. On revisit, run the uninterrupted two-minute screen-off check and verify native stop and cleanup. Hard-kill cleanup remains tracked in BN-001.                  |
+| BN-005 | Notification UI polish                     | Backlog · Parked by owner                      | Review presentation later; preserve current store synchronization, optional access, expiry and generation guards. Functional notification checks remain in BN-004.                                            |
+| BN-006 | App logo and color palette revamp          | Backlog · Parked by owner                      | Separate future design assignment. Preserve the finalized design during this milestone.                                                                                                                       |
+| BN-007 | Repository cleanup and development wrap-up | Done                                           | Portable repository/CI hygiene checks, cache exclusions and documentation alignment verified; see the [cleanup record](verification/2026-12-16-repository-cleanup.md).                                        |
+| BN-008 | Public README and licensing                | Done                                           | Simplified project introduction and development disclosure; owner-selected Apache 2.0 license and third-party notices added. See the [documentation record](verification/2026-12-16-public-documentation.md). |
 
 Statuses mean: **In progress** = being implemented/verified; **Blocked** = exact dependency
 documented; **Done** = completion requirements have evidence; **Backlog** = deliberately excluded.
@@ -48,12 +50,14 @@ Current results:
   a different positive session, return to Bass Noir, then explicitly Awaken. The prior chain ended
   before the backend retired the journal; a new request and Dormant cleanup both passed.
 
-When revisited, the next step is an ownership decision or prototype that can tie effect lifetime to a cooperating
+When revisited, the next step is an ownership decision or prototype that can tie effect lifetime to
+a cooperating
 player or platform owner. This is a structural blocker under the current external-session contract,
 not more UI polish or another host-supervisor setup. Keep the debug lane usable with its documented
 recovery and leave release attachment unavailable. Do not close BN-001 as fully resolved.
 
-See the [dated verification record](verification/2026-12-16-development-baseline.md) for the device results.
+See the [dated verification record](verification/2026-12-16-development-baseline.md) for the device
+results.
 
 ## BN-003 — Session rediscovery
 
@@ -85,6 +89,9 @@ started. Historical native observations:
 
 ## Update log
 
+- 2026-12-16: Completed BN-008: public-facing README, Apache 2.0 LICENSE/NOTICE and a third-party
+  notice index. Documentation checks passed; no runtime changes or publication actions were taken.
+
 - 2026-12-16: Created tracker from owner priorities; parked BN-002/005/006. Distinguished
   development-baseline acceptance from distribution readiness and separated Java exceptions from
   termination that provides no application cleanup opportunity.
@@ -103,3 +110,8 @@ started. Historical native observations:
 
 - Parked BN-001, BN-003, and the remaining screen-off check in BN-004. The dated review
   records retain the verified passes, reproduced failure, recovery, and incomplete trial.
+
+- 2026-12-16: Completed BN-007 without runtime changes or archive deletion. Repository checks,
+  171 JVM tests, 50 script tests, builds, lint, preview isolation and release boundaries passed.
+  See the linked cleanup record for commands, scope and limitations. Existing backlog remains
+  parked.

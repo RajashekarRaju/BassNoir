@@ -9,6 +9,8 @@
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
 .DS_Store
+__pycache__/
+*.py[cod]
 /build
 /captures
 .externalNativeBuild
@@ -29,4 +31,4 @@ local.properties
 # Local work, research exports and disposable emulator captures
 /work/
 /research-share/
-/docs/phase-1/emulator-screenshots/
+/bassnoir-run/

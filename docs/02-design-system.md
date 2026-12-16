@@ -12,7 +12,7 @@ locales.
 [NoirTheme.kt](../core/designsystem/src/main/java/com/developersbreach/bassnoir/core/designsystem/NoirTheme.kt)
 owns the current color, spacing, shape, and typography values.
 The [component catalog](blueprints/Design-System-Localization-Blueprint.md) describes the shared
-Compose controls. The [visual state atlas](06-visual-index.md) is a reference for layout and state
+Compose controls. The [visual index](06-visual-index.md) is a reference for layout and state
 identity. Some references use earlier typography and illustrative system chrome.
 
 ## Home

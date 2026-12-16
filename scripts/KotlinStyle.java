@@ -49,7 +49,7 @@ class KotlinStyle {
             verifyRewriteFixtures(factory);
             verifyDimensionImportFixture(factory);
             var sources = new ArrayList<Source>();
-            for (String root : List.of("app", "core", "feature", "session-fixture", "implementation", "test-support")) {
+            for (String root : List.of("app", "core", "feature", "session-fixture", "test-support")) {
                 try (var paths = Files.walk(Path.of(root))) {
                     for (Path path : paths.filter(Files::isRegularFile).sorted().toList()) {
                         String name = path.toString().replace('\\', '/');

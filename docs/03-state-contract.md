@@ -99,61 +99,11 @@ The special-use service declaration describes effect control, not media playback
 recording. Store publication claims only what the current adapter verifies; Play policy approval
 is a separate distribution review, not a result established by local tests.
 
-## Historical supervised debug lane
+## Legacy supervised debug lane
 
-## Supervised debug playback through Home
-
-The subsequently approved public-session experiment now supplies a transient player
-claim verifier to debug Home. It does not assert independent native ownership or global
-chain absence. Attachment requires exactly one positive, fresh announced session and
-one public playback configuration; close/reopen revisions invalidate a run even when
-the numeric session is reused. Native restoration must still be known: a persisted
-uncertainty marker cannot be cleared using an unattempted adapter in a new process.
-This foreground experiment has not been promoted to release.
-
-A phone-only adapter cannot inherit the supervised lane's independently verified
-ownership/route/inventory guarantees merely by replacing host replies with player
-broadcast extras. Treat those extras as claims; document and resolve the production
-trust contract before enabling attachment. A positive session announcement is discovery
-evidence, not native ownership or proof that no competing effect exists.
-
-The debug variant supplies `SupervisedPlaybackBackend` to the same process PlaybackStore. Release continues
-using `UnavailablePlaybackBackend`. The backend name describes its generic command, monitoring and
-cleanup responsibilities. The host currently verifies Spotify only; a generic backend name supplies
-no evidence of other players' compatibility. Keep player identity/provenance checks in their owning
-verification path. No feature renderer, preference contract, notification or tile
-owns a second processing state. Debug startup remains Dormant. Authorization and native handles
-are never restored. A private cleanup uncertainty marker prevents process restart from erasing a
-failed or interrupted cleanup outcome; it contains no authorization.
-
-With the host supervisor armed, each foreground Home Awaken request creates a new random challenge.
-The host verifies the live Spotify UID, native track/port/session, actual output thread route,
-independent policy route and empty native effect inventory. The reply is consumed once within
-the two-second challenge deadline; construction follows without a coroutine suspension. This is
-operator evidence with the accepted residual construction race, not player consent or a production
-ownership guarantee. No announcement is fabricated. No automatic reclaim or Session 0 effect
-attachment is permitted. Session 0 is used only by the output-mix peak monitor.
-
-Attachment starts at native Depth 0. The unchanged REFERENCE profile receives preferred Depth only
-with a fresh output-mix peak below −3 dBFS. Measurements are scoped to the run and Depth revision;
-the 750 ms monitor timeout, threshold crossing and native control/enable loss stop the run.
-The host rechecks track/session, playback, route and the two owned native chains during the
-run. Missing host verification stops within a two-second challenge plus the 400 ms poll interval.
-Backgrounding the main activity clears its expected route and stops attachment. This lane has no
-processing foreground service and requires the application to remain visible.
-
-Dormant disables/restores/releases synchronously, then waits for independent host confirmation that
-the native chains are absent. Only restored native settings, released meter and an empty inventory
-permit confirmed Dormancy and another attachment. A stopped host can reconnect to complete pending
-chain verification while the same process retains verified restoration. Unknown restoration or a
-crash remains blocked for operator investigation. Each subsequent Awaken performs a new preflight;
-no previous reply authorizes reattachment. A changed native track/session requires a new supervisor.
-
-Media volume is not an authorization condition. The supervisor has no exact index, ceiling, mute
-restriction or dependency on consistent volume diagnostics. Zero, mute and volume changes across
-the device's full range do not invalidate an otherwise verified session. Native mix headroom
-monitoring remains independent and can stop processing regardless of listening volume; no volume
-change alters DSP configuration or bypasses fresh session, route, effect-chain or cleanup checks.
+The ADB-supervised trial used operator preflight and independent cleanup confirmation.
+Regular debug Home uses the phone-only session runtime described above. The previous contract
+is preserved in the ignored local documentation archive.
 
 ## Onboarding capability disclosure
 

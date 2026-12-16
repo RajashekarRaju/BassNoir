@@ -44,7 +44,6 @@ listOf("ktlintCheck", "ktlintFormat").forEach { taskName ->
             "**/src/**/*.kt",
             "**/build.gradle.kts",
             "settings.gradle.kts",
-            "implementation/**/*.kt",
             "test-support/**/*.kt",
             "!**/build/**",
             "!**/.gradle/**",

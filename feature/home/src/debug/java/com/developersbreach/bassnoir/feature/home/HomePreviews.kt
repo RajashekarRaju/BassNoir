@@ -64,7 +64,8 @@ private fun PreviewHome(
             HomeEvent.RetryPreferences -> store.dispatch(PlaybackIntent.RetryPreferences)
 
             HomeEvent.OpenSettings,
-            HomeEvent.OpenMonitoringSettings -> Unit
+            HomeEvent.OpenMonitoringSettings,
+            -> Unit
         }
     }
 }

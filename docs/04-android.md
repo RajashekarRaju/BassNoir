@@ -24,21 +24,21 @@ in the linked review documents. Baseline acceptance means dependable development
 - The diagnostic laboratory and simulated preview backend are debug-only. The separate session
   fixture supports controlled development tests. Release excludes the laboratory and simulation.
 
-## Phone-only runtime under validation
+## Run real audio on debug Home
 
 Current debug Home uses `SessionPlaybackBackend`, the standard player OPEN/CLOSE protocol and the
 shared unchanged REFERENCE engine. No computer or supervisor authorizes its attachments. Release
 remains gated because an abrupt process kill can leave enabled native processing behind.
 
-1. Open Bass Noir and play music locally in a cooperating player. If Home is waiting, pause/resume
-   the player so it announces its session. Multiple playback sessions are rejected.
+1. Open Bass Noir and play music locally in a cooperating player. If Home is waiting, pause and resume
+   playback to try to trigger a fresh session announcement. Multiple playback sessions are rejected.
 2. Tap the strings. If Android requests microphone access, it is for the real playback-level meter;
    Bass Noir does not open microphone input. Denial/dismissal leaves the request off. Android app
    permissions are reachable from Home, including after further runtime requests are blocked.
 3. Awaken registers the required silent audio execution notification. Android may only show its
    active-app indication when notification access is denied. Optional live-status notifications
    remain separately controlled by Settings. Notification access does not authorize audio.
-4. Backgrounding Home and screen off are supported by the user-started execution service. Removing
+4. The user-started execution service can continue while Home is in the background. Removing
    the task ends the request. The service is nonsticky; process startup never restores enhancement.
 5. If the headroom guard holds neutral Depth, Home shows Waiting and explains that the selected Depth
    has not been applied. Volume indices are not authorization gates. You can cancel while waiting.
@@ -50,6 +50,7 @@ Pixel 6a verification confirmed native REFERENCE Depth 40 and 53 on both channel
 Awaken/Dormant cleanup, foreground execution after backgrounding Home, a five-second screen-off
 trial, late playback activation after 23 seconds of Waiting, and real native permission dismissal,
 denial, retry, grant and Activity recreation. Notification permission remained denied independently.
+The longer, uninterrupted screen-off acceptance check is tracked separately.
 
 **Production blocker:** a hard process kill retained an enabled DynamicsProcessing effect with zero
 clients while the player continued. Bass Noir restart correctly refuses to attach, but cannot claim
@@ -135,162 +136,18 @@ in-memory store. Its debug header shows readback-confirmed Depth separately from
 After Awaken rechecks the lease and confirms native enablement at neutral Depth 0, a slider edit can
 apply once the mix peak is below the conservative −3 dBFS diagnostic threshold. Dormant ends the
 authorized run. Unconfirmed cleanup shows Interrupted and prevents another Home attachment. Leaving
-the dialog, stopping observation, or backgrounding Diagnostics also ends the run. Release Home still uses the unavailable backend. Debug regular Home uses the phone-only runtime
-described above; the supervised prototype below is historical.
+the dialog, stopping observation, or backgrounding Diagnostics also ends the run. Regular debug
+Home has a separate phone-only runtime, documented above.
 
 On the Pixel 6a, the consented fixture run started at native Depth 0%, read back a Home slider
 change to 48% on both channels, and verified restoration and release when Home returned to Dormant.
 The native effect-chain inventory showed no remaining fixture chain after release.
 
-## Supervised Spotify through regular Home (debug only)
+## Legacy supervised Spotify diagnostics
 
-**Historical prototype, no longer selected by regular Home:** `PlayerSessionVerification` supplied
-public claims to the former supervised adapter for a foreground-only proof. The current debug runtime
-is `SessionPlaybackBackend` with a user-started service. The host commands below document the retained
-trial infrastructure and do not prepare or authorize the current Home backend.
-
-Pixel verification of this intermediate adapter: Spotify session 31033 attached from
-Home without host authorization; both channels read back REFERENCE Depth 65, and a
-Depth gesture wrote native Depth 40. Dormant restored and released the adapter, followed
-by an empty diagnostic effect inventory. Existing debug meter permission was already
-granted: this does **not** establish fresh-install permission handling, background
-execution, process-death recovery or production readiness. Release remains unavailable.
-
-The [verification record](verification/2026-12-16-development-baseline.md) records
-the later Pixel test: Spotify did emit positive-session OPEN/CLOSE events after pause/resume,
-but sender identity was unavailable and public playback observations were anonymized.
-An earlier missing announcement is not proof that Spotify never sends them. These events
-do not replace the independent native ownership, route and chain checks required by this lane.
-
-Install the debug APK and connect the Pixel 6a with USB or wireless ADB. Start Spotify playback locally,
-choose speaker output, and use a comfortable listening volume. Volume and mute are not preparation
-requirements. For diagnostic readback, use `adb shell cmd media_session volume --stream 3 --get`.
-The shell volume setter can be clamped by Android; use the phone's volume buttons instead. Keep other
-players and Diagnostics stopped. Complete onboarding normally if this is a new install.
-
-From the repository root, run:
-
-```sh
-python3 -B scripts/spotify-home.py --serial YOUR_ADB_SERIAL --route speaker \
-  --arm --evidence /private/tmp/bass-spotify-session-1
-```
-
-The former regular Home prototype used the generic debug `SupervisedPlaybackBackend`; the host helper currently performs
-Spotify-specific ownership verification. Player-specific trial types retain their names. Reusable
-processing adapters are named for their responsibilities, while verified compatibility remains
-explicitly scoped to the tested player and device.
-
-Home authorization is independent of media volume. Use the full device volume range, including
-zero and mute, without rearming or changing the host command. There is no exact-index check,
-ceiling, mute check or requirement for matching volume diagnostics. The old `--level` and
-`--max-level` arguments have been removed from this supervisor. Volume never changes DSP configuration.
-Independent AudioService/policy route checks and the actual Spotify output-thread check still apply.
-Live output-mix headroom monitoring remains mandatory and can stop processing at any listening
-volume; this change does not bypass it or establish full-volume listening safety. Keep volume
-choices out of attachment authorization; regression checks must cover zero, mute, the full index
-range and absent/changing volume diagnostics while retaining route and cleanup checks.
-
-If Home says **Unavailable** while Spotify is playing, check the supervisor's latest `Rejected
-preflight` line first. Volume is not a rejection reason. Resolve the reported session, route or
-effect-chain issue, return Home to Dormant, then tap Awaken again. Playback in the background alone
-does not satisfy the preflight. A changed session or route needs
-fresh preparation as described below. Native rejection details stay in the host diagnostics so the
-finalized production Home is preserved.
-
-UI/permission verification deliberately leaves audio unarmed. Finishing those tests or installing a
-new APK does not prepare a Spotify experiment. Before handing the device back for audio use,
-restart the supervisor for its current ADB serial and verified route, confirm `Supervisor ready`,
-and verify a fresh Home attachment and Dormant cleanup. Keep the supervisor running afterward.
-A passing notification test or an enabled notification permission is never evidence of audio readiness.
-
-Restarting or killing Bass Noir while Awakened is not a clean shutdown. Android can retain a
-DynamicsProcessing chain with zero clients after the process exits. On restart, the persisted
-`uncertain` marker blocks attachment until existing cleanup verification succeeds; a running host
-supervisor does not override it. Use Dormant and wait for verified cleanup before closing the app.
-Reinstalling Bass Noir does not release Spotify's existing native session or its orphaned chain.
-If a clientless chain remains, stop Spotify completely, verify that the native chain inventory is
-empty, reopen Spotify and resume playback, then restart the supervisor for the fresh session.
-If the original Bass Noir data is retained, tap Interrupted to **Recheck cleanup** after releasing
-the stale session. The request is already off in this state; the app must verify the empty chain
-before it can display Dormant. The existing hero exposes a button action and a localized explanation,
-not an inert switch. During verification it is disabled to reject duplicate checks. Failure remains
-Interrupted with the recovery instruction. A newly started supervisor can verify cleanup before
-any new track has been armed; it never attaches an effect to perform recovery. Never delete the marker or construct
-another effect to reclaim control. This restart limitation is part of the debug experiment, not
-production restart support.
-
-Use a new evidence directory for each invocation. The script opens regular Bass Noir and grants the
-debug output-mix meter permission through ADB. It records private native preflight/cleanup evidence
-outside the repository. `--arm` explicitly authorizes the operator experiment; each Home Awaken tap
-then authorizes one attachment after fresh native verification. Keep the terminal running and the
-phone unlocked with Bass Noir visible. No laboratory Home or ongoing ADB taps are needed.
-
-Reinstalling Bass Noir resets the debug output-mix meter's RECORD_AUDIO grant. The armed
-supervisor re-establishes that grant before every attachment preflight, including when the app was
-reinstalled while the supervisor stayed running. Native code independently checks the grant
-after preflight and before constructing DynamicsProcessing. Missing access rejects attachment
-without enabling an effect; failures creating the monitor despite permission still trigger normal
-restoration and verified cleanup. Never bypass the meter or automatically prompt for microphone
-access in production. This grant is solely for real debug output-mix measurements. Regression
-verification must cover permission reset after supervisor startup, failed grants and no permission
-changes during active/cleanup checks. Reinstalling while active still requires releasing any orphaned
-Spotify effect chain as described above; permission preparation cannot clear that chain.
-
-1. Set a modest Depth, then tap the Home hero to Awaken. The effect starts neutral and applies Depth
-   only after the live peak monitor confirms headroom. Native readback validates both channels.
-2. Adjust Depth normally. This writes the existing REFERENCE native parameters; it does not change
-   the DSP design. Signal Path remains Android's expected output, without stronger effect claims.
-3. Tap the hero for Dormant. Wait for Dormant and `cleanup verified` in the terminal before another
-   Awaken or before closing the supervisor. Every new attachment gets fresh checks automatically.
-4. Stop with Dormant first, then Ctrl-C in the terminal. For an emergency, tap Dormant immediately.
-   Loss of host, route, playback, native control or live headroom also stops enhancement.
-
-The supervisor pins the native session/port/track on its first verified attachment. A new native
-track/session needs a new invocation and authorization. Pausing, buffering, other active playback,
-conflicting effects, changed route or ambiguous session/effect dumps fail closed. Returning to Dormant and
-Awakening can work within the same pinned session once playback is stable. An Interrupted cleanup
-blocks attachment. Reconnect the supervisor to complete a pending chain check in the same process;
-a crash or unconfirmed native restoration requires operator investigation, not deleting the marker
-or silently retrying. This helper is deliberately limited to the tested native dump format.
-
-Device verification: on the Pixel 6a with real Spotify playback at speaker media index 2/25, regular
-Home enabled DynamicsProcessing with native REFERENCE readback at 27% and 55% Depth on both channels.
-The 65 Hz gains read back as +1.62 dB and +3.30 dB, with unchanged zero input gain and limiter settings.
-On the final APK, two consecutive attachments to the same verified native Spotify session/port/track
-both applied 43% Depth (+2.58 dB at 65 Hz on both channels), then Dormant verified restored native
-settings and an empty chain inventory. Each attachment had its own successful preflight. A live Home slider update from 43% to 32% also read back on both channels. Suspending the host
-stopped enhancement and removed the native chains; cleanup remained blocked until host reconnection
-verified the empty inventory. Reconnection completed cleanup without reattaching. The native
-attachment never targeted Session 0. Only speaker output was verified in this milestone.
-
-Earlier wireless volume checks at indexes 2–6 and a Home Depth change from 32% to 47% read back on
-both native channels. Dormant verified restoration and empty chains; a second attachment to the
-same native session/port/track required another successful preflight and verified cleanup. These
-checks use the unchanged REFERENCE profile. The former exact-index/ceiling policies are removed.
-The current script regression suite accepts all indexes 0–25 in both muted and unmuted diagnostics,
-including absent or conflicting volume fields, while still rejecting missing or conflicting routes.
-
-With volume-independent authorization installed on the host, real Spotify playback on the Pixel
-remained Awakened at media index 0. Dormant verified native restoration and empty chains; another
-Awaken at 0 required a fresh successful preflight. The same attachment remained Awakened when
-volume rose to 7, above the previous ceiling, then returned to 3. Native inventory contained only
-the owned positive-session DynamicsProcessing effect and the Session 0 mix monitor. Both native
-channels matched REFERENCE Depth 47%. No high-volume listening test is implied by the script's
-full-range unit coverage.
-
-The device initially retained a marker from a retired session after an earlier process restart.
-Home blocked attachment. Operator investigation recorded that the old native session was absent
-and all native/device effect inventories were empty both before and after stopping the app. Only
-then was the stale marker archived with that evidence for a fresh process and fresh authorization.
-This establishes no surviving effect, not historical restoration readback. Routine setup does not
-perform this recovery; never clear a marker solely to make Awaken available.
-
-Current host validation: 32 Python tests, architecture checks and packaged debug/release separation
-passed. Prior APK validation: 84 app JVM tests passed, along with ktlint, Android debug/release lint,
-architecture edges and packaged debug/release separation. The application instrumentation run had
-10 passes, 7 skips and 19 failures at the existing Android 17 Espresso initialization error
-(`InputManager.getInstance` missing). Those UI tests did not validate application behavior; the real
-Home/Spotify checks above used direct ADB interaction and native diagnostics.
+The retained ADB supervisor and native diagnostics are for reproducing the earlier supervised
+trial. Regular debug Home uses the phone-only setup above. The previous procedures are in the
+ignored local documentation archive. Use the supervisor script's help for its supported options.
 
 ## Checks
 
@@ -301,6 +158,7 @@ Run from the repository root:
 ./gradlew --no-configuration-cache verifyResolvedProjectEdges verifyPreviewRuntimeClasspaths
 python3 -B scripts/check_architecture.py
 python3 -B scripts/check_preview_gallery.py
+python3 -B scripts/check_repository.py
 python3 -B -m unittest discover -s scripts
 ```
 
@@ -310,6 +168,19 @@ For application UI tests, use an attached device or emulator:
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
 ./gradlew :app:connectedDebugAndroidTest
 ```
+
+## Repository hygiene
+
+Keep authored source, portable documentation and dated verification summaries in Git. Build outputs,
+Python caches, local SDK/IDE configuration, diagnostic runs and review exports stay ignored. Existing
+local archives are retained; they are not dependencies of a clean checkout or regular Home.
+`check_repository.py` rejects tracked local/generated artifacts and broken inline local Markdown
+file links. It does not validate remote URLs, Markdown reference links or section anchors.
+
+Keep verification outcomes in dated records and task status in [TASKS.md](TASKS.md). Do not remove
+diagnostic tools merely because their earlier supervised path is no longer the default backend.
+Before resuming real-device work, check current session/cleanup state; an old successful test or
+archived session ID grants no attachment authority.
 
 The existing Espresso runner has failed during startup on Android 17. If that occurs, record the
 failure separately from app behavior. A native screenshot or manual walkthrough does not substitute
