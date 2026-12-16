@@ -78,3 +78,9 @@ debug-only component samples, including focused, pressed, selected, disabled, lo
 states. Use native captures alongside the presets when approving visual changes.
 See the [design system](../02-design-system.md) and [visual state atlas](../06-visual-index.md)
 for layout and state references.
+
+Native notification adapters share `NoirNotificationStyle` in app and cached static
+`NoirNotificationArtwork` in the design system. Native title/body extras and platform actions remain
+authoritative; the compact/expanded RemoteViews layouts render them on a reference-style content surface.
+It introduces no store or permission decisions. Use light text only on the app-owned dark surface; retain native
+semantics and native action/header ownership. Never represent the ribbon as measured playback. Home rendering remains independent.

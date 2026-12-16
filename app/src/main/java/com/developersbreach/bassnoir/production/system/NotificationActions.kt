@@ -121,7 +121,12 @@ internal class StatusNotificationPresentation(
         val builder = Notification
             .Builder(context, Channel)
             .setSmallIcon(R.drawable.noir_tile)
-            .setContentTitle(title)
+            .noirStyle(
+                context = context,
+                title = title,
+                body = context.getString(content.bodyResource()),
+                interrupted = content.status == PlaybackStatus.Interrupted,
+            ).setContentTitle(title)
             .setContentText(context.getString(content.bodyResource()))
             .setCategory(Notification.CATEGORY_STATUS)
             .setOnlyAlertOnce(true)

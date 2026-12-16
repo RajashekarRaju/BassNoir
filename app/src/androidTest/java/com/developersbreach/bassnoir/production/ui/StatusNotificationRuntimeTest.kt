@@ -58,11 +58,54 @@ class StatusNotificationRuntimeTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val manager = context.getSystemService(NotificationManager::class.java)
+    private var captureId = AndroidStatusNotificationSink.StatusId
     private val directory = context.filesDir
         .resolve(
             "notification-review/" +
                 (InstrumentationRegistry.getArguments().getString("notificationReviewId") ?: "manual"),
         ).apply { mkdirs() }
+
+    @Test
+    fun referenceNotificationStates() {
+        requireUnlockedDevice()
+        check(context.readNotificationAccess().enabled)
+        captureId = 2081
+        val presentation = StatusNotificationPresentation(context = context)
+        presentation.createChannel()
+        try {
+            for (status in listOf(
+                PlaybackStatus.Awakened,
+                PlaybackStatus.Waiting,
+                PlaybackStatus.Interrupted,
+                PlaybackStatus.Unavailable,
+                PlaybackStatus.Awakening,
+            )) {
+                val content = StatusNotificationContent(
+                    status = status,
+                    depth = if (status == PlaybackStatus.Awakened) 65 else null,
+                    generation = 0,
+                    canDisable = true,
+                )
+                manager.notify(captureId, presentation.build(content))
+                Thread.sleep(1_500)
+                val current = checkNotNull(notification())
+                check(current.getLargeIcon() == null)
+                check(current.contentView != null && current.bigContentView != null)
+                check(current.actions.size == 2)
+                val id = when (status) {
+                    PlaybackStatus.Awakened -> "notification_active"
+                    PlaybackStatus.Waiting -> "notification_waiting"
+                    PlaybackStatus.Interrupted -> "notification_interrupted"
+                    PlaybackStatus.Unavailable -> "notification_blocked"
+                    else -> "notification_starting"
+                }
+                captureOwnNotification(name = id)
+            }
+        } finally {
+            manager.cancel(captureId)
+            captureId = AndroidStatusNotificationSink.StatusId
+        }
+    }
 
     @Test
     fun nativeStatusFixturesAndSavedDepthPreference() {
@@ -91,6 +134,7 @@ class StatusNotificationRuntimeTest {
                 driver.await(context.getString(NotificationResources.string.notifications_depth))
                 await { store.state.value.preferenceInitialization.name == "Ready" && notification() != null }
                 assertPresentation(status = PlaybackStatus.Dormant, canDisable = false)
+                captureOwnNotification(name = "fixture_dormant")
                 driver.capture("settings_enabled")
                 driver.click(context.getString(NotificationResources.string.notifications_depth))
                 await {
@@ -308,7 +352,7 @@ class StatusNotificationRuntimeTest {
     }
 
     private fun notification(): Notification? {
-        return manager.activeNotifications.firstOrNull { it.id == AndroidStatusNotificationSink.StatusId }?.notification
+        return manager.activeNotifications.firstOrNull { it.id == captureId }?.notification
     }
 
     private fun requireUnlockedDevice() {
@@ -389,6 +433,35 @@ class StatusNotificationRuntimeTest {
             directory.resolve("$name.png").outputStream().use { own.compress(Bitmap.CompressFormat.PNG, 100, it) }
             own.recycle()
             screenshot.recycle()
+
+            fun expandButton(
+                candidate: AccessibilityNodeInfo?,
+            ): AccessibilityNodeInfo? {
+                if (candidate == null) return null
+                if (candidate.viewIdResourceName?.endsWith("/expand_button") == true) return candidate
+                repeat(candidate.childCount) { expandButton(candidate.getChild(it))?.let { found -> return found } }
+                return null
+            }
+            val expand = expandButton(node)
+            if (expand != null && expand.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                Thread.sleep(600)
+                automation.clearCache()
+                var expanded = checkNotNull(find(automation.rootInActiveWindow))
+                while (expanded.parent != null &&
+                    expanded.viewIdResourceName?.endsWith("/status_bar_latest_event_content") != true
+                ) {
+                    expanded = expanded.parent
+                }
+                expanded.getBoundsInScreen(bounds)
+                val screen = checkNotNull(automation.takeScreenshot())
+                check(bounds.intersect(0, 0, screen.width, screen.height))
+                val card = Bitmap.createBitmap(screen, bounds.left, bounds.top, bounds.width(), bounds.height())
+                directory.resolve("${name}_expanded.png").outputStream().use {
+                    card.compress(Bitmap.CompressFormat.PNG, 100, it)
+                }
+                card.recycle()
+                screen.recycle()
+            }
         } finally {
             ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("cmd statusbar collapse")).use {
                 it.readBytes()

@@ -1,8 +1,7 @@
 # Bass Noir design system
 
-The finalized design remains authoritative for the current development milestone. Notification UI
-polish (BN-005) and a logo/color revamp (BN-006) are parked in the [task tracker](TASKS.md); they are
-separate future work, not permission to change the current components or palette.
+The finalized design remains authoritative. Notification work and future branding scope are tracked
+in the [task tracker](TASKS.md); preserve the existing app components and palette.
 
 Bass Noir uses dark plum surfaces, lavender controls, and restrained copper accents. Audiowide
 Regular is used for display text, the wordmark, and prominent values. Comfortaa is used for
@@ -58,3 +57,24 @@ The onboarding-only fit uses a 245-unit envelope (244.83 units including stroke 
 analytic bound), preserving edge-to-edge horizontal geometry, density and palette. Default support
 consumers and Home do not opt in. Ready uses READY and three fully highlighted segments with
 completion semantics. Permission fixture variants do not establish real platform behavior.
+
+## Native notifications
+
+The owner's five notification references supplied on 2026-12-17 supersede the earlier banner and
+thumbnail treatment. Use one plum background over the full app-owned content area, white status and
+supporting text, and a restrained ribbon anchored to the bottom. Normal states use lavender; Interrupted
+uses copper. No thumbnail, separate artwork panel, animation or measured-signal claim belongs here.
+The compact layout is a single-line status to fit Android's restricted height; the explanation and
+bottom ribbon are available on expansion. Text remains real, localized, scalable and accessible.
+
+Android owns the outer card, header icon, header background, expansion control, native actions and
+Quick Settings tile shape/background. A regular optional notification cannot guarantee the whole
+System UI composition shown in an illustration. Do not invent a foreground service, media session,
+privileged permission, custom shade or native-looking screenshot to bypass this limit. Disclose the
+actual difference using Pixel captures before requesting visual acceptance. Tile activation remains
+separately scoped in the tracker.
+
+Reference review must compare composition, background coverage, compact clipping and all five state
+palettes, not merely check that an image and correct status text exist. Use the approved notification
+state IDs in native evidence; label presentation fixtures and do not claim live audio processing.
+Home/support geometry, store ownership, actions, expiry, permission handling and cleanup stay unchanged.

@@ -18,6 +18,7 @@ import com.developersbreach.bassnoir.production.domain.PlaybackIntent
 import com.developersbreach.bassnoir.production.domain.PlaybackRequest
 import com.developersbreach.bassnoir.production.domain.PlaybackStore
 import com.developersbreach.bassnoir.production.system.ExpectedMediaOutput
+import com.developersbreach.bassnoir.production.system.noirStyle
 
 class AudioProcessingService : Service() {
 
@@ -73,7 +74,11 @@ class AudioProcessingService : Service() {
             val notification = Notification
                 .Builder(this, "audio_execution")
                 .setSmallIcon(R.drawable.noir_tile)
-                .setContentTitle(getString(R.string.audio_execution_title))
+                .noirStyle(
+                    context = this,
+                    title = getString(R.string.audio_execution_title),
+                    body = getString(R.string.audio_execution_body),
+                ).setContentTitle(getString(R.string.audio_execution_title))
                 .setContentText(getString(R.string.audio_execution_body))
                 .setContentIntent(details)
                 .setOnlyAlertOnce(true)
