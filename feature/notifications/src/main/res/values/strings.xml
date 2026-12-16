@@ -1,0 +1,20 @@
+<resources>
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_back">Back</string>
+    <string name="notifications_retry">Retry</string>
+    <string name="notifications_loading">Loading preferences…</string>
+    <string name="notifications_live">Live status</string>
+    <string name="notifications_live_body">Status follows Home while Bass Noir is running. Notifications never activate enhancement or keep it running in the background.</string>
+    <string name="notifications_closed">Status was closed for this request. Your next request will show it again.</string>
+    <string name="notifications_access_failed">Android notification availability could not be checked. Enhancement controls remain available on Home.</string>
+    <string name="notifications_preferences_failed">Status notifications are paused because saved settings could not be read safely.</string>
+    <string name="notifications_publish_failed">Live status could not be updated. Check Home for the current enhancement state, or retry.</string>
+    <string name="notifications_cancel_failed">The previous status could not be cleared. Check Home for the current enhancement state, or retry.</string>
+    <string name="notifications_depth">Show Depth in status</string>
+    <string name="notifications_depth_description">Include your selected Depth in the live status notification.</string>
+    <string name="notifications_system">System notification settings</string>
+    <string name="notifications_system_description">View the actual Android notification permission and channel controls.</string>
+    <string name="notifications_allowed">Android allows the relevant notifications.</string>
+    <string name="notifications_denied">Relevant notifications are blocked or notification access is absent.</string>
+    <string name="notifications_system_failed">Notification settings could not be opened. You can find them in Android Settings under Apps, Bass Noir.</string>
+</resources>

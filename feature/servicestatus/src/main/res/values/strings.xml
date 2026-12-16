@@ -1,0 +1,26 @@
+<resources>
+    <string name="navigate_back">Back</string>
+    <string name="status_request">Request</string>
+    <string name="status_requested_depth">Requested Depth</string>
+    <string name="status_expected_route">Expected media output</string>
+    <string name="status_disable">Disable request</string>
+    <string name="status_applied_depth">Last confirmed applied Depth</string>
+    <string name="status_applied_depth_unknown">Unknown</string>
+    <string name="status_attachment">Attachment</string>
+    <string name="status_control">Native control</string>
+    <string name="status_native_enabled">Native enablement</string>
+    <string name="status_evidence_unknown">Not confirmed</string>
+    <string name="status_evidence_checking">Checking</string>
+    <string name="status_evidence_detached">Detached</string>
+    <string name="status_evidence_attached">Attached</string>
+    <string name="status_evidence_held">Held</string>
+    <string name="status_evidence_lost">Lost</string>
+    <string name="status_evidence_enabled">Enabled</string>
+    <string name="status_evidence_disabled">Disabled</string>
+    <string name="status_recovery_cancel">You can revoke the current request. Production enhancement remains unavailable.</string>
+    <string name="status_recovery_request">No active request. A new request cannot authorize external attachment in this build.</string>
+    <string name="status_recovery_cancel_supported">You can turn off the current request.</string>
+    <string name="status_recovery_request_supported">No active request. Awaken Bass Noir from Home when a supported session is available.</string>
+    <string name="status_recovery_pending">Turning off. Cleanup is not confirmed, so new requests are blocked.</string>
+    <string name="status_recovery_failed">Cleanup failed. New requests remain blocked until safe cleanup is confirmed.</string>
+</resources>

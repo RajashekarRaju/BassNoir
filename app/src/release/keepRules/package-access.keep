@@ -1,0 +1,3 @@
+# Scoped R8 optimization moved a Kotlin collections facade out of its package.
+# Keep package-private superclass access intact during AndroidX Startup.
+-dontrepackage

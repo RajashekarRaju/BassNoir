@@ -1,0 +1,27 @@
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_retry">Reload preferences</string>
+    <string name="settings_loading">Loading preferences…</string>
+    <string name="settings_listening">Listening</string>
+    <string name="settings_depth">Remember Depth</string>
+    <string name="settings_depth_description">Restore the last selected value</string>
+    <string name="settings_request">Remember bass request</string>
+    <string name="settings_automation">Start on playback</string>
+    <string name="settings_automation_description">Unavailable while production audio attachment is withheld.</string>
+    <string name="settings_system">System access</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications_description">Status preferences and system access</string>
+    <string name="settings_tile">Quick Settings tile</string>
+    <string name="settings_tile_description">Add or manage your shortcut</string>
+    <string name="settings_support">Support</string>
+    <string name="settings_compatibility">Audio compatibility</string>
+    <string name="settings_compatibility_description">What Android allows</string>
+    <string name="settings_status">Service status</string>
+    <string name="settings_status_description">Current request and processing evidence</string>
+    <string name="settings_about">About Bass Noir</string>
+    <string name="settings_about_description">Privacy and app information</string>
+    <string name="settings_request_saved">Remembered preference: %1$s. Enhancement always requires a new deliberate request.</string>
+    <string name="settings_request_on">requested</string>
+    <string name="settings_request_off">off</string>
+</resources>

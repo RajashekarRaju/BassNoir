@@ -1,0 +1,392 @@
+[
+  {
+    "id": "home_active",
+    "group": "home",
+    "label": "Awakened",
+    "mode": "active",
+    "route": "long",
+    "depth": 65
+  },
+  {
+    "id": "home_off",
+    "group": "home",
+    "label": "Dormant",
+    "mode": "off",
+    "route": "long",
+    "depth": 65
+  },
+  {
+    "id": "home_starting",
+    "group": "home",
+    "label": "Awakening",
+    "mode": "starting",
+    "route": "long",
+    "depth": 65
+  },
+  {
+    "id": "home_waiting",
+    "group": "home",
+    "label": "Waiting",
+    "mode": "waiting",
+    "route": "long",
+    "depth": 65
+  },
+  {
+    "id": "home_blocked",
+    "group": "home",
+    "label": "Unavailable",
+    "mode": "blocked",
+    "route": "long",
+    "depth": 65
+  },
+  {
+    "id": "home_interrupted",
+    "group": "home",
+    "label": "Interrupted",
+    "mode": "interrupted",
+    "route": "long",
+    "depth": 65
+  },
+  {
+    "id": "home_route_bt_speaker",
+    "group": "home",
+    "label": "Home / JBL Flip 6",
+    "mode": "active",
+    "route": "bt_speaker",
+    "depth": 65
+  },
+  {
+    "id": "home_route_unknown",
+    "group": "home",
+    "label": "Home / Output unknown",
+    "mode": "active",
+    "route": "unknown",
+    "depth": 65
+  },
+  {
+    "id": "home_route_multiple",
+    "group": "home",
+    "label": "Home / Multiple audio outputs",
+    "mode": "active",
+    "route": "multiple",
+    "depth": 65
+  },
+  {
+    "id": "depth_0",
+    "group": "depth",
+    "label": "Depth / 0%",
+    "depth": 0,
+    "mode": "active"
+  },
+  {
+    "id": "depth_25",
+    "group": "depth",
+    "label": "Depth / 25%",
+    "depth": 25,
+    "mode": "active"
+  },
+  {
+    "id": "depth_65",
+    "group": "depth",
+    "label": "Depth / 65%",
+    "depth": 65,
+    "mode": "active"
+  },
+  {
+    "id": "depth_100",
+    "group": "depth",
+    "label": "Depth / 100%",
+    "depth": 100,
+    "mode": "active"
+  },
+  {
+    "id": "depth_dormant",
+    "group": "depth",
+    "label": "Depth / dormant",
+    "depth": 65,
+    "mode": "off"
+  },
+  {
+    "id": "depth_fixed",
+    "group": "depth",
+    "label": "Depth / fixed strength",
+    "depth": 65,
+    "mode": "active",
+    "fixed": true
+  },
+  {
+    "id": "route_speaker",
+    "group": "route",
+    "label": "Signal Path / Phone speaker",
+    "route": "speaker"
+  },
+  {
+    "id": "route_headphones",
+    "group": "route",
+    "label": "Signal Path / Sony WH-1000XM5",
+    "route": "headphones"
+  },
+  {
+    "id": "route_earbuds",
+    "group": "route",
+    "label": "Signal Path / Galaxy Buds3 Pro",
+    "route": "earbuds"
+  },
+  {
+    "id": "route_bt_speaker",
+    "group": "route",
+    "label": "Signal Path / JBL Flip 6",
+    "route": "bt_speaker"
+  },
+  {
+    "id": "route_wired",
+    "group": "route",
+    "label": "Signal Path / Wired headphones",
+    "route": "wired"
+  },
+  {
+    "id": "route_usb",
+    "group": "route",
+    "label": "Signal Path / USB audio device",
+    "route": "usb"
+  },
+  {
+    "id": "route_bt_generic",
+    "group": "route",
+    "label": "Signal Path / Bluetooth audio",
+    "route": "bt_generic"
+  },
+  {
+    "id": "route_long",
+    "group": "route",
+    "label": "Signal Path / Bose QuietComfort Ultra Headphones",
+    "route": "long"
+  },
+  {
+    "id": "route_unknown",
+    "group": "route",
+    "label": "Signal Path / Output unknown",
+    "route": "unknown"
+  },
+  {
+    "id": "route_multiple",
+    "group": "route",
+    "label": "Signal Path / Multiple audio outputs",
+    "route": "multiple"
+  },
+  {
+    "id": "route_other",
+    "group": "route",
+    "label": "Signal Path / External audio",
+    "route": "other"
+  },
+  {
+    "id": "onboard_welcome",
+    "group": "onboard",
+    "label": "Welcome",
+    "variant": "welcome"
+  },
+  {
+    "id": "onboard_compatibility",
+    "group": "onboard",
+    "label": "Compatibility expectations",
+    "variant": "compatibility"
+  },
+  {
+    "id": "onboard_permissions",
+    "group": "onboard",
+    "label": "Permissions / explanation",
+    "variant": "permissions"
+  },
+  {
+    "id": "onboard_permission_prompt",
+    "group": "onboard",
+    "label": "Notification permission / OS prompt",
+    "variant": "permission_prompt"
+  },
+  {
+    "id": "onboard_permission_denied",
+    "group": "onboard",
+    "label": "Notification permission / denied",
+    "variant": "permission_denied"
+  },
+  {
+    "id": "onboard_permission_granted",
+    "group": "onboard",
+    "label": "Notification permission / granted",
+    "variant": "permission_granted"
+  },
+  {
+    "id": "onboard_permission_legacy",
+    "group": "onboard",
+    "label": "Notification permission / not required",
+    "variant": "permission_legacy"
+  },
+  {
+    "id": "onboard_ready",
+    "group": "onboard",
+    "label": "Ready to start",
+    "variant": "ready"
+  },
+  {
+    "id": "settings_default",
+    "group": "settings",
+    "label": "Settings / default",
+    "variant": "default"
+  },
+  {
+    "id": "settings_preferences_off",
+    "group": "settings",
+    "label": "Settings / preferences off",
+    "variant": "preferences_off"
+  },
+  {
+    "id": "settings_limited",
+    "group": "settings",
+    "label": "Settings / restricted capabilities",
+    "variant": "limited"
+  },
+  {
+    "id": "settings_notifications",
+    "group": "settings",
+    "label": "Notification preferences",
+    "variant": "notifications"
+  },
+  {
+    "id": "settings_tile",
+    "group": "settings",
+    "label": "Quick Settings setup",
+    "variant": "tile"
+  },
+  {
+    "id": "compat_overview",
+    "group": "compat",
+    "label": "Audio compatibility",
+    "variant": "overview"
+  },
+  {
+    "id": "compat_verified",
+    "group": "compat",
+    "label": "Compatibility / effect available",
+    "variant": "verified"
+  },
+  {
+    "id": "compat_unknown",
+    "group": "compat",
+    "label": "Compatibility / not yet verified",
+    "variant": "unknown"
+  },
+  {
+    "id": "compat_unsupported",
+    "group": "compat",
+    "label": "Compatibility / unavailable",
+    "variant": "unsupported"
+  },
+  {
+    "id": "status_active",
+    "group": "status",
+    "label": "Service status / Active",
+    "mode": "active"
+  },
+  {
+    "id": "status_off",
+    "group": "status",
+    "label": "Service status / Off",
+    "mode": "off"
+  },
+  {
+    "id": "status_starting",
+    "group": "status",
+    "label": "Service status / Starting",
+    "mode": "starting"
+  },
+  {
+    "id": "status_waiting",
+    "group": "status",
+    "label": "Service status / Waiting",
+    "mode": "waiting"
+  },
+  {
+    "id": "status_blocked",
+    "group": "status",
+    "label": "Service status / Unavailable",
+    "mode": "blocked"
+  },
+  {
+    "id": "status_interrupted",
+    "group": "status",
+    "label": "Service status / Interrupted",
+    "mode": "interrupted"
+  },
+  {
+    "id": "notification_active",
+    "group": "notification",
+    "label": "Notification / Active",
+    "mode": "active"
+  },
+  {
+    "id": "notification_waiting",
+    "group": "notification",
+    "label": "Notification / Waiting",
+    "mode": "waiting"
+  },
+  {
+    "id": "notification_blocked",
+    "group": "notification",
+    "label": "Notification / Unavailable",
+    "mode": "blocked"
+  },
+  {
+    "id": "notification_interrupted",
+    "group": "notification",
+    "label": "Notification / Interrupted",
+    "mode": "interrupted"
+  },
+  {
+    "id": "notification_starting",
+    "group": "notification",
+    "label": "Notification / Starting",
+    "mode": "starting"
+  },
+  {
+    "id": "notification_off",
+    "group": "notification",
+    "label": "Notification / Off",
+    "mode": "off"
+  },
+  {
+    "id": "notification_denied",
+    "group": "notification",
+    "label": "Notification / permission denied",
+    "mode": "denied"
+  },
+  {
+    "id": "tile_active",
+    "group": "tile",
+    "label": "Quick Settings tile / Active",
+    "mode": "active"
+  },
+  {
+    "id": "tile_off",
+    "group": "tile",
+    "label": "Quick Settings tile / Off",
+    "mode": "off"
+  },
+  {
+    "id": "tile_waiting",
+    "group": "tile",
+    "label": "Quick Settings tile / Waiting",
+    "mode": "waiting"
+  },
+  {
+    "id": "tile_blocked",
+    "group": "tile",
+    "label": "Quick Settings tile / Unavailable",
+    "mode": "blocked"
+  },
+  {
+    "id": "about",
+    "group": "about",
+    "label": "About Bass Noir"
+  }
+]
