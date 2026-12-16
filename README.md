@@ -1,5 +1,9 @@
 # Bass Noir
 
+**Sound, with more depth.**
+
+![Bass Noir preview: Dormant and Awakened Home screens with Living Strings, Depth and Signal Path.](assets/readme/hero.png)
+
 Bass Noir is an Android app exploring a simple, focused way to shape the low end of your music.
 The goal is to bring bass enhancement to supported playback with a few clear controls: tap the
 strings to awaken, adjust Depth, and return to Dormant to turn enhancement off.
@@ -16,6 +20,25 @@ on Android, the device and the music app. Session discovery and recovery after f
 still have known limitations. Release builds currently do not enable audio enhancement.
 
 See the [task tracker](docs/TASKS.md) for current work and known issues.
+
+## A look inside
+
+Living Strings give the interface its character. Depth sets your preferred strength, and Signal
+Path shows your current output. Onboarding explains compatibility and optional access before Home.
+
+<p align="center">
+  <img src="assets/readme/onboard_welcome.png" width="30%" alt="Welcome preview: Sound, with more depth, with the Living Strings artwork." />
+  &nbsp;
+  <img src="assets/readme/onboard_compatibility.png" width="30%" alt="Compatibility preview explaining Android and playback limitations." />
+  &nbsp;
+  <img src="assets/readme/onboard_ready.png" width="30%" alt="Ready preview: Make it yours, with a Get started action." />
+</p>
+
+<p align="center"><em>Welcome &nbsp; · &nbsp; Compatibility &nbsp; · &nbsp; Ready</em></p>
+
+These are current Compose previews captured on a Pixel 6a. The Awakened state and output names
+use sample data; screenshots illustrate the interface, not verified playback compatibility.
+[Image details](assets/readme/README.md).
 
 ## Build
 

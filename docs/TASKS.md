@@ -22,7 +22,7 @@ remains unavailable.
 | BN-005 | Notification UI polish                     | In progress · Reference revision               | Owner rejected the banner treatment. Reference-based revision and native System UI limits are recorded in the [revision review](verification/2026-12-17-notification-reference-revision.md); visual acceptance pending. |
 | BN-006 | App logo and color palette revamp          | Backlog · Parked by owner                      | Separate future design assignment. Preserve the finalized design during this milestone.                                                                                                                                 |
 | BN-007 | Repository cleanup and development wrap-up | Done                                           | Portable repository/CI hygiene checks, cache exclusions and documentation alignment verified; see the [cleanup record](verification/2026-12-16-repository-cleanup.md).                                                  |
-| BN-008 | Public README and licensing                | Done                                           | Simplified project introduction and development disclosure; owner-selected Apache 2.0 license and third-party notices added. See the [documentation record](verification/2026-12-16-public-documentation.md).           |
+| BN-008 | Public README and licensing                | Done                                           | Project introduction, development disclosure and Apache 2.0 notices retained; added a screenshot hero and onboarding gallery. See the [documentation record](verification/2026-12-16-public-documentation.md) and [visual README record](verification/2026-12-17-readme-gallery.md). |
 
 Statuses mean: **In progress** = being implemented/verified; **Blocked** = exact dependency
 documented; **Done** = completion requirements have evidence; **Backlog** = deliberately excluded.
@@ -88,6 +88,11 @@ started. Historical native observations:
 | Automated checks / builds             | JVM, relevant instrumentation, architecture, ktlint, lint, debug + optimized release, packaged boundaries | Pass · 171 JVM / 45 script tests; final native 1 + 8 passes; builds/checks pass                                                         |
 
 ## Update log
+
+- 2026-12-17: Refined the public README with a Home hero and onboarding gallery from Pixel-captured
+  Compose previews. Selected images and provenance are included under assets/readme. Kept experimental
+  capability disclosures and sample-state labeling. No runtime changes; capture and documentation
+  checks are recorded in the visual README record linked above.
 
 - 2026-12-17: Reopened BN-005 after the owner rejected the banner/thumbnail design and supplied
   five references. Revised the app-owned content surface and state accents; four intermediate native
