@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host-checks:
+    name: Python tests and repository checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python unit tests
+        run: python3 -B -m unittest discover -s scripts
+      - name: Architecture checks
+        if: ${{ !cancelled() }}
+        run: python3 -B scripts/check_architecture.py
+      - name: Preview source checks
+        if: ${{ !cancelled() }}
+        run: python3 -B scripts/check_preview_gallery.py
+      - name: Repository checks
+        if: ${{ !cancelled() }}
+        run: python3 -B scripts/check_repository.py
+
+  jvm-checks:
+    name: Kotlin style and JVM unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Android SDK tools
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+      - name: Install the project's compile SDK
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          import tomllib
+          from pathlib import Path
+
+          versions = tomllib.loads(Path('gradle/libs.versions.toml').read_text())
+          package = versions['versions']['compileSdkPackage']
+          subprocess.run(['sdkmanager', package], check=True)
+          PY
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Kotlin style, JVM unit tests and dependency checks
+        run: >-
+          ./gradlew --no-daemon --no-configuration-cache --continue
+          ktlintCheck test verifyResolvedProjectEdges verifyPreviewRuntimeClasspaths
+      - name: Upload JVM test reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: jvm-test-reports
+          path: |
+            **/build/reports/tests/
+            **/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
